@@ -73,7 +73,11 @@ elements_dock() {
 }
 
 dock() { # dock on|off [thème] [zoom] [éléments…]
+  # Plank réenregistre sa liste en quittant : attendre qu'il soit fermé avant d'écrire
   pkill -u "$USER" -x plank 2>/dev/null
+  local n=0
+  while pgrep -u "$USER" -x plank >/dev/null && [ $n -lt 50 ]; do sleep 0.1; n=$((n+1)); done
+  pkill -9 -u "$USER" -x plank 2>/dev/null
   if [ "$1" = on ]; then
     rm -f "$CONF/sans-dock"
     [ $# -gt 3 ] && elements_dock "${@:4}"

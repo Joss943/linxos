@@ -82,6 +82,7 @@ jobs:
             linxos-interface macos >/tmp/macos.log 2>&1; sleep 12
             import -window root captures/6-macos.png
             /tmp/ram.sh "macOS Tahoe"
+            echo "== Dock macOS" >> captures/diagnostic.txt; dconf read /net/launchpad/plank/docks/dock1/dock-items >> captures/diagnostic.txt
             linxos-spotlight & sleep 3
             import -window root captures/6b-macos-spotlight.png
             pkill -x rofi; sleep 1
