@@ -128,7 +128,7 @@
       <li><a href="#legerete">Légèreté</a></li>
       <li><a href="#atouts">Atouts</a></li>
       <li><a href="#installer">Installer</a></li>
-      <li><a href="#depot">Dépôt</a></li>
+      <li><a href="#depot">Mises à jour</a></li>
     </ul>
   </div>
 </nav>
@@ -285,14 +285,10 @@
 
 <section id="depot">
   <div class="large depot">
-    <h2>Le dépôt de mises à jour</h2>
-    <p class="intro">Les PC sous Lynx OS reçoivent leurs mises à jour d'ici, automatiquement.
-      Version publiée : <b>@VERSION@</b>.</p>
-    <p>Pour l'ajouter à une Debian 13 :</p>
-<pre>sudo curl -fsSLo /usr/share/keyrings/linxos-archive-keyring.gpg https://joss943.github.io/linxos/linxos-archive-keyring.gpg
-echo "deb [signed-by=/usr/share/keyrings/linxos-archive-keyring.gpg] https://joss943.github.io/linxos/ trixie main" | sudo tee /etc/apt/sources.list.d/linxos.list
-sudo apt update && sudo apt install linxos-desktop linxos-tools</pre>
-    <p>Paquets : @PAQUETS@</p>
+    <h2>Toujours à jour</h2>
+    <p class="intro">Les mises à jour de Lynx OS et de Debian arrivent automatiquement, sans rien faire :
+      sécurité en tâche de fond, nouveautés de Lynx livrées par son propre dépôt
+      (version publiée : <b>@VERSION@</b>).</p>
   </div>
 </section>
 
