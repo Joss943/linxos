@@ -8,13 +8,15 @@ T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 THEMES="$D/usr/share/themes" ICONES="$D/usr/share/icons"
 mkdir -p "$THEMES" "$ICONES"
-cloner() { git clone -q --depth 1 "https://github.com/$1.git" "$T/$2"; }
+cloner() { echo ">> $1"; git clone -q --depth 1 "https://github.com/$1.git" "$T/$2"; }
+# Lance un installeur de thème ; en cas d'échec, affiche son code pour le diagnostic
+installer() { local nom=$1; shift; "$@" </dev/null || { echo "ÉCHEC de l'installation de $nom (code $?)"; exit 1; }; }
 
 # --- Expert : Orchis (fenêtres) + Conflux (icônes), Colloid en secours ---
 cloner vinceliuice/Orchis-theme orchis
-"$T/orchis/install.sh" -d "$THEMES" -c dark -s standard </dev/null
+installer Orchis "$T/orchis/install.sh" -d "$THEMES" -c dark -s standard
 cloner vinceliuice/Colloid-icon-theme colloid
-"$T/colloid/install.sh" -d "$ICONES" </dev/null
+installer Colloid "$T/colloid/install.sh" -d "$ICONES"
 cloner MoshiurRahmanAdib/Conflux-Icon-Theme conflux
 rm -rf "$T"/conflux/{.git,.github,Workspace,images,preview.png,update.sh}
 cp -a "$T/conflux" "$ICONES/Conflux"
@@ -24,16 +26,16 @@ sed -i '/^\[apps\/scalable\]/,/^$/s/^Type=Fixed/Type=Scalable\nMinSize=16\nMaxSi
 
 # --- Windows 11 : Fluent (coins arrondis) + icônes Fluent ---
 cloner vinceliuice/Fluent-gtk-theme fluent
-"$T/fluent/install.sh" -d "$THEMES" -c light -c dark -s standard --tweaks round </dev/null
+installer Fluent "$T/fluent/install.sh" -d "$THEMES" -c light -c dark -s standard --tweaks round
 cloner vinceliuice/Fluent-icon-theme fluent-icones
-"$T/fluent-icones/install.sh" -d "$ICONES" standard </dev/null
+installer "icônes Fluent" "$T/fluent-icones/install.sh" -d "$ICONES" standard
 
 # --- macOS Tahoe : MacTahoe (opaque, plus léger que la version transparente) ---
 cloner vinceliuice/MacTahoe-gtk-theme mactahoe
 # --silent-mode : pas d'animation ni de question (sinon échec sans terminal, comme en CI)
-TERM=${TERM:-xterm} "$T/mactahoe/install.sh" --silent-mode -d "$THEMES" -c light -c dark -o solid </dev/null   || { cat /tmp/MacTahoe.lock/error_log.txt 2>/dev/null; exit 1; }
+TERM=${TERM:-xterm} installer MacTahoe "$T/mactahoe/install.sh" --silent-mode -d "$THEMES" -c light -c dark -o solid
 cloner vinceliuice/MacTahoe-icon-theme mactahoe-icones
-"$T/mactahoe-icones/install.sh" -d "$ICONES" </dev/null
+installer "icônes MacTahoe" "$T/mactahoe-icones/install.sh" -d "$ICONES"
 
 # Allègement : pas de thèmes GNOME Shell / Cinnamon / Plank inutiles ici,
 # ni de caches (recréés par postinst)
