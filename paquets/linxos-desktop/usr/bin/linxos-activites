@@ -6,5 +6,5 @@ exec rofi -show drun -modi "drun,window" \
   -show-icons -icon-theme Papirus-Dark \
   -drun-display-format "{name}" \
   -display-drun "Applications" -display-window "Fenêtres" \
-  -kb-mode-next "Tab" -kb-row-tab "" \
+  -kb-mode-next "Tab" -kb-row-tab "" -kb-element-next "" \
   -window-format "{t}"

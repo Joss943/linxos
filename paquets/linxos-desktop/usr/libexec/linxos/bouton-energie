@@ -1,0 +1,3 @@
+#!/bin/sh
+# Bouton d'énergie de la barre du haut (verrouiller, déconnecter, redémarrer, éteindre)
+printf '<icon>system-shutdown-symbolic</icon><iconclick>xfce4-session-logout</iconclick><tool>Éteindre, redémarrer, se déconnecter</tool>'
