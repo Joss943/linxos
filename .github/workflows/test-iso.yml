@@ -1,0 +1,74 @@
+# Démarre une ISO de Lynx OS dans QEMU : captures d'écran + journal de démarrage.
+# Lancé à la main (gh workflow run test-iso.yml -f version=v0.2) ou par un push
+# sur une branche test/** qui modifie ce fichier.
+name: Tester l'ISO (QEMU)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release à tester (ex. v0.2)"
+        default: "latest"
+  push:
+    branches: ['test/**']
+    paths: ['.github/workflows/test-iso.yml']
+
+jobs:
+  qemu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Outils
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils ovmf \
+            xorriso squashfs-tools socat imagemagick
+          ls -l /dev/kvm || true
+          sudo chmod 666 /dev/kvm || true
+      - name: Récupérer l'ISO
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${{ github.event.inputs.version }}"; [ -n "$V" ] || V=latest
+          if [ "$V" = latest ]; then gh release download -R "$GITHUB_REPOSITORY" -p '*.iso' -D iso
+          else gh release download "$V" -R "$GITHUB_REPOSITORY" -p '*.iso' -D iso; fi
+          ls -lh iso
+      - name: Lire la configuration de l'image
+        run: |
+          ISO=$(ls iso/*.iso)
+          mkdir -p ext captures
+          xorriso -osirrox on -indev "$ISO" -extract /live ext/live >/dev/null 2>&1
+          ls ext/live
+          sudo unsquashfs -q -d root ext/live/filesystem.squashfs \
+            etc/lightdm usr/share/xsessions usr/share/lightdm etc/calamares usr/share/calamares \
+            etc/X11/default-display-manager usr/share/applications etc/live etc/alternatives || true
+          {
+            echo "== /etc/lightdm"; sudo find root/etc/lightdm -type f -exec sh -c 'echo "--- $1"; grep -v "^#" "$1" | grep -v "^$"' _ {} \;
+            echo "== lightdm.conf (autologin)"; sudo grep -n "autologin\|user-session\|greeter-session" root/etc/lightdm/lightdm.conf
+            echo "== /usr/share/lightdm"; sudo find root/usr/share/lightdm -type f | head -20
+            echo "== sessions"; ls root/usr/share/xsessions; sudo cat root/usr/share/xsessions/*.desktop | grep -E "^(Name|Exec)="
+            echo "== x-session-manager"; readlink root/etc/alternatives/x-session-manager
+            echo "== calamares"; sudo ls -R root/etc/calamares 2>/dev/null | head -40; ls root/usr/share/applications | grep -i "calamares\|install"
+          } > captures/config.txt 2>&1
+          cat captures/config.txt
+      - name: Démarrer dans QEMU
+        run: |
+          ISO=$(ls iso/*.iso)
+          KVM=""; [ -w /dev/kvm ] && KVM="-enable-kvm -cpu host"
+          qemu-system-x86_64 $KVM -m 3072 -smp 2 -vga std \
+            -cdrom "$ISO" -kernel ext/live/vmlinuz -initrd ext/live/initrd.img \
+            -append "boot=live components quiet splash zswap.enabled=0 username=lynx hostname=lynxos locales=fr_FR.UTF-8 keyboard-layouts=fr console=ttyS0 systemd.journald.forward_to_console=1" \
+            -display none -serial file:captures/serie.log \
+            -monitor unix:/tmp/qemu.sock,server,nowait &
+          capture() { echo "screendump /tmp/$1.ppm" | socat - UNIX-CONNECT:/tmp/qemu.sock >/dev/null; sleep 1; convert "/tmp/$1.ppm" "captures/$1.png"; }
+          sleep 60;  capture 1-60s
+          sleep 60;  capture 2-120s
+          sleep 60;  capture 3-180s
+          echo quit | socat - UNIX-CONNECT:/tmp/qemu.sock >/dev/null || true
+          grep -aiE "lightdm|autologin|session|calamares|live-config|failed" captures/serie.log | tail -80
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-iso
+          path: captures
