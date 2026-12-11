@@ -74,7 +74,10 @@ jobs:
             # Interface Windows 11
             linxos-interface windows >/tmp/windows.log 2>&1; sleep 12
             import -window root captures/4-windows.png
-            sleep 20; import -window root captures/4b-windows-plus-tard.png
+            pw=$(xwininfo -root -tree | awk '/"xfce4-panel": \("xfce4-panel" "Xfce4-panel"\)  1920x48/{print $1; exit}')
+            xprop -id "$pw" _NET_WM_WINDOW_OPACITY _NET_WM_WINDOW_TYPE WM_STATE > /tmp/xprop.txt 2>&1
+            pgrep -a picom >> /tmp/xprop.txt
+            xfce4-panel -r; sleep 10; import -window root captures/4b-windows-apres-relance.png
             { echo "== Fenêtres de la barre (Windows)"; xwininfo -root -tree | grep -iE "xfce4-panel|wrapper" | head -20; } > /tmp/fenetres.txt 2>&1
             /tmp/ram.sh "Windows 11"
             xfce4-popup-whiskermenu & sleep 3
@@ -93,7 +96,7 @@ jobs:
               echo "== Réglages appliqués (macOS)"; xfconf-query -c xsettings -p /Net/ThemeName; xfconf-query -c xsettings -p /Net/IconThemeName; xfconf-query -c xfwm4 -p /general/theme;
               echo "== Journaux du changement d interface"; cat /tmp/windows.log /tmp/macos.log; echo "== Barre (macOS)"; cat /home/lynx/.cache/linxos-panneau.log; xfconf-query -c xfce4-panel -p /panels/panel-1/plugin-ids 2>&1 | paste -sd" "; ps -u lynx -o pid,ppid,etime,stat,args | grep -E "xfce4-panel|xfconfd" | grep -v grep;
               echo "== Applications de bureautique"; ls /usr/share/applications | grep -iE "abiword|gnumeric|epiphany";
-              cat /tmp/fenetres.txt; echo "== Panneau"; ps -u lynx -o args | grep -E "wrapper|panel|plank" | grep -v grep; } > captures/diagnostic.txt 2>&1
+              cat /tmp/fenetres.txt /tmp/xprop.txt; echo "== Panneau"; ps -u lynx -o args | grep -E "wrapper|panel|plank" | grep -v grep; } > captures/diagnostic.txt 2>&1
             xfce4-session-logout --logout --fast 2>/dev/null; sleep 3
             pkill -u lynx -x xfce4-session; pkill -u lynx -x xfwm4; pkill -u lynx -x plank; pkill -u lynx -x picom; pkill -u lynx -x xfdesktop; pkill -u lynx -x xfce4-panel; sleep 3
           '
