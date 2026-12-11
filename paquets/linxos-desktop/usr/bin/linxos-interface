@@ -50,7 +50,23 @@ panneau() {
   cp "$src/xfce4-panel.xml" "$dst/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
   cp "$src"/*.rc "$dst/panel/" 2>/dev/null || true
   # 3. Relancer la barre (journal dans ~/.cache/linxos-panneau.log)
-  [ -n "${DISPLAY:-}" ] && { setsid xfce4-panel >"$HOME/.cache/linxos-panneau.log" 2>&1 & }
+  [ -n "${DISPLAY:-}" ] || return 0
+  echo "== $1 $(date +%T)" >> "$HOME/.cache/linxos-panneau.log"
+  setsid xfce4-panel >>"$HOME/.cache/linxos-panneau.log" 2>&1 &
+  ( sleep 6; greffons_ok || { echo "greffon manquant : relance" >> "$HOME/.cache/linxos-panneau.log"; xfce4-panel -r; } ) &
+  return 0
+}
+
+# Vrai si chaque greffon externe de la barre a bien son processus
+greffons_ok() {
+  local id nom
+  for id in $(xfconf-query -c xfce4-panel -p /panels/panel-1/plugin-ids 2>/dev/null | grep -E '^[0-9]+$'); do
+    nom=$(xfconf-query -c xfce4-panel -p "/plugins/plugin-$id" 2>/dev/null)
+    case "$nom" in
+      whiskermenu|docklike|appmenu|pulseaudio|power-manager-plugin|genmon)
+        pgrep -u "$USER" -f "wrapper-2.0 .*/lib$nom[^ ]*\.so $id |wrapper-2.0 .* $id [0-9]+ $nom " >/dev/null || return 1 ;;
+    esac
+  done
   return 0
 }
 
@@ -151,8 +167,29 @@ fond_ecran() {
 }
 
 # Icônes du bureau : none (rien) ou files (Ce PC, dossier personnel, corbeille, clés USB)
+# Style des étiquettes du bureau (bloc géré par Lynx dans gtk.css)
+css_bureau() {
+  local f="$HOME/.config/gtk-3.0/gtk.css"
+  mkdir -p "${f%/*}"; touch "$f"
+  sed -i '/\/\* linxos-debut \*\//,/\/\* linxos-fin \*\//d' "$f"
+  [ "$1" = on ] && cat >> "$f" <<'CSS'
+/* linxos-debut */
+XfdesktopIconView, XfdesktopIconView.view, XfdesktopIconView.label {
+  color: #ffffff; text-shadow: 0 1px 3px rgba(0,0,0,0.85);
+}
+/* linxos-fin */
+CSS
+  return 0
+}
+
 icones_bureau() {
-  if [ "$1" = files ]; then
+  if [ "$1" = corbeille ]; then
+    xq xfce4-desktop /desktop-icons/style int 2
+    xq xfce4-desktop /desktop-icons/file-icons/show-home bool false
+    xq xfce4-desktop /desktop-icons/file-icons/show-filesystem bool false
+    xq xfce4-desktop /desktop-icons/file-icons/show-trash bool true
+    xq xfce4-desktop /desktop-icons/file-icons/show-removable bool true
+  elif [ "$1" = files ]; then
     xq xfce4-desktop /desktop-icons/style int 2
     xq xfce4-desktop /desktop-icons/file-icons/show-home bool true
     xq xfce4-desktop /desktop-icons/file-icons/show-filesystem bool true
@@ -184,7 +221,8 @@ reglages_communs() {
 # Windows 11 : double-clic, icônes sur le bureau, raccourcis Windows, un seul bureau
 reglages_windows() {
   reglages_communs
-  icones_bureau files
+  icones_bureau corbeille
+  css_bureau on
   fond_ecran linxos-windows
   xq xfwm4 /general/workspace_count int 1
   xq xfwm4 /general/title_font string "Inter 10"
@@ -210,6 +248,7 @@ reglages_windows() {
 reglages_macos() {
   reglages_communs
   icones_bureau none
+  css_bureau off
   fond_ecran linxos-macos
   xq xfwm4 /general/workspace_count int 2
   xq xfwm4 /general/title_font string "Inter Semi-Bold 10"
@@ -234,6 +273,7 @@ reglages_macos() {
 reglages_expert() {
   reglages_communs
   icones_bureau none
+  css_bureau off
   fond_ecran linxos
   xq xfwm4 /general/workspace_count int 4
   xq xfwm4 /general/title_font string "Inter Semi-Bold 10"
@@ -288,7 +328,7 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
     windows)
       panneau windows
       apparence "$(theme_gtk Fluent-round-Light Fluent-Light)" "$(theme_xfwm Fluent-round-Light Fluent-Light)" \
-        "$(theme_icones Fluent Fluent-light)" "O|HMC" "menu:minimize,maximize,close"
+        "$(theme_icones Win11 Fluent Fluent-light)" "O|HMC" "menu:minimize,maximize,close"
       xq xfwm4 /general/title_alignment string left
       dock off
       touche_super xfce4-popup-whiskermenu

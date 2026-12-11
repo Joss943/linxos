@@ -31,6 +31,9 @@ cloner vinceliuice/Fluent-icon-theme fluent-icones
 installer "icônes Fluent" "$T/fluent-icones/install.sh" -d "$ICONES" standard
 
 # --- macOS Tahoe : MacTahoe (opaque, plus léger que la version transparente) ---
+# Icônes façon Windows 11 (dossiers jaunes, style Fluent)
+cloner yeyushengfan258/Win11-icon-theme win11-icones
+installer "icônes Win11" "$T/win11-icones/install.sh" -d "$ICONES"
 cloner vinceliuice/MacTahoe-gtk-theme mactahoe
 # Son script envoie ses erreurs dans un fichier qu'il efface en quittant : on les garde à l'écran
 sed -i 's#exec 2> "${MACTAHOE_TMP_DIR}/error_log.txt"#:#' "$T/mactahoe/libs/lib-core.sh"

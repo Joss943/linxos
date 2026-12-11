@@ -31,7 +31,7 @@ jobs:
 
       - name: Lancer chaque interface, captures et RAM
         run: |
-          useradd -m -s /bin/bash linx
+          useradd -m -s /bin/bash -G video,audio linx
           mkdir -p /home/linx/.config/linxos
           touch /home/linx/.config/linxos/bienvenue-ok /home/linx/.config/linxos/interface-ok
           chown -R linx:linx /home/linx
