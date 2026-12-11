@@ -9,35 +9,20 @@ dpkg --add-architecture i386
 apt-get update
 apt-get install -y --no-install-recommends wine wine64 wine32:i386 winetricks fonts-wine
 
-# --- Thème Orchis (fenêtres, menus, xfwm4) : moderne et arrondi, style propre ---
-git clone --depth 1 https://github.com/vinceliuice/Orchis-theme.git /tmp/orchis
-/tmp/orchis/install.sh -d /usr/share/themes -c dark -c light -s standard
-rm -rf /tmp/orchis
-# Icônes Conflux (GPL-3.0) : modernes et homogènes. Colloid sert de secours
-# pour les applications que Conflux ne dessine pas encore (Thunar, Chromium…)
-git clone --depth 1 https://github.com/vinceliuice/Colloid-icon-theme.git /tmp/colloid-icons
-/tmp/colloid-icons/install.sh -d /usr/share/icons
-rm -rf /tmp/colloid-icons
-git clone --depth 1 https://github.com/MoshiurRahmanAdib/Conflux-Icon-Theme.git /usr/share/icons/Conflux
-rm -rf /usr/share/icons/Conflux/{.git,.github,Workspace,images,preview.png,update.sh}
-sed -i 's/^Inherits=.*/Inherits=Colloid-Dark,Adwaita,hicolor/' /usr/share/icons/Conflux/index.theme
-# apps/scalable y est déclaré « Fixed 512 px » : rofi l'ignorerait (vue Activités)
-sed -i '/^\[apps\/scalable\]/,/^$/s/^Type=Fixed/Type=Scalable\nMinSize=16\nMaxSize=512/' /usr/share/icons/Conflux/index.theme
-for t in /usr/share/icons/Conflux/ /usr/share/icons/Colloid*/; do gtk-update-icon-cache -f "$t" || true; done
+# --- Thèmes et icônes des interfaces : paquet linxos-interfaces (voir paquets/themes.sh) ---
 # Applications GTK 4 / libadwaita : même thème pour chaque nouvel utilisateur
 mkdir -p /etc/skel/.config/gtk-4.0
 for f in gtk.css gtk-dark.css assets; do
   [ -e /usr/share/themes/Orchis-Dark/gtk-4.0/$f ] && ln -sfn /usr/share/themes/Orchis-Dark/gtk-4.0/$f /etc/skel/.config/gtk-4.0/$f
 done
 
-apt-get purge -y sassc libglib2.0-dev-bin
-
 # --- Écran de démarrage : logo du fabricant + animation ---
 plymouth-set-default-theme bgrt || true
 
 # --- Identité ---
 echo linxos > /etc/hostname
-sed -i 's/^# *fr_FR.UTF-8/fr_FR.UTF-8/' /etc/locale.gen && locale-gen
+# Les autres langues sont générées au démarrage par live-config (paramètre locales=)
+sed -i 's/^# *fr_FR.UTF-8/fr_FR.UTF-8/; s/^# *en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen && locale-gen
 echo 'LANG=fr_FR.UTF-8' > /etc/default/locale
 
 # --- Services : le strict minimum au démarrage ---
@@ -54,8 +39,14 @@ apt-get autoremove -y --purge
 apt-get clean
 find /usr/share/doc -type f ! -name copyright -delete || true
 find /usr/share/doc -type d -empty -delete || true
-find /usr/share/locale -mindepth 1 -maxdepth 1 ! -name fr ! -name en ! -name locale.alias -exec rm -rf {} + || true
-find /usr/lib/chromium/locales -name '*.pak' ! -name 'fr.pak' ! -name 'en-US.pak' -delete || true
+# Traductions : seulement les langues du menu de démarrage (voir config/bootloaders)
+LANGUES="fr en en_GB es de it pt pt_BR nl pl ro cs sv tr ru uk el ar"
+garder=""; for l in $LANGUES; do garder="$garder ! -name $l"; done
+# shellcheck disable=SC2086
+find /usr/share/locale -mindepth 1 -maxdepth 1 $garder ! -name locale.alias -exec rm -rf {} + || true
+garder=""; for l in fr en-US en-GB es de it pt-PT pt-BR nl pl ro cs sv tr ru uk el ar; do garder="$garder ! -name $l.pak"; done
+# shellcheck disable=SC2086
+find /usr/lib/chromium/locales -name '*.pak' $garder -delete || true
 rm -rf /usr/share/info/* /usr/share/lintian/* /var/lib/apt/lists/* /var/cache/apt/*.bin
 
 # Le dépôt LinX s'active au premier démarrage (service linxos-depot) :

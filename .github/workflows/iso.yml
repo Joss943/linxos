@@ -38,7 +38,9 @@ jobs:
               export DEBIAN_FRONTEND=noninteractive
               apt-get update --error-on=any
               apt-get install -y live-build debootstrap ca-certificates \
-                cargo rustc dpkg-dev librsvg2-bin
+                cargo rustc dpkg-dev librsvg2-bin git sassc libglib2.0-dev-bin libxml2-utils nftables
+              # Vérifie la syntaxe du pare-feu LinX avant de construire
+              nft -c -f paquets/linxos-base/usr/share/linxos/parefeu.nft
               paquets/preparer-iso.sh "$(cat paquets/VERSION)~iso${{ github.run_number }}"
               lb config
               lb build

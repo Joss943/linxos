@@ -1,0 +1,12 @@
+Package: linxos-interfaces
+Version: @VERSION@
+Architecture: all
+Maintainer: Joss943 <https://github.com/Joss943/linxos>
+Section: x11
+Priority: optional
+Depends: gtk2-engines-murrine, librsvg2-common
+Homepage: https://github.com/Joss943/linxos
+Description: LinX OS - thèmes des interfaces LinX
+ Thèmes de fenêtres et d'icônes des quatre interfaces de LinX OS :
+ Expert (Orchis, Conflux, Colloid), Windows 11 (Fluent), macOS Tahoe (MacTahoe).
+ Seules les variantes utilisées sont incluses.

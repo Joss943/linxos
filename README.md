@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.svg" alt="LinX OS" width="380"></p>
+
 # LinX OS
 
 Distribution Linux **ultra-légère**, basée sur **Debian 13 « Trixie »**, pour les vieux PC comme pour les récents.

@@ -1,0 +1,7 @@
+key "Super+e" thunar
+key "Super+t" xfce4-terminal
+key "Super+l" light-locker-command -l
+key "Print" xfce4-screenshooter -f
+key "XF86AudioRaiseVolume" wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+
+key "XF86AudioLowerVolume" wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
+key "XF86AudioMute" wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle

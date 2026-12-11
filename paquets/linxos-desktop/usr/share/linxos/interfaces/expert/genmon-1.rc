@@ -1,0 +1,5 @@
+Command=/usr/libexec/linxos/bouton-activites
+UseLabel=0
+Text=
+UpdatePeriod=86400000
+Font=Inter Semi-Bold 10

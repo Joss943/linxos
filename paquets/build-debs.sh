@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Construit les paquets LinX dans dist/.
 # Usage : paquets/build-debs.sh [VERSION]   (à lancer dans Debian 13 :
-#         cargo, rustc, dpkg-dev et librsvg2-bin nécessaires)
+#         cargo, rustc, dpkg-dev, librsvg2-bin, git, sassc et libglib2.0-dev-bin nécessaires)
 set -euo pipefail
 ROOT=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
 VERSION=${1:-"$(cat "$ROOT/paquets/VERSION")~local"}
@@ -13,7 +13,7 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 CARGO_TARGET_DIR="$WORK/cargo" cargo build --offline --release \
   --manifest-path "$ROOT/rust/linxos-exe/Cargo.toml"
 
-for pkg in linxos-base linxos-desktop linxos-tools; do
+for pkg in linxos-base linxos-desktop linxos-tools linxos-interfaces; do
   d="$WORK/$pkg"
   cp -a "$ROOT/paquets/$pkg" "$d"
   case $pkg in
@@ -22,6 +22,8 @@ for pkg in linxos-base linxos-desktop linxos-tools; do
         -o "$d/usr/share/backgrounds/linxos/linxos.png" ;;
     linxos-tools)
       install -Dm755 "$WORK/cargo/release/linxos-exe" "$d/usr/bin/linxos-exe" ;;
+    linxos-interfaces)
+      "$ROOT/paquets/themes.sh" "$d" ;;
   esac
   sed -i "s/@VERSION@/$VERSION/" "$d/DEBIAN/control"
   # Tout fichier sous /etc est un fichier de configuration (préservé s'il est modifié)

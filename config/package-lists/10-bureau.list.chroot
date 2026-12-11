@@ -31,6 +31,9 @@ xarchiver
 gvfs
 gvfs-backends
 mousepad
+# Bureautique légère (Word/Excel) : ~10 fois plus léger que LibreOffice
+abiword
+gnumeric
 ristretto
 atril
 mpv

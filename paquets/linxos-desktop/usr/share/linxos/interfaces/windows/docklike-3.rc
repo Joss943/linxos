@@ -1,0 +1,10 @@
+[user]
+pinned=/usr/share/applications/thunar.desktop;/usr/share/applications/chromium.desktop;/usr/share/applications/xfce4-terminal.desktop;/usr/share/applications/abiword.desktop;/usr/share/applications/org.gnumeric.gnumeric.desktop;/usr/share/applications/linxos-applis.desktop;
+indicatorStyle=3
+indicatorOrientation=0
+noWindowsListIfSingle=true
+onlyDisplayVisible=false
+onlyDisplayScreen=false
+showPreviews=false
+forceIconSize=true
+iconSize=28

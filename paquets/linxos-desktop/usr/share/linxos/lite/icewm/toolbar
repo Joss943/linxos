@@ -1,0 +1,5 @@
+# Applications épinglées dans la barre
+prog "Navigateur" chromium chromium
+prog "Fichiers" org.xfce.thunar thunar
+prog "Terminal" org.xfce.terminal xfce4-terminal
+prog "Apparence LinX" linxos-logo linxos-interface

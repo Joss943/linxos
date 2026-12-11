@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>LinX OS</title>
+  <defs>
+    <linearGradient id="fond" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#16213a"/>
+      <stop offset="1" stop-color="#0b1020"/>
+    </linearGradient>
+    <linearGradient id="a" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2dd4bf"/>
+      <stop offset="1" stop-color="#0ea5e9"/>
+    </linearGradient>
+    <linearGradient id="b" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a78bfa"/>
+      <stop offset="1" stop-color="#6366f1"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="60" fill="url(#fond)"/>
+  <!-- Le X de LinX : deux rubans qui se croisent, comme Windows et Linux réunis -->
+  <path d="M76 70 L180 186" stroke="url(#a)" stroke-width="38" stroke-linecap="round" fill="none"/>
+  <path d="M180 70 L76 186" stroke="#0b1020" stroke-width="58" stroke-linecap="round" fill="none"/>
+  <path d="M180 70 L76 186" stroke="url(#b)" stroke-width="38" stroke-linecap="round" fill="none"/>
+  <!-- Le ruban turquoise repasse par-dessus au centre : effet tressé -->
+  <path d="M110 108 L146 148" stroke="#0b1020" stroke-width="58" stroke-linecap="butt" fill="none"/>
+  <path d="M106 103.5 L150 152.5" stroke="url(#a)" stroke-width="38" stroke-linecap="butt" fill="none"/>
+</svg>

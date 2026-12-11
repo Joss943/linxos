@@ -1,0 +1,5 @@
+#!/bin/sh
+# Premier démarrage : choix de l'interface, puis des applications
+sleep 3
+/usr/bin/linxos-interface --premier-demarrage
+[ -x /usr/bin/linxos-applis ] && exec /usr/bin/linxos-applis --premier-demarrage

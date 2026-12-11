@@ -1,5 +1,5 @@
-# Aperçu de LinX Desktop : installe le bureau depuis le dépôt LinX en ligne,
-# le lance sur un écran virtuel, prend des captures et mesure la RAM.
+# Aperçu de LinX Desktop : construit les paquets de ce commit, lance chaque interface
+# sur un écran virtuel, prend des captures et mesure la RAM.
 name: Aperçu (captures + RAM)
 
 on:
@@ -17,84 +17,95 @@ jobs:
           export DEBIAN_FRONTEND=noninteractive
           sed -i 's/Components: main/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources
           apt-get update --error-on=any
-          apt-get install -y --no-install-recommends ca-certificates cargo rustc dpkg-dev librsvg2-bin
+          apt-get install -y --no-install-recommends ca-certificates cargo rustc dpkg-dev librsvg2-bin \
+            git sassc libglib2.0-dev-bin libxml2-utils
           # Les paquets LinX de la branche testée, pas ceux déjà publiés
           paquets/build-debs.sh "$(cat paquets/VERSION)~apercu"
+          ls -lh dist
           grep -vE '^\s*(#|$)' config/package-lists/10-bureau.list.chroot \
             | grep -vE '^(lightdm|slick-greeter|plymouth|plymouth-themes|cups|bluez|blueman|light-locker)$' > /tmp/bureau.txt
           apt-get install -y --no-install-recommends $(cat /tmp/bureau.txt) ./dist/*.deb \
-            xvfb xauth imagemagick procps strace git sassc libglib2.0-dev-bin
-          dpkg -l 'linxos-*' | tail -3
+            xvfb xauth imagemagick procps strace x11-utils
+          dpkg -l 'linxos-*' | tail -4
           sed -i 's/^# *fr_FR.UTF-8/fr_FR.UTF-8/' /etc/locale.gen && locale-gen
 
-      - name: Thème Orchis (comme dans l'ISO)
-        run: |
-          git clone --depth 1 https://github.com/vinceliuice/Orchis-theme.git /tmp/orchis
-          /tmp/orchis/install.sh -d /usr/share/themes -c dark -c light -s standard
-          # Icônes Conflux (GPL-3.0) : modernes et homogènes. Colloid sert de secours
-          # pour les applications que Conflux ne dessine pas encore (Thunar, Chromium…)
-          git clone --depth 1 https://github.com/vinceliuice/Colloid-icon-theme.git /tmp/colloid-icons
-          /tmp/colloid-icons/install.sh -d /usr/share/icons
-          rm -rf /tmp/colloid-icons
-          git clone --depth 1 https://github.com/MoshiurRahmanAdib/Conflux-Icon-Theme.git /usr/share/icons/Conflux
-          rm -rf /usr/share/icons/Conflux/{.git,.github,Workspace,images,preview.png,update.sh}
-          sed -i 's/^Inherits=.*/Inherits=Colloid-Dark,Adwaita,hicolor/' /usr/share/icons/Conflux/index.theme
-          # apps/scalable y est déclaré « Fixed 512 px » : rofi l'ignorerait (vue Activités)
-          sed -i '/^\[apps\/scalable\]/,/^$/s/^Type=Fixed/Type=Scalable\nMinSize=16\nMaxSize=512/' /usr/share/icons/Conflux/index.theme
-          for t in /usr/share/icons/Conflux/ /usr/share/icons/Colloid*/; do gtk-update-icon-cache -f "$t" || true; done
-
-      - name: Lancer LinX Desktop, captures et RAM
+      - name: Lancer chaque interface, captures et RAM
         run: |
           useradd -m -s /bin/bash linx
-          mkdir -p /home/linx/.config/linxos && touch /home/linx/.config/linxos/bienvenue-ok
+          mkdir -p /home/linx/.config/linxos
+          touch /home/linx/.config/linxos/bienvenue-ok /home/linx/.config/linxos/interface-ok
           chown -R linx:linx /home/linx
           mkdir -p captures && chmod 777 captures
+          cat > /tmp/ram.sh <<'RAM'
+          #!/bin/bash
+          # RAM de la session au repos (PSS = part réelle de chaque processus)
+          {
+            echo "== $1 : processus au repos (PSS, Mo)"
+            for p in $(pgrep -u linx); do
+              f=/proc/$p/smaps_rollup; [ -r $f ] || continue
+              kb=$(awk '/^Pss:/{print $2}' $f); [ -n "$kb" ] || continue
+              n=$(cat /proc/$p/comm)
+              case $n in bash|sleep|awk|cat|pgrep|import|dbus-run-sessio|ram.sh|session.sh|sort) continue;; esac
+              printf "%6d  %s\n" $((kb/1024)) "$n"
+            done | sort -rn > /tmp/ram-$1.txt
+            cat /tmp/ram-$1.txt
+            awk '{s+=$1} END{print "TOTAL " s " Mo (sans le serveur graphique)"}' /tmp/ram-$1.txt
+            echo
+          } >> captures/ram.txt
+          RAM
+          chmod +x /tmp/ram.sh
           cat > /tmp/session.sh <<'SESSION'
           #!/bin/bash
-          export HOME=/home/linx DISPLAY=:1 LANG=fr_FR.UTF-8
+          export HOME=/home/linx DISPLAY=:1 LANG=fr_FR.UTF-8 USER=linx
           . /etc/X11/Xsession.d/60linxos-xdg
-          export PANEL_DEBUG=1
           Xvfb :1 -screen 0 1920x1080x24 >/dev/null 2>&1 &
           sleep 3
           dbus-run-session -- bash -c '
             startxfce4 >/tmp/xfce.log 2>&1 &
             sleep 45
-            import -window root captures/1-bureau.png
-            # RAM du bureau au repos (PSS = part réelle de chaque processus)
-            {
-              echo "Processus du bureau LinX au repos (PSS, Mo) :"
-              total=0
-              for p in $(pgrep -u linx); do
-                f=/proc/$p/smaps_rollup; [ -r $f ] || continue
-                kb=$(awk "/^Pss:/{print \$2}" $f); [ -n "$kb" ] || continue
-                n=$(cat /proc/$p/comm)
-                case $n in bash|sleep|awk|cat|pgrep|import|dbus-run-sessio) continue;; esac
-                total=$((total+kb)); printf "%6d  %s\n" $((kb/1024)) "$n"
-              done | sort -rn
-            } > captures/ram.txt
-            awk "{s+=\$1} END{print \"TOTAL session : \" s \" Mo\"}" <(tail -n +2 captures/ram.txt) >> captures/ram.txt
-            xp=$(pgrep -x Xvfb); echo "Serveur graphique (Xvfb) : $(( $(awk "/^Pss:/{print \$2}" /proc/$xp/smaps_rollup)/1024 )) Mo" >> captures/ram.txt
-            strace -f -e trace=openat -o /tmp/rofi.strace linxos-activites & sleep 6
-            grep -oE "/usr/share/icons/[^\"]+.(svg|png)" /tmp/rofi.strace | sort -u > captures/rofi-icones.txt
-            import -window root captures/2-activites.png
+            import -window root captures/1-expert.png
+            /tmp/ram.sh Expert
+            linxos-activites & sleep 5
+            import -window root captures/2-expert-activites.png
             pkill -x rofi; sleep 1
             thunar /usr/share & sleep 3
-            xfce4-terminal --geometry=100x28 -x bash -c "fastfetch 2>/dev/null || neofetch 2>/dev/null; echo; free -h; exec bash" & sleep 5
-            import -window root captures/3-fenetres.png
-            { echo "== Greffons du panneau (xfconf)"; xfconf-query -c xfce4-panel -l -v | grep -E "plugin-[0-9]+ |plugin-ids" ;
-              echo "== Processus des greffons"; ps -u linx -o args | grep -E "wrapper|panel" | grep -v grep ;
-              echo "== Versions"; dpkg-query -W xfce4-genmon-plugin xfce4-pulseaudio-plugin rofi picom 2>&1 ;
-              echo "== Sortie des boutons genmon"; /usr/libexec/linxos/bouton-activites; echo; /usr/libexec/linxos/bouton-energie; echo ;
-              echo "== Icônes de la barre du haut (Conflux, puis Colloid en secours)";
-              for n in audio-volume-muted-symbolic battery-full-symbolic system-shutdown-symbolic system-log-out network-offline-symbolic; do
-                f=$(find /usr/share/icons/Conflux /usr/share/icons/Colloid-Dark /usr/share/icons/Colloid /usr/share/icons/hicolor -name "$n.*" 2>/dev/null | head -1); echo "$n -> ${f:-ABSENTE}"; done ; } > captures/diagnostic.txt 2>&1
+            xfce4-terminal --geometry=100x28 -x bash -c "fastfetch 2>/dev/null; echo; free -h; exec bash" & sleep 5
+            import -window root captures/3-expert-fenetres.png
+            # Interface Windows 11
+            linxos-interface windows >/tmp/windows.log 2>&1; sleep 12
+            import -window root captures/4-windows.png
+            /tmp/ram.sh "Windows 11"
+            xfce4-popup-whiskermenu & sleep 3
+            import -window root captures/5-windows-menu.png
+            xfce4-popup-whiskermenu; sleep 1
+            # Interface macOS Tahoe
+            linxos-interface macos >/tmp/macos.log 2>&1; sleep 12
+            import -window root captures/6-macos.png
+            /tmp/ram.sh "macOS Tahoe"
+            { echo "== Thèmes installés"; ls /usr/share/themes; echo; ls /usr/share/icons;
+              echo "== Réglages appliqués (macOS)"; xfconf-query -c xsettings -p /Net/ThemeName; xfconf-query -c xsettings -p /Net/IconThemeName; xfconf-query -c xfwm4 -p /general/theme;
+              echo "== Journaux du changement d interface"; cat /tmp/windows.log /tmp/macos.log;
+              echo "== Applications de bureautique"; ls /usr/share/applications | grep -iE "abiword|gnumeric";
+              echo "== Panneau"; ps -u linx -o args | grep -E "wrapper|panel|plank" | grep -v grep; } > captures/diagnostic.txt 2>&1
+            xfce4-session-logout --logout --fast 2>/dev/null; sleep 3
+            pkill -u linx -x xfce4-session; pkill -u linx -x xfwm4; pkill -u linx -x plank; pkill -u linx -x picom; pkill -u linx -x xfdesktop; pkill -u linx -x xfce4-panel; sleep 3
           '
+          # Interface Lite (IceWM) : session à part
+          dbus-run-session -- bash -c '
+            /usr/bin/linxos-lite-session >/tmp/lite.log 2>&1 &
+            sleep 25
+            import -window root captures/7-lite.png
+            /tmp/ram.sh Lite
+            thunar /usr/share & sleep 4
+            import -window root captures/8-lite-fenetre.png
+          '
+          xp=$(pgrep -x Xvfb); echo "Serveur graphique (Xvfb) : $(( $(awk '/^Pss:/{print $2}' /proc/$xp/smaps_rollup)/1024 )) Mo" >> captures/ram.txt
           SESSION
           chmod +x /tmp/session.sh
           su linx -c /tmp/session.sh || true
           cat captures/ram.txt || true
           echo "--- diagnostic"; cat captures/diagnostic.txt || true
-          echo "--- panneau"; grep -iE "xfce4-panel|plugin|wrapper" /tmp/xfce.log | grep -v AT-SPI | head -60 || true
+          echo "--- lite"; cat /tmp/lite.log || true
           ls -l captures
 
       - uses: actions/upload-artifact@v4

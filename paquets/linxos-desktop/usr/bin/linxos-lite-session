@@ -1,0 +1,17 @@
+#!/bin/sh
+# LinX Lite : la session la plus légère (IceWM). Pas de compositeur, pas de dock,
+# pas de bureau Xfce : seulement le gestionnaire de fenêtres, sa barre et l'essentiel.
+export XDG_CURRENT_DESKTOP=LinX-Lite
+export XDG_SESSION_DESKTOP=linxos-lite
+export DESKTOP_SESSION=linxos-lite
+# Thème GTK, icônes et police (fichier gtk-3.0/settings.ini de ce dossier)
+export XDG_CONFIG_DIRS="/etc/xdg/linxos-lite:/etc/xdg/linxos:${XDG_CONFIG_DIRS:-/etc/xdg}"
+export ICEWM_PRIVCFG="$HOME/.config/icewm"
+# Configuration IceWM de LinX, copiée une fois (l'utilisateur peut ensuite la modifier)
+if [ ! -f "$ICEWM_PRIVCFG/linxos-v1" ]; then
+  mkdir -p "$ICEWM_PRIVCFG"
+  cp -f /usr/share/linxos/lite/icewm/* "$ICEWM_PRIVCFG/"
+  chmod +x "$ICEWM_PRIVCFG/startup"
+  touch "$ICEWM_PRIVCFG/linxos-v1"
+fi
+exec icewm-session

@@ -3,5 +3,8 @@
 # sans OpenGL correct, bascule sur le mode logiciel (xrender).
 # Pour désactiver les effets : touch ~/.config/linxos/sans-effets
 [ -f "$HOME/.config/linxos/sans-effets" ] && exit 0
-picom --config /etc/xdg/picom/linxos.conf --backend glx \
-  || exec picom --config /etc/xdg/picom/linxos.conf --backend xrender
+debut=$(date +%s)
+picom --config /etc/xdg/picom/linxos.conf --backend glx && exit 0
+# glx a échoué au démarrage (pas à la fermeture de session) : mode logiciel
+[ $(( $(date +%s) - debut )) -lt 10 ] || exit 0
+exec picom --config /etc/xdg/picom/linxos.conf --backend xrender

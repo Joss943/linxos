@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+if [ "$1" = remove ] || [ "$1" = purge ]; then
+  for t in /usr/share/icons/Conflux /usr/share/icons/Colloid* /usr/share/icons/Fluent* /usr/share/icons/MacTahoe*; do
+    rm -f "$t/icon-theme.cache"; rmdir "$t" 2>/dev/null || true
+  done
+fi
+exit 0

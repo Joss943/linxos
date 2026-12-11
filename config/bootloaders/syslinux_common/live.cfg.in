@@ -1,0 +1,131 @@
+label live-@FLAVOUR@
+	menu label ^Demarrer LinX OS (Francais, AZERTY)
+	menu default
+	linux @LINUX@
+	initrd @INITRD@
+	append @APPEND_LIVE@ locales=fr_FR.UTF-8 keyboard-layouts=fr
+
+menu begin langues-@FLAVOUR@
+	menu label ^Langue / Language ...
+	menu title Langue / Language
+	include stdmenu.cfg
+	label retour-@FLAVOUR@
+		menu label ^< Retour / Back
+		menu exit
+	label langue0-@FLAVOUR@
+		menu label Francais (France)
+		linux @LINUX@
+		initrd @INITRD@
+		append @APPEND_LIVE@ locales=fr_FR.UTF-8 keyboard-layouts=fr
+	label langue1-@FLAVOUR@
+		menu label Francais (Belgique)
+		linux @LINUX@
+		initrd @INITRD@
+		append @APPEND_LIVE@ locales=fr_BE.UTF-8 keyboard-layouts=be
+	label langue2-@FLAVOUR@
+		menu label Francais (Suisse)
+		linux @LINUX@
+		initrd @INITRD@
+		append @APPEND_LIVE@ locales=fr_CH.UTF-8 keyboard-layouts=ch keyboard-variants=fr
+	label langue3-@FLAVOUR@
+		menu label Francais (Canada)
+		linux @LINUX@
+		initrd @INITRD@
+		append @APPEND_LIVE@ locales=fr_CA.UTF-8 keyboard-layouts=ca
+	label langue4-@FLAVOUR@
+		menu label English (US)
+		linux @LINUX@
+		initrd @INITRD@
+		append @APPEND_LIVE@ locales=en_US.UTF-8 keyboard-layouts=us
+	label langue5-@FLAVOUR@
+		menu label English (UK)
+		linux @LINUX@
+		initrd @INITRD@
+		append @APPEND_LIVE@ locales=en_GB.UTF-8 keyboard-layouts=gb
+	label langue6-@FLAVOUR@
+		menu label Espanol (Espana)
+		linux @LINUX@
+		initrd @INITRD@
+		append @APPEND_LIVE@ locales=es_ES.UTF-8 keyboard-layouts=es
+	label langue7-@FLAVOUR@
+		menu label Espanol (Latinoamerica)
+		linux @LINUX@
+		initrd @INITRD@
+		append @APPEND_LIVE@ locales=es_MX.UTF-8 keyboard-layouts=latam
+	label langue8-@FLAVOUR@
+		menu label Deutsch
+		linux @LINUX@
+		initrd @INITRD@
+		append @APPEND_LIVE@ locales=de_DE.UTF-8 keyboard-layouts=de
+	label langue9-@FLAVOUR@
+		menu label Italiano
+		linux @LINUX@
+		initrd @INITRD@
+		append @APPEND_LIVE@ locales=it_IT.UTF-8 keyboard-layouts=it
+	label langue10-@FLAVOUR@
+		menu label Portugues (Portugal)
+		linux @LINUX@
+		initrd @INITRD@
+		append @APPEND_LIVE@ locales=pt_PT.UTF-8 keyboard-layouts=pt
+	label langue11-@FLAVOUR@
+		menu label Portugues (Brasil)
+		linux @LINUX@
+		initrd @INITRD@
+		append @APPEND_LIVE@ locales=pt_BR.UTF-8 keyboard-layouts=br
+	label langue12-@FLAVOUR@
+		menu label Nederlands
+		linux @LINUX@
+		initrd @INITRD@
+		append @APPEND_LIVE@ locales=nl_NL.UTF-8 keyboard-layouts=us keyboard-variants=intl
+	label langue13-@FLAVOUR@
+		menu label Polski
+		linux @LINUX@
+		initrd @INITRD@
+		append @APPEND_LIVE@ locales=pl_PL.UTF-8 keyboard-layouts=pl
+	label langue14-@FLAVOUR@
+		menu label Romana
+		linux @LINUX@
+		initrd @INITRD@
+		append @APPEND_LIVE@ locales=ro_RO.UTF-8 keyboard-layouts=ro keyboard-variants=std
+	label langue15-@FLAVOUR@
+		menu label Cestina
+		linux @LINUX@
+		initrd @INITRD@
+		append @APPEND_LIVE@ locales=cs_CZ.UTF-8 keyboard-layouts=cz
+	label langue16-@FLAVOUR@
+		menu label Svenska
+		linux @LINUX@
+		initrd @INITRD@
+		append @APPEND_LIVE@ locales=sv_SE.UTF-8 keyboard-layouts=se
+	label langue17-@FLAVOUR@
+		menu label Turkce
+		linux @LINUX@
+		initrd @INITRD@
+		append @APPEND_LIVE@ locales=tr_TR.UTF-8 keyboard-layouts=tr
+	label langue18-@FLAVOUR@
+		menu label Russkij (Russian)
+		linux @LINUX@
+		initrd @INITRD@
+		append @APPEND_LIVE@ locales=ru_RU.UTF-8 keyboard-layouts=us,ru
+	label langue19-@FLAVOUR@
+		menu label Ukrainska (Ukrainian)
+		linux @LINUX@
+		initrd @INITRD@
+		append @APPEND_LIVE@ locales=uk_UA.UTF-8 keyboard-layouts=us,ua
+	label langue20-@FLAVOUR@
+		menu label Ellinika (Greek)
+		linux @LINUX@
+		initrd @INITRD@
+		append @APPEND_LIVE@ locales=el_GR.UTF-8 keyboard-layouts=us,gr
+	label langue21-@FLAVOUR@
+		menu label Arabic
+		linux @LINUX@
+		initrd @INITRD@
+		append @APPEND_LIVE@ locales=ar_EG.UTF-8 keyboard-layouts=us,ara
+menu end
+
+label live-@FLAVOUR@-failsafe
+	menu label Mode sans echec / Safe mode
+	linux @LINUX@
+	initrd @INITRD@
+	append @APPEND_LIVE_FAILSAFE@ locales=fr_FR.UTF-8 keyboard-layouts=fr

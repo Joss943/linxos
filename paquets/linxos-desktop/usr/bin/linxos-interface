@@ -1,0 +1,142 @@
+#!/bin/bash
+# LinX OS : choisir l'interface (Expert, Windows 11, macOS Tahoe, Lite).
+#   linxos-interface                     fenêtre de choix
+#   linxos-interface expert|windows|macos|lite
+#   linxos-interface --premier-demarrage  fenêtre de choix, une seule fois
+#   linxos-interface --actuelle           affiche l'interface en cours
+# Tout se fait dans la session de l'utilisateur : aucun mot de passe, rien d'installé.
+set -uo pipefail
+CONF="$HOME/.config/linxos"
+ETAT="$CONF/interface"
+DIR=/usr/share/linxos/interfaces
+mkdir -p "$CONF"
+
+actuelle() { cat "$ETAT" 2>/dev/null || echo expert; }
+
+# Premier thème installé parmi les noms proposés (les thèmes peuvent changer de nom)
+theme_gtk() { local t; for t in "$@"; do [ -d "/usr/share/themes/$t/gtk-3.0" ] && { echo "$t"; return; }; done; echo Adwaita-dark; }
+theme_xfwm() { local t; for t in "$@"; do [ -d "/usr/share/themes/$t/xfwm4" ] && { echo "$t"; return; }; done; echo Default; }
+theme_icones() { local t; for t in "$@"; do [ -f "/usr/share/icons/$t/index.theme" ] && { echo "$t"; return; }; done; echo Adwaita; }
+xq() { xfconf-query -c "$1" -p "$2" -n -t "$3" -s "$4" 2>/dev/null || true; }
+
+choisir() {
+  zenity --list --radiolist --width=560 --height=420 --title="Apparence LinX" \
+    --text="Choisis l'interface de LinX OS. Tu pourras en changer à tout moment (menu : « Apparence LinX »)." \
+    --column="" --column="ID" --column="Interface" --column="Pour qui ?" \
+    --hide-column=2 --print-column=2 \
+    "$( [ "$(actuelle)" = expert ] && echo TRUE || echo FALSE )"  expert  "Expert"        "Barre du haut, vue Activités, dock (façon GNOME)" \
+    "$( [ "$(actuelle)" = windows ] && echo TRUE || echo FALSE )" windows "Windows 11"    "Barre des tâches en bas, menu Démarrer" \
+    "$( [ "$(actuelle)" = macos ] && echo TRUE || echo FALSE )"   macos   "macOS Tahoe"   "Barre de menus en haut, dock arrondi" \
+    "$( [ "$(actuelle)" = lite ] && echo TRUE || echo FALSE )"    lite    "Lite"          "La plus légère : vieux PC, peu de mémoire"
+}
+
+# Barre(s) Xfce : on remplace la configuration de l'utilisateur puis on relance le panneau
+panneau() {
+  local src="$DIR/$1" dst="$HOME/.config/xfce4"
+  mkdir -p "$dst/xfconf/xfce-perchannel-xml" "$dst/panel"
+  pgrep -u "$USER" -x xfce4-panel >/dev/null && xfce4-panel --quit 2>/dev/null
+  # xfconfd garde la configuration en mémoire : on l'arrête pour qu'il relise le fichier
+  pkill -u "$USER" -x xfconfd 2>/dev/null; sleep 0.5
+  rm -f "$dst"/panel/*.rc
+  cp "$src/xfce4-panel.xml" "$dst/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
+  cp "$src"/*.rc "$dst/panel/" 2>/dev/null || true
+  [ -n "${DISPLAY:-}" ] && { setsid xfce4-panel >/dev/null 2>&1 & }
+}
+
+dock() { # dock on|off [thème] [zoom]
+  pkill -u "$USER" -x plank 2>/dev/null
+  if [ "$1" = on ]; then
+    rm -f "$CONF/sans-dock"
+    dconf write /net/launchpad/plank/docks/dock1/theme "'$2'"
+    dconf write /net/launchpad/plank/docks/dock1/zoom-enabled "$3"
+    dconf write /net/launchpad/plank/docks/dock1/zoom-percent 135
+    [ -n "${DISPLAY:-}" ] && { setsid plank >/dev/null 2>&1 & }
+  else
+    touch "$CONF/sans-dock"
+  fi
+}
+
+apparence() { # gtk xfwm icones boutons-xfwm boutons-gtk
+  xq xsettings /Net/ThemeName string "$1"
+  xq xsettings /Net/IconThemeName string "$3"
+  xq xsettings /Gtk/DecorationLayout string "$5"
+  xq xfwm4 /general/theme string "$2"
+  xq xfwm4 /general/button_layout string "$4"
+  # Applications GTK 4 (libadwaita) : même thème
+  mkdir -p "$HOME/.config/gtk-4.0"
+  for f in gtk.css gtk-dark.css assets; do
+    rm -f "$HOME/.config/gtk-4.0/$f"
+    [ -e "/usr/share/themes/$1/gtk-4.0/$f" ] && ln -s "/usr/share/themes/$1/gtk-4.0/$f" "$HOME/.config/gtk-4.0/$f"
+  done
+}
+
+touche_super() { xq xfce4-keyboard-shortcuts /commands/custom/Super_L string "$1"; }
+
+session_lite() { # session proposée par défaut à la prochaine connexion
+  printf '[Desktop]\nSession=%s\n' "$1" > "$HOME/.dmrc"
+  dbus-send --system --print-reply --dest=org.freedesktop.Accounts \
+    "/org/freedesktop/Accounts/User$(id -u)" org.freedesktop.Accounts.User.SetXSession \
+    "string:$1" >/dev/null 2>&1 || true
+}
+
+appliquer() {
+  # Depuis la session Lite : l'interface Xfce choisie sera appliquée à la prochaine connexion
+  if [ "${XDG_CURRENT_DESKTOP:-}" = LinX-Lite ] && [ "$1" != lite ]; then
+    case "$1" in expert|windows|macos) ;; *) echo "Interface inconnue : $1" >&2; return 1 ;; esac
+    echo "$1" > "$CONF/interface-a-appliquer"; echo "$1" > "$ETAT"
+    session_lite xfce
+    [ -n "${DISPLAY:-}" ] && zenity --info --width=400 --title="Apparence LinX"       --text="L'interface sera appliquée à ta prochaine connexion.
+Déconnecte-toi depuis le menu (« Déconnexion »)."
+    return
+  fi
+  case "$1" in
+    expert)
+      panneau expert
+      apparence "$(theme_gtk Orchis-Dark)" "$(theme_xfwm Orchis-Dark)" "$(theme_icones Conflux Colloid-Dark)" \
+        "|HMC" ":minimize,maximize,close"
+      xq xfwm4 /general/title_alignment string center
+      dock on LinX false
+      touche_super /usr/bin/linxos-activites ;;
+    windows)
+      panneau windows
+      apparence "$(theme_gtk Fluent-round-Dark Fluent-Dark)" "$(theme_xfwm Fluent-round-Dark Fluent-Dark)" \
+        "$(theme_icones Fluent-dark Fluent)" "O|HMC" "menu:minimize,maximize,close"
+      xq xfwm4 /general/title_alignment string left
+      dock off
+      touche_super xfce4-popup-whiskermenu ;;
+    macos)
+      panneau macos
+      apparence "$(theme_gtk MacTahoe-Dark-solid MacTahoe-Dark)" "$(theme_xfwm MacTahoe-Dark-solid MacTahoe-Dark)" \
+        "$(theme_icones MacTahoe-dark MacTahoe)" "CHM|" "close,minimize,maximize:"
+      xq xfwm4 /general/title_alignment string center
+      dock on LinX-Tahoe true
+      touche_super /usr/bin/linxos-activites ;;
+    lite)
+      echo lite > "$ETAT"
+      session_lite linxos-lite
+      if [ -n "${DISPLAY:-}" ] && [ "${XDG_CURRENT_DESKTOP:-}" != LinX-Lite ]; then
+        zenity --question --width=420 --title="Apparence LinX" --ok-label="Se déconnecter" --cancel-label="Plus tard" \
+          --text="L'interface Lite est une session à part, sans effets ni dock.\n\nÀ l'écran de connexion, elle sera choisie automatiquement.\nSe déconnecter maintenant ?" \
+          && xfce4-session-logout --logout
+      fi
+      return ;;
+    *) echo "Interface inconnue : $1 (expert, windows, macos, lite)" >&2; return 1 ;;
+  esac
+  echo "$1" > "$ETAT"
+  session_lite xfce
+}
+
+case "${1:-}" in
+  --actuelle) actuelle ;;
+  --en-attente) # appelé à l'ouverture de la session Xfce
+    [ -f "$CONF/interface-a-appliquer" ] || exit 0
+    c=$(cat "$CONF/interface-a-appliquer"); rm -f "$CONF/interface-a-appliquer"
+    sleep 2; appliquer "$c" ;;
+  --premier-demarrage)
+    [ -f "$CONF/interface-ok" ] && exit 0
+    touch "$CONF/interface-ok"
+    c=$(choisir) && [ -n "$c" ] && [ "$c" != "$(actuelle)" ] && appliquer "$c" ;;
+  "") c=$(choisir) && [ -n "$c" ] && appliquer "$c" ;;
+  *) appliquer "$1" ;;
+esac
+exit 0

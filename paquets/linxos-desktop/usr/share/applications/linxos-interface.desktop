@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Apparence LinX
+Name[en]=LinX Appearance
+Comment=Choisir l'interface : Expert, Windows 11, macOS Tahoe ou Lite
+Comment[en]=Choose the interface: Expert, Windows 11, macOS Tahoe or Lite
+Exec=/usr/bin/linxos-interface
+Icon=linxos-logo
+Categories=Settings;DesktopSettings;
+Keywords=thème;interface;apparence;windows;mac;theme;layout;

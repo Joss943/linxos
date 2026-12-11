@@ -1,0 +1,8 @@
+#!/bin/sh
+# LinX Lite : programmes lancés à l'ouverture de la session (le strict nécessaire)
+lancer() { pgrep -u "$USER" -x "$1" >/dev/null || { shift; "$@" >/dev/null 2>&1 & }; }
+lancer nm-applet nm-applet
+lancer lxpolkit /usr/libexec/linxos/agent-polkit
+lancer light-locker light-locker
+# Interface choisie depuis Lite puis retour ici : rien à faire ; premier démarrage :
+/usr/libexec/linxos/bienvenue >/dev/null 2>&1 &

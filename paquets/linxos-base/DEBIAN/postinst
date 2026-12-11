@@ -17,6 +17,12 @@ if [ "$1" = configure ]; then
   # Service qui active le dépôt au premier démarrage d'une ISO
   if command -v systemctl >/dev/null 2>&1; then
     systemctl enable linxos-depot.service >/dev/null 2>&1 || true
+    # Pare-feu : activé, et chargé tout de suite sur un PC déjà démarré
+    systemctl enable linxos-parefeu.service >/dev/null 2>&1 || true
+    if [ -d /run/systemd/system ]; then
+      systemctl restart linxos-parefeu.service >/dev/null 2>&1 || true
+      sysctl -q --system >/dev/null 2>&1 || true
+    fi
   fi
   if [ -f /boot/grub/grub.cfg ] && command -v update-grub >/dev/null 2>&1; then
     update-grub || true

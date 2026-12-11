@@ -1,4 +1,5 @@
 // LinX OS : seulement l'essentiel, aussi après installation
 APT::Install-Recommends "false";
 APT::Install-Suggests "false";
-Acquire::Languages "fr";
+// descriptions de paquets dans la langue de l'utilisateur seulement
+Acquire::Languages "environment";

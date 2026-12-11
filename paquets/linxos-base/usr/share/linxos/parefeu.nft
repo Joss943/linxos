@@ -1,0 +1,27 @@
+#!/usr/sbin/nft -f
+# LinX OS : pare-feu. Tout ce qui arrive sans avoir été demandé est refusé ;
+# tout ce que le PC envoie est autorisé. Rien ne tourne en tâche de fond :
+# les règles sont chargées une fois dans le noyau au démarrage.
+# Désactiver : sudo systemctl disable --now linxos-parefeu
+table inet linxos
+delete table inet linxos
+
+table inet linxos {
+  chain entree {
+    type filter hook input priority filter; policy drop;
+    ct state established,related accept
+    ct state invalid drop
+    iif lo accept
+    # Diagnostic réseau (ping) et fonctionnement d'IPv6, avec limite anti-inondation
+    icmp type { echo-request, destination-unreachable, time-exceeded } limit rate 10/second accept
+    icmpv6 type { echo-request, destination-unreachable, packet-too-big, time-exceeded, parameter-problem, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert } accept
+    # Adresse automatique (DHCP) et découverte des imprimantes du réseau local (mDNS)
+    udp dport { 68, 546 } accept
+    udp dport 5353 ip daddr 224.0.0.251 accept
+    udp dport 5353 ip6 daddr ff02::fb accept
+  }
+  chain transfert {
+    # Le PC ne sert pas de routeur ; les conteneurs (podman) gèrent leurs propres règles
+    type filter hook forward priority filter; policy accept;
+  }
+}

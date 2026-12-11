@@ -31,7 +31,8 @@ jobs:
         run: |
           apt-get update --error-on=any
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            git ca-certificates cargo rustc dpkg-dev librsvg2-bin apt-utils gnupg gpgv
+            git ca-certificates cargo rustc dpkg-dev librsvg2-bin apt-utils gnupg gpgv \
+            sassc libglib2.0-dev-bin libxml2-utils
 
       - uses: actions/checkout@v4
 
@@ -53,7 +54,9 @@ jobs:
           test -L /usr/share/backgrounds/xfce/"$(ls /usr/share/backgrounds/xfce | grep -v linxos-orig | head -1)"
           printf 'MZ' > /tmp/faux.exe
           if linxos-exe --info /tmp/faux.exe; then echo "linxos-exe aurait dû refuser"; exit 1; fi
-          apt-get remove -y linxos-desktop linxos-base linxos-tools
+          test -f /usr/share/icons/Conflux/index.theme
+          ls /usr/share/themes /usr/share/icons
+          apt-get remove -y linxos-desktop linxos-interfaces linxos-base linxos-tools
           if grep -q 'LinX OS' /etc/os-release; then echo "os-release non restauré"; exit 1; fi
           if [ -e /etc/apt/sources.list.d/linxos.sources ]; then echo "source APT restante"; exit 1; fi
           if dpkg-divert --list | grep -q linxos; then echo "détournements restants"; exit 1; fi

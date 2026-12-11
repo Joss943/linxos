@@ -17,5 +17,5 @@ lb config noauto \
   --iso-volume "LINXOS" \
   --iso-publisher "LinX OS" \
   --image-name linxos \
-  --bootappend-live "boot=live components quiet splash zswap.enabled=0 locales=fr_FR.UTF-8 keyboard-layouts=fr username=linx hostname=linxos" \
+  --bootappend-live "boot=live components quiet splash zswap.enabled=0 username=linx hostname=linxos" \
   "${@}"
