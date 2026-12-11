@@ -5,19 +5,23 @@ set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 
 echo "==> Construction de LinX OS (20 à 60 min, mot de passe sudo demandé)"
-sudo podman run --rm --privileged \
+# Rendre les fichiers à l'utilisateur, même si la construction échoue
+trap 'sudo chown -R "$(id -u):$(id -g)" . 2>/dev/null || true' EXIT
+
+# --network host : le conteneur utilise directement la connexion du PC
+# (le réseau virtuel de podman en root ne résout pas toujours les noms de domaine)
+sudo podman run --rm --privileged --network host \
   -v "$PWD":/linxos:Z -w /linxos \
   docker.io/library/debian:trixie bash -c '
     set -e
     export DEBIAN_FRONTEND=noninteractive
-    apt-get update
+    apt-get update --error-on=any
     apt-get install -y live-build debootstrap ca-certificates
     lb clean --purge
     lb config
     lb build
   '
 
-sudo chown -R "$(id -u):$(id -g)" .
 ISO=$(ls -1 linxos*.iso 2>/dev/null | head -1 || true)
 if [ -n "$ISO" ]; then
   echo
