@@ -1,0 +1,9 @@
+// LinX OS : fastfetch avec le lynx de LinX
+{
+  "logo": {
+    "type": "file",
+    "source": "/usr/share/linxos/lynx.txt",
+    "color": { "1": "cyan", "2": "blue", "3": "white" }
+  },
+  "modules": ["title", "separator", "os", "kernel", "uptime", "packages", "shell", "de", "wm", "theme", "icons", "cpu", "gpu", "memory", "disk", "break", "colors"]
+}

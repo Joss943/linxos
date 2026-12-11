@@ -7,7 +7,7 @@ cd "$ROOT"
 paquets/build-debs.sh "${1:-}"
 rm -rf config/packages.chroot config/includes.chroot_before_packages
 mkdir -p config/packages.chroot
-cp dist/*.deb config/packages.chroot/
+cp $(ls dist/*.deb | grep -v linxos-expert) config/packages.chroot/
 # Marqueur : linxos-base n'active pas le dépôt LinX pendant la construction
 install -Dm644 /dev/null config/includes.chroot_before_packages/etc/linxos-construction-iso
 for f in etc/apt/apt.conf.d/99-linxos-leger etc/dpkg/dpkg.cfg.d/01-linxos-leger; do

@@ -20,7 +20,13 @@ for pkg in linxos-base linxos-desktop linxos-tools linxos-interfaces linxos-expe
     linxos-desktop)
       for f in "$d"/usr/share/backgrounds/linxos/*.svg; do
         rsvg-convert -w 1920 -h 1080 "$f" -o "${f%.svg}.png"
-      done ;;
+      done
+      rsvg-convert -w 300 "$d/usr/share/linxos/logo-texte.svg" -o "$d/usr/share/linxos/logo-texte.png"
+      rsvg-convert -w 128 -h 128 "$d/usr/share/icons/hicolor/scalable/apps/linxos-logo.svg" \
+        -o "$d/usr/share/plymouth/themes/linxos/watermark.png" ;;
+    linxos-base)
+      mkdir -p "$d/usr/share/linxos"
+      rsvg-convert -w 1024 -h 768 "$ROOT/config/bootloaders/splash.svg" -o "$d/usr/share/linxos/grub.png" ;;
     linxos-tools)
       install -Dm755 "$WORK/cargo/release/linxos-exe" "$d/usr/bin/linxos-exe" ;;
     linxos-interfaces)

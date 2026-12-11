@@ -32,6 +32,8 @@ installer "icônes Fluent" "$T/fluent-icones/install.sh" -d "$ICONES" standard
 
 # --- macOS Tahoe : MacTahoe (opaque, plus léger que la version transparente) ---
 cloner vinceliuice/MacTahoe-gtk-theme mactahoe
+# Son script envoie ses erreurs dans un fichier qu'il efface en quittant : on les garde à l'écran
+sed -i 's#exec 2> "${MACTAHOE_TMP_DIR}/error_log.txt"#:#' "$T/mactahoe/libs/lib-core.sh"
 # --silent-mode : pas d'animation ni de question (sinon échec sans terminal, comme en CI)
 TERM=${TERM:-xterm} installer MacTahoe "$T/mactahoe/install.sh" --silent-mode -d "$THEMES" -c light -c dark -o solid
 cloner vinceliuice/MacTahoe-icon-theme mactahoe-icones

@@ -2,26 +2,44 @@
   <title>LinX OS</title>
   <svg x="0" y="0" width="256" height="256" viewBox="0 0 256 256"><defs>
     <linearGradient id="fond" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#16213a"/>
-      <stop offset="1" stop-color="#0b1020"/>
+      <stop offset="0" stop-color="#17223b"/>
+      <stop offset="1" stop-color="#0a0f1e"/>
     </linearGradient>
-    <linearGradient id="a" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="tete" x1="0.15" y1="0.1" x2="0.85" y2="0.95">
       <stop offset="0" stop-color="#2dd4bf"/>
-      <stop offset="1" stop-color="#0ea5e9"/>
+      <stop offset="0.55" stop-color="#38a3f0"/>
+      <stop offset="1" stop-color="#7c6cf2"/>
     </linearGradient>
-    <linearGradient id="b" x1="1" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#a78bfa"/>
-      <stop offset="1" stop-color="#6366f1"/>
+    <linearGradient id="oreille" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0f766e"/>
+      <stop offset="1" stop-color="#1e3a8a"/>
     </linearGradient>
   </defs>
   <rect x="8" y="8" width="240" height="240" rx="60" fill="url(#fond)"/>
-  <!-- Le X de LinX : deux rubans qui se croisent, comme Windows et Linux réunis -->
-  <path d="M76 70 L180 186" stroke="url(#a)" stroke-width="38" stroke-linecap="round" fill="none"/>
-  <path d="M180 70 L76 186" stroke="#0b1020" stroke-width="58" stroke-linecap="round" fill="none"/>
-  <path d="M180 70 L76 186" stroke="url(#b)" stroke-width="38" stroke-linecap="round" fill="none"/>
-  <!-- Le ruban turquoise repasse par-dessus au centre : effet tressé -->
-  <path d="M110 108 L146 148" stroke="#0b1020" stroke-width="58" stroke-linecap="butt" fill="none"/>
-  <path d="M106 103.5 L150 152.5" stroke="url(#a)" stroke-width="38" stroke-linecap="butt" fill="none"/>
+  <!-- touffes des oreilles -->
+  <path fill="#2dd4bf" d="M72 56 L66 20 L82 54 Z"/>
+  <path fill="#7c6cf2" d="M184 56 L190 20 L174 54 Z"/>
+  <!-- tête et favoris -->
+  <path fill="url(#tete)" d="
+    M128 86
+    L150 90 L180 46 L190 120
+    L214 150 L190 158 L204 184 L170 188
+    L128 220
+    L86 188 L52 184 L66 158 L42 150
+    L66 120 L76 46 L106 90 Z"/>
+  <!-- intérieur des oreilles -->
+  <path fill="url(#oreille)" opacity="0.85" d="M84 70 L101 94 L86 106 Z"/>
+  <path fill="url(#oreille)" opacity="0.85" d="M172 70 L155 94 L170 106 Z"/>
+  <!-- museau clair -->
+  <path fill="#e8ecf5" opacity="0.92" d="M128 150 L150 168 L142 196 L128 204 L114 196 L106 168 Z"/>
+  <!-- yeux en amande -->
+  <path fill="#0a0f1e" d="M88 138 Q102 124 118 138 Q102 150 88 138 Z"/>
+  <path fill="#0a0f1e" d="M168 138 Q154 124 138 138 Q154 150 168 138 Z"/>
+  <circle cx="106" cy="137" r="3.2" fill="#2dd4bf"/>
+  <circle cx="150" cy="137" r="3.2" fill="#2dd4bf"/>
+  <!-- truffe -->
+  <path fill="#0a0f1e" d="M119 160 L137 160 L128 171 Z"/>
+  <path d="M128 171 L128 180 M128 180 Q121 186 115 183 M128 180 Q135 186 141 183" stroke="#0a0f1e" stroke-width="3" fill="none" stroke-linecap="round"/>
 </svg>
-  <text x="290" y="168" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="120" font-weight="700" fill="#8b93a7">Lin<tspan fill="#2dd4bf">X</tspan> <tspan font-weight="400">OS</tspan></text>
+  <text x="290" y="168" text-anchor="start" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="120" font-weight="700" fill="#8b93a7" letter-spacing="4.8">Lin<tspan fill="#2dd4bf">X</tspan> <tspan font-weight="400" fill-opacity="0.75">OS</tspan></text>
 </svg>

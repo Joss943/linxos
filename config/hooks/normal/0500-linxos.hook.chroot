@@ -17,7 +17,7 @@ for f in gtk.css gtk-dark.css assets; do
 done
 
 # --- Écran de démarrage : logo du fabricant + animation ---
-plymouth-set-default-theme bgrt || true
+plymouth-set-default-theme -R linxos || plymouth-set-default-theme bgrt || true
 
 # --- Identité ---
 echo linxos > /etc/hostname
