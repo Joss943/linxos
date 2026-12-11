@@ -1,0 +1,22 @@
+<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN" "http://www.freedesktop.org/standards/menu-spec/menu-1.0.dtd">
+<!-- Lynx OS, interface macOS : menu du logo, comme le menu Pomme -->
+<Menu>
+  <Name>Lynx</Name>
+  <AppDir>/usr/share/linxos/menu-pomme</AppDir>
+  <Include><All/></Include>
+  <Layout>
+    <Filename>a-propos.desktop</Filename>
+    <Separator/>
+    <Filename>reglages.desktop</Filename>
+    <Filename>app-store.desktop</Filename>
+    <Separator/>
+    <Filename>forcer-quitter.desktop</Filename>
+    <Separator/>
+    <Filename>suspendre.desktop</Filename>
+    <Filename>redemarrer.desktop</Filename>
+    <Filename>eteindre.desktop</Filename>
+    <Separator/>
+    <Filename>verrouiller.desktop</Filename>
+    <Filename>deconnexion.desktop</Filename>
+  </Layout>
+</Menu>

@@ -77,7 +77,9 @@ jobs:
             pw=$(xwininfo -root -tree | grep "Xfce4-panel" | grep "1920x48" | grep -o "0x[0-9a-f]*" | head -1)
             xprop -id "$pw" _NET_WM_WINDOW_OPACITY _NET_WM_WINDOW_TYPE WM_STATE > /tmp/xprop.txt 2>&1
             pgrep -a picom >> /tmp/xprop.txt
-            xfce4-panel -r; sleep 10; import -window root captures/4b-windows-apres-relance.png
+            pkill -x picom; sleep 4; import -window root captures/4b-windows-sans-compositeur.png
+            { echo "== gtk.css"; cat /home/lynx/.config/gtk-3.0/gtk.css; echo "== xsettings"; xfconf-query -c xsettings -lv; } >> /tmp/xprop.txt 2>&1
+            setsid /usr/bin/linxos-compositeur >/dev/null 2>&1 & sleep 3
             { echo "== Fenêtres de la barre (Windows)"; xwininfo -root -tree | grep -iE "xfce4-panel|wrapper" | head -20; } > /tmp/fenetres.txt 2>&1
             /tmp/ram.sh "Windows 11"
             xfce4-popup-whiskermenu & sleep 3
@@ -92,6 +94,9 @@ jobs:
             linxos-spotlight & sleep 3
             import -window root captures/6b-macos-spotlight.png
             pkill -x rofi; sleep 1
+            xfce4-popup-applicationsmenu & sleep 3
+            import -window root captures/6c-macos-menu-logo.png
+            xdotool key Escape 2>/dev/null; xfce4-popup-applicationsmenu; sleep 1
             { echo "== Thèmes installés"; ls /usr/share/themes; echo; ls /usr/share/icons;
               echo "== Réglages appliqués (macOS)"; xfconf-query -c xsettings -p /Net/ThemeName; xfconf-query -c xsettings -p /Net/IconThemeName; xfconf-query -c xfwm4 -p /general/theme;
               echo "== Journaux du changement d interface"; cat /tmp/windows.log /tmp/macos.log; echo "== Barre (macOS)"; cat /home/lynx/.cache/linxos-panneau.log; xfconf-query -c xfce4-panel -p /panels/panel-1/plugin-ids 2>&1 | paste -sd" "; ps -u lynx -o pid,ppid,etime,stat,args | grep -E "xfce4-panel|xfconfd" | grep -v grep;

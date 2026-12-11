@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Forcer à quitter…
+Name[en]=Force Quit…
+Exec=xfce4-taskmanager
+Icon=utilities-system-monitor
+Categories=X-Lynx-Pomme;

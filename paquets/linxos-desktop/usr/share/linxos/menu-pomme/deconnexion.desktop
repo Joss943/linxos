@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Fermer la session…
+Name[en]=Log Out…
+Exec=xfce4-session-logout --logout
+Icon=system-log-out
+Categories=X-Lynx-Pomme;

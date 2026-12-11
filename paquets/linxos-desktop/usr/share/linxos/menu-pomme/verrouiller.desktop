@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Verrouiller l'écran
+Name[en]=Lock Screen
+Exec=xflock4
+Icon=system-lock-screen
+Categories=X-Lynx-Pomme;

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Réglages Système…
+Name[en]=System Settings…
+Exec=xfce4-settings-manager
+Icon=preferences-system
+Categories=X-Lynx-Pomme;

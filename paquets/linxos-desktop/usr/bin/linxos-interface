@@ -46,9 +46,10 @@ panneau() {
   #    (il enregistre), puis on remplace le fichier ; il le relira au prochain appel
   pkill -u "$USER" -x xfconfd 2>/dev/null
   for i in $(seq 30); do pgrep -u "$USER" -x xfconfd >/dev/null || break; sleep 0.1; done
-  rm -f "$dst"/panel/*.rc
+  rm -rf "$dst"/panel/*.rc "$dst"/panel/launcher-*
   cp "$src/xfce4-panel.xml" "$dst/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
   cp "$src"/*.rc "$dst/panel/" 2>/dev/null || true
+  cp -r "$src"/launcher-* "$dst/panel/" 2>/dev/null || true
   # 3. Relancer la barre (journal dans ~/.cache/linxos-panneau.log)
   return 0
 }

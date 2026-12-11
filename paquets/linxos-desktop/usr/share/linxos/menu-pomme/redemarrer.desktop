@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Redémarrer…
+Name[en]=Restart…
+Exec=xfce4-session-logout --reboot
+Icon=system-reboot
+Categories=X-Lynx-Pomme;

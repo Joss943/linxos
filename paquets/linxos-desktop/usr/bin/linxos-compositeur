@@ -16,6 +16,16 @@ lien() {
 lien
 [ "${1:-}" = --lien ] && exit 0
 CONF="$HOME/.config/linxos/picom.conf"
+# OpenGL seulement avec un vrai pilote graphique : sans lui (machine virtuelle,
+# vieux PC), le rendu OpenGL logiciel coûte bien plus que le mode xrender
+pilote=""
+for r in /sys/class/drm/renderD*/device/driver; do
+  [ -e "$r" ] && pilote="$pilote $(basename "$(readlink -f "$r")")"
+done
+case "$pilote" in
+  *i915*|*xe*|*amdgpu*|*radeon*|*nouveau*) ;;
+  *) exec picom --config "$CONF" --backend xrender ;;
+esac
 debut=$(date +%s)
 picom --config "$CONF" --backend glx && exit 0
 # glx a échoué au démarrage (pas à la fermeture de session) : mode logiciel

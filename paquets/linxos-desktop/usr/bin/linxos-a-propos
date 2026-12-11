@@ -1,0 +1,16 @@
+#!/bin/sh
+# Lynx OS : « À propos de Lynx OS » (menu du logo, interface macOS)
+. /etc/os-release 2>/dev/null
+cpu=$(grep -m1 "model name" /proc/cpuinfo | cut -d: -f2- | sed 's/^ *//')
+ram=$(awk '/^MemTotal/{printf "%.1f Go", $2/1048576}' /proc/meminfo)
+pc=$(cat /sys/class/dmi/id/product_name 2>/dev/null)
+disque=$(df -h / | awk 'NR==2{print $4 " libres sur " $2}')
+texte="<big><b>Lynx OS</b></big>
+Version ${VERSION_ID:-} (Debian 13)
+
+${pc:+Ordinateur : $pc
+}Processeur : ${cpu:-inconnu}
+Mémoire : $ram
+Disque : $disque"
+zenity --info --title="À propos de Lynx OS" --icon=linxos-logo --width=380 --text="$texte" 2>/dev/null ||
+  zenity --info --title="À propos de Lynx OS" --width=380 --text="$texte"

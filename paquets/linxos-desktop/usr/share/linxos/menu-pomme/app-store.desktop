@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=App Store…
+Name[en]=App Store…
+Exec=/usr/bin/linxos-applis
+Icon=system-software-install
+Categories=X-Lynx-Pomme;

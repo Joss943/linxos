@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=À propos de Lynx OS
+Name[en]=About Lynx OS
+Exec=/usr/bin/linxos-a-propos
+Icon=linxos-logo
+Categories=X-Lynx-Pomme;

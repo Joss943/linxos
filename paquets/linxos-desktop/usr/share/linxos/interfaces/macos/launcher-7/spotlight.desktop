@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Spotlight
+Comment=Rechercher une application
+Exec=/usr/bin/linxos-spotlight
+Icon=system-search-symbolic
