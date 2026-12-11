@@ -39,8 +39,8 @@ sed -i 's#exec 2> "${MACTAHOE_TMP_DIR}/error_log.txt"#:#' "$T/mactahoe/libs/lib-
 sed -i -e 's#^MY_HOME=$(getent passwd "${MY_USERNAME}" | cut -d: -f6)#MY_HOME="${HOME:-/root}"#'        -e 's#^SUDO_BIN="$(command -v sudo)"#SUDO_BIN="$(command -v sudo || true)"#' "$T/mactahoe/libs/lib-core.sh"
 sed -i 's#full_sudo "${1}"; silent_mode=#silent_mode=#' "$T/mactahoe/install.sh"
 grep -q '^MY_HOME="${HOME' "$T/mactahoe/libs/lib-core.sh" || echo "Attention : correctif MacTahoe non appliqué"
-# --silent-mode : pas d'animation ni de question (sinon échec sans terminal, comme en CI)
-USER=${USER:-root} TERM=${TERM:-xterm} installer MacTahoe "$T/mactahoe/install.sh" --silent-mode -d "$THEMES" -c light -c dark -o solid
+# --silent-mode : ni animation ni question (sinon échec sans terminal) ; sans -c il installe clair et sombre
+USER=${USER:-root} TERM=${TERM:-xterm} installer MacTahoe "$T/mactahoe/install.sh" --silent-mode -d "$THEMES" -o solid
 cloner vinceliuice/MacTahoe-icon-theme mactahoe-icones
 installer "icônes MacTahoe" "$T/mactahoe-icones/install.sh" -d "$ICONES"
 
