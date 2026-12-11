@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Outils Expert
+Name[en]=Expert tools
+Comment=Installer les outils de cybersécurité, de développement, de bases de données et de virtualisation
+Exec=/usr/bin/linxos-interface --outils-expert
+Icon=utilities-terminal
+Categories=System;Development;

@@ -59,7 +59,8 @@ locales
 keyboard-configuration
 console-setup
 # Navigateur et applis
-chromium
+# Navigateur léger (moteur WebKit, celui de Safari) : ~4 fois plus petit que Chromium
+epiphany-browser
 flatpak
 # Apparence LinX Desktop
 plank

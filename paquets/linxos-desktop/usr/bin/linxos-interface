@@ -4,6 +4,7 @@
 #   linxos-interface expert|windows|macos|lite
 #   linxos-interface --premier-demarrage  fenêtre de choix, une seule fois
 #   linxos-interface --actuelle           affiche l'interface en cours
+#   linxos-interface --outils-expert      installe les outils Expert
 # Tout se fait dans la session de l'utilisateur : aucun mot de passe, rien d'installé.
 set -uo pipefail
 CONF="$HOME/.config/linxos"
@@ -79,6 +80,126 @@ session_lite() { # session proposée par défaut à la prochaine connexion
     "string:$1" >/dev/null 2>&1 || true
 }
 
+# Fond d'écran sur tous les écrans et espaces de travail existants
+fond_ecran() {
+  local img=/usr/share/backgrounds/linxos/$1.png prop
+  [ -f "$img" ] || img=/usr/share/backgrounds/linxos/linxos.png
+  for prop in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep -E '/last-image$'); do
+    xfconf-query -c xfce4-desktop -p "$prop" -s "$img" 2>/dev/null
+  done
+  xq xfce4-desktop /backdrop/screen0/monitor0/workspace0/last-image string "$img"
+}
+
+# Icônes du bureau : none (rien) ou files (Ce PC, dossier personnel, corbeille, clés USB)
+icones_bureau() {
+  if [ "$1" = files ]; then
+    xq xfce4-desktop /desktop-icons/style int 2
+    xq xfce4-desktop /desktop-icons/file-icons/show-home bool true
+    xq xfce4-desktop /desktop-icons/file-icons/show-filesystem bool true
+    xq xfce4-desktop /desktop-icons/file-icons/show-trash bool true
+    xq xfce4-desktop /desktop-icons/file-icons/show-removable bool true
+  else
+    xq xfce4-desktop /desktop-icons/style int 0
+  fi
+}
+
+raccourci() { xq xfce4-keyboard-shortcuts "/commands/custom/$1" string "$2"; }
+raccourci_fenetre() { xq xfce4-keyboard-shortcuts "/xfwm4/custom/$1" string "$2"; }
+sans_raccourci() { xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/$1" -r 2>/dev/null || true; }
+
+# Réglages communs (toutes les interfaces Xfce)
+reglages_communs() {
+  raccourci "<Primary><Alt>t" xfce4-terminal
+  raccourci "<Primary><Shift>Escape" xfce4-taskmanager
+  raccourci Print "xfce4-screenshooter -f"
+  raccourci "<Shift>Print" "xfce4-screenshooter -r"
+  xq xfwm4 /general/tile_on_move bool true
+  xq xfwm4 /general/snap_to_border bool true
+  xq xfwm4 /general/snap_to_windows bool true
+  xq xfwm4 /general/placement_mode string center
+  xq xfwm4 /general/cycle_preview bool true
+  xq xfwm4 /general/cycle_minimum bool false
+}
+
+# Windows 11 : double-clic, icônes sur le bureau, raccourcis Windows, un seul bureau
+reglages_windows() {
+  reglages_communs
+  icones_bureau files
+  fond_ecran linxos-windows
+  xq xfwm4 /general/workspace_count int 1
+  xq xfwm4 /general/title_font string "Inter 10"
+  xq thunar /misc-single-click bool false
+  xq thunar /last-view string ThunarDetailsView
+  xq xsettings /Gtk/FontName string "Inter 10"
+  raccourci "<Super>e" thunar
+  raccourci "<Super>r" "xfce4-appfinder --collapsed"
+  raccourci "<Super>i" xfce4-settings-manager
+  raccourci "<Super>l" "xflock4"
+  raccourci_fenetre "<Super>d" show_desktop_key
+  raccourci_fenetre "<Super>Up" maximize_window_key
+  raccourci_fenetre "<Super>Down" hide_window_key
+  raccourci_fenetre "<Super>Left" tile_left_key
+  raccourci_fenetre "<Super>Right" tile_right_key
+  raccourci_fenetre "<Alt>F4" close_window_key
+  sans_raccourci "<Super>space"
+}
+
+# macOS Tahoe : bureau épuré, boutons à gauche, Super = Cmd (Super+Espace = recherche)
+reglages_macos() {
+  reglages_communs
+  icones_bureau none
+  fond_ecran linxos-macos
+  xq xfwm4 /general/workspace_count int 2
+  xq xfwm4 /general/title_font string "Inter Semi-Bold 10"
+  xq thunar /misc-single-click bool false
+  xq thunar /last-view string ThunarIconView
+  xq xsettings /Gtk/FontName string "Inter 10"
+  raccourci "<Super>space" /usr/bin/linxos-activites
+  raccourci "<Super>e" thunar
+  raccourci "<Super>comma" xfce4-settings-manager
+  raccourci "<Super><Shift>3" "xfce4-screenshooter -f"
+  raccourci "<Super><Shift>4" "xfce4-screenshooter -r"
+  raccourci "<Super><Alt>Escape" xfce4-taskmanager
+  raccourci_fenetre "<Super>q" close_window_key
+  raccourci_fenetre "<Super>w" close_window_key
+  raccourci_fenetre "<Super>m" hide_window_key
+  raccourci_fenetre "<Super>Tab" cycle_windows_key
+  raccourci_fenetre "<Super>d" show_desktop_key
+}
+
+# Expert : espaces de travail, vue Activités, raccourcis de tuilage, terminal en un geste
+reglages_expert() {
+  reglages_communs
+  icones_bureau none
+  fond_ecran linxos
+  xq xfwm4 /general/workspace_count int 4
+  xq xfwm4 /general/title_font string "Inter Semi-Bold 10"
+  xq thunar /misc-single-click bool false
+  xq xsettings /Gtk/FontName string "Inter 10"
+  raccourci "<Super>Return" xfce4-terminal
+  raccourci "<Super>e" thunar
+  raccourci_fenetre "<Super>Left" tile_left_key
+  raccourci_fenetre "<Super>Right" tile_right_key
+  raccourci_fenetre "<Super>Up" maximize_window_key
+  raccourci_fenetre "<Super>Page_Up" up_workspace_key
+  raccourci_fenetre "<Super>Page_Down" down_workspace_key
+  sans_raccourci "<Super>space"
+}
+
+# Pack Expert : outils de cybersécurité, développement, bases de données, virtualisation
+outils_expert() {
+  if dpkg -s linxos-expert >/dev/null 2>&1; then
+    [ "${1:-}" = demande ] && zenity --info --width=380 --title="Outils Expert" --text="Les outils Expert sont déjà installés."
+    return
+  fi
+  [ "${1:-}" = auto ] && [ -f "$CONF/expert-propose" ] && return
+  touch "$CONF/expert-propose"
+  zenity --question --width=480 --title="Outils Expert" --ok-label="Installer" --cancel-label="Plus tard" \
+    --text="Installer les outils Expert ?\n\n• Cybersécurité : nmap, tshark, hashcat, john, hydra, sqlmap, gobuster, ffuf…\n• Développement : gcc, cmake, gdb, Python, Node.js, Neovim\n• Bases de données : SQLite, PostgreSQL, MariaDB (clients)\n• Virtualisation : QEMU + quickemu, podman, distrobox\n\nTéléchargement d'environ 600 Mo (connexion Internet nécessaire).\nPlus tard : menu « Outils Expert »." \
+    || return
+  xfce4-terminal --title="Outils Expert" -x sh -c 'pkexec sh -c "apt-get update && apt-get install -y linxos-expert" && echo && echo "Terminé. Tu peux fermer cette fenêtre." ; read -r _'
+}
+
 appliquer() {
   # Depuis la session Lite : l'interface Xfce choisie sera appliquée à la prochaine connexion
   if [ "${XDG_CURRENT_DESKTOP:-}" = LinX-Lite ] && [ "$1" != lite ]; then
@@ -96,21 +217,25 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
         "|HMC" ":minimize,maximize,close"
       xq xfwm4 /general/title_alignment string center
       dock on LinX false
-      touche_super /usr/bin/linxos-activites ;;
+      touche_super /usr/bin/linxos-activites
+      reglages_expert
+      [ -n "${DISPLAY:-}" ] && outils_expert auto ;;
     windows)
       panneau windows
       apparence "$(theme_gtk Fluent-round-Dark Fluent-Dark)" "$(theme_xfwm Fluent-round-Dark Fluent-Dark)" \
         "$(theme_icones Fluent-dark Fluent)" "O|HMC" "menu:minimize,maximize,close"
       xq xfwm4 /general/title_alignment string left
       dock off
-      touche_super xfce4-popup-whiskermenu ;;
+      touche_super xfce4-popup-whiskermenu
+      reglages_windows ;;
     macos)
       panneau macos
       apparence "$(theme_gtk MacTahoe-Dark-solid MacTahoe-Dark)" "$(theme_xfwm MacTahoe-Dark-solid MacTahoe-Dark)" \
         "$(theme_icones MacTahoe-dark MacTahoe)" "CHM|" "close,minimize,maximize:"
       xq xfwm4 /general/title_alignment string center
       dock on LinX-Tahoe true
-      touche_super /usr/bin/linxos-activites ;;
+      touche_super /usr/bin/linxos-activites
+      reglages_macos ;;
     lite)
       echo lite > "$ETAT"
       session_lite linxos-lite
@@ -128,6 +253,7 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
 
 case "${1:-}" in
   --actuelle) actuelle ;;
+  --outils-expert) outils_expert demande ;;
   --en-attente) # appelé à l'ouverture de la session Xfce
     [ -f "$CONF/interface-a-appliquer" ] || exit 0
     c=$(cat "$CONF/interface-a-appliquer"); rm -f "$CONF/interface-a-appliquer"

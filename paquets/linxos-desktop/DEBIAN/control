@@ -4,7 +4,7 @@ Architecture: all
 Maintainer: Joss943 <https://github.com/Joss943/linxos>
 Section: x11
 Priority: optional
-Depends: linxos-base, linxos-interfaces, xfce4-whiskermenu-plugin, xfce4-docklike-plugin, icewm, abiword, gnumeric, xfce4-session, xfce4-panel, xfdesktop4, xfce4-power-manager-plugins, xfce4-genmon-plugin, rofi, xfconf, plank, picom, slick-greeter, lxpolkit, dconf-cli, dconf-gsettings-backend, fonts-inter, fonts-jetbrains-mono
+Depends: linxos-base, linxos-interfaces, epiphany-browser, xfce4-whiskermenu-plugin, xfce4-docklike-plugin, icewm, abiword, gnumeric, xfce4-session, xfce4-panel, xfdesktop4, xfce4-power-manager-plugins, xfce4-genmon-plugin, rofi, xfconf, plank, picom, slick-greeter, lxpolkit, dconf-cli, dconf-gsettings-backend, fonts-inter, fonts-jetbrains-mono
 Homepage: https://github.com/Joss943/linxos
 Description: LinX OS - bureau LinX Desktop
  Quatre interfaces au choix (outil « Apparence LinX ») : Expert (barre du haut,

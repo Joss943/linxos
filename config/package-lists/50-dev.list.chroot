@@ -1,14 +1,5 @@
-git
-git-lfs
-build-essential
-cmake
-python3
-python3-pip
-python3-venv
-nodejs
-npm
-podman
-distrobox
+# Outils de base pour tous ; les outils de développement, de cybersécurité,
+# de bases de données et de virtualisation sont dans le pack Expert (linxos-expert)
 curl
 wget
 ca-certificates
@@ -20,8 +11,3 @@ zstd
 unzip
 p7zip-full
 gamemode
-# Outils en Rust (rapides et légers)
-ripgrep
-fd-find
-bat
-eza

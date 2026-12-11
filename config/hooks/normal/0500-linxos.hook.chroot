@@ -44,9 +44,6 @@ LANGUES="fr en en_GB es de it pt pt_BR nl pl ro cs sv tr ru uk el ar"
 garder=""; for l in $LANGUES; do garder="$garder ! -name $l"; done
 # shellcheck disable=SC2086
 find /usr/share/locale -mindepth 1 -maxdepth 1 $garder ! -name locale.alias -exec rm -rf {} + || true
-garder=""; for l in fr en-US en-GB es de it pt-PT pt-BR nl pl ro cs sv tr ru uk el ar; do garder="$garder ! -name $l.pak"; done
-# shellcheck disable=SC2086
-find /usr/lib/chromium/locales -name '*.pak' $garder -delete || true
 rm -rf /usr/share/info/* /usr/share/lintian/* /var/lib/apt/lists/* /var/cache/apt/*.bin
 
 # Le dépôt LinX s'active au premier démarrage (service linxos-depot) :

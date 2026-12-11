@@ -1,0 +1,22 @@
+Package: linxos-expert
+Version: @VERSION@
+Architecture: all
+Maintainer: Joss943 <https://github.com/Joss943/linxos>
+Section: metapackages
+Priority: optional
+Depends: linxos-desktop,
+ nmap, ncat, tcpdump, tshark, aircrack-ng, john, hashcat, hydra, sqlmap, gobuster, ffuf,
+ socat, bind9-dnsutils, whois, traceroute, mtr-tiny, iperf3, openssl, binwalk,
+ build-essential, cmake, gdb, strace, git, git-lfs, python3-venv, pipx, nodejs, npm,
+ neovim, jq, shellcheck,
+ sqlite3, postgresql-client, mariadb-client,
+ qemu-system-x86, qemu-utils, quickemu, podman, distrobox
+Homepage: https://github.com/Joss943/linxos
+Description: LinX OS - outils de l'interface Expert
+ L'essentiel, en choisissant les outils les plus utilisés et les plus légers :
+  - cybersécurité : nmap, tshark, tcpdump, hashcat, john, hydra, sqlmap, gobuster,
+    ffuf, aircrack-ng, binwalk (Kali complet : linxos-kali) ;
+  - développement : gcc, cmake, gdb, Python, Node.js, Git, Neovim ;
+  - bases de données : clients SQLite, PostgreSQL et MariaDB
+    (serveurs en conteneur : podman run postgres) ;
+  - virtualisation : QEMU + quickemu (machines virtuelles), podman, distrobox.

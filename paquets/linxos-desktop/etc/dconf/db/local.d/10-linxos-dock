@@ -15,4 +15,4 @@ current-workspace-only=false
 pinned-only=false
 auto-pinning=true
 tooltips-enabled=true
-dock-items=['chromium.dockitem', 'thunar.dockitem', 'xfce4-terminal.dockitem', 'mousepad.dockitem', 'linxos-applis.dockitem', 'xfce-settings-manager.dockitem']
+dock-items=['navigateur.dockitem', 'thunar.dockitem', 'xfce4-terminal.dockitem', 'mousepad.dockitem', 'linxos-applis.dockitem', 'xfce-settings-manager.dockitem']

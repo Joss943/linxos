@@ -54,7 +54,7 @@
       <property name="show-command-menueditor" type="bool" value="false"/>
       <property name="show-command-profile" type="bool" value="false"/>
       <property name="favorites" type="array">
-        <value type="string" value="chromium.desktop"/>
+        <value type="string" value="org.gnome.Epiphany.desktop"/>
         <value type="string" value="thunar.desktop"/>
         <value type="string" value="xfce4-terminal.desktop"/>
         <value type="string" value="abiword.desktop"/>

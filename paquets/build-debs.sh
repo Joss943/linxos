@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Construit les paquets LinX dans dist/.
 # Usage : paquets/build-debs.sh [VERSION]   (à lancer dans Debian 13 :
-#         cargo, rustc, dpkg-dev, librsvg2-bin, git, sassc et libglib2.0-dev-bin nécessaires)
+#         cargo, rustc, dpkg-dev, librsvg2-bin, git, sassc, libglib2.0-dev-bin et gtk-update-icon-cache nécessaires)
 set -euo pipefail
 ROOT=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
 VERSION=${1:-"$(cat "$ROOT/paquets/VERSION")~local"}
@@ -13,13 +13,14 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 CARGO_TARGET_DIR="$WORK/cargo" cargo build --offline --release \
   --manifest-path "$ROOT/rust/linxos-exe/Cargo.toml"
 
-for pkg in linxos-base linxos-desktop linxos-tools linxos-interfaces; do
+for pkg in linxos-base linxos-desktop linxos-tools linxos-interfaces linxos-expert; do
   d="$WORK/$pkg"
   cp -a "$ROOT/paquets/$pkg" "$d"
   case $pkg in
     linxos-desktop)
-      rsvg-convert -w 1920 -h 1080 "$d/usr/share/backgrounds/linxos/linxos.svg" \
-        -o "$d/usr/share/backgrounds/linxos/linxos.png" ;;
+      for f in "$d"/usr/share/backgrounds/linxos/*.svg; do
+        rsvg-convert -w 1920 -h 1080 "$f" -o "${f%.svg}.png"
+      done ;;
     linxos-tools)
       install -Dm755 "$WORK/cargo/release/linxos-exe" "$d/usr/bin/linxos-exe" ;;
     linxos-interfaces)

@@ -18,13 +18,13 @@ jobs:
           sed -i 's/Components: main/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources
           apt-get update --error-on=any
           apt-get install -y --no-install-recommends ca-certificates cargo rustc dpkg-dev librsvg2-bin \
-            git sassc libglib2.0-dev-bin libxml2-utils
+            git sassc libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache
           # Les paquets LinX de la branche testée, pas ceux déjà publiés
           paquets/build-debs.sh "$(cat paquets/VERSION)~apercu"
           ls -lh dist
           grep -vE '^\s*(#|$)' config/package-lists/10-bureau.list.chroot \
             | grep -vE '^(lightdm|slick-greeter|plymouth|plymouth-themes|cups|bluez|blueman|light-locker)$' > /tmp/bureau.txt
-          apt-get install -y --no-install-recommends $(cat /tmp/bureau.txt) ./dist/*.deb \
+          apt-get install -y --no-install-recommends $(cat /tmp/bureau.txt) $(ls dist/*.deb | grep -v linxos-expert | sed "s#^#./#") \
             xvfb xauth imagemagick procps strace x11-utils
           dpkg -l 'linxos-*' | tail -4
           sed -i 's/^# *fr_FR.UTF-8/fr_FR.UTF-8/' /etc/locale.gen && locale-gen
@@ -85,7 +85,7 @@ jobs:
             { echo "== Thèmes installés"; ls /usr/share/themes; echo; ls /usr/share/icons;
               echo "== Réglages appliqués (macOS)"; xfconf-query -c xsettings -p /Net/ThemeName; xfconf-query -c xsettings -p /Net/IconThemeName; xfconf-query -c xfwm4 -p /general/theme;
               echo "== Journaux du changement d interface"; cat /tmp/windows.log /tmp/macos.log;
-              echo "== Applications de bureautique"; ls /usr/share/applications | grep -iE "abiword|gnumeric";
+              echo "== Applications de bureautique"; ls /usr/share/applications | grep -iE "abiword|gnumeric|epiphany";
               echo "== Panneau"; ps -u linx -o args | grep -E "wrapper|panel|plank" | grep -v grep; } > captures/diagnostic.txt 2>&1
             xfce4-session-logout --logout --fast 2>/dev/null; sleep 3
             pkill -u linx -x xfce4-session; pkill -u linx -x xfwm4; pkill -u linx -x plank; pkill -u linx -x picom; pkill -u linx -x xfdesktop; pkill -u linx -x xfce4-panel; sleep 3
