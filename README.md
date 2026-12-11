@@ -8,10 +8,11 @@ Jeux, cybersécurité, bureautique, développement, programmes Windows.
 Un bureau moderne façon GNOME et macOS, construit sur les briques légères de Xfce :
 
 - **Barre du haut** façon GNOME : « Activités » à gauche, date et heure au centre, icônes système à droite
-- **Dock façon macOS** (Plank) : icônes carrées WhiteSur, agrandissement au survol, masquage intelligent, rebond au lancement
+- **Dock inspiré de macOS** (Plank) : agrandissement au survol, masquage intelligent, rebond au lancement
 - **Effets modernes** (picom) : coins arrondis, flou, ombres douces, animations d'ouverture et de fermeture.
   Sur un vieux PC, bascule seule en mode logiciel. Pour les couper : `touch ~/.config/linxos/sans-effets`
-- **Thème WhiteSur** sombre (le thème GTK le plus étoilé sur GitHub) et police Cantarell (celle de GNOME)
+- **Thème Orchis** sombre (moderne et arrondi, 4 200 étoiles sur GitHub), **icônes Colloid** carrées à coins arrondis,
+  police Cantarell (celle de GNOME)
 - Écran de connexion moderne (slick-greeter), écran de démarrage animé (Plymouth)
 - **Touche Super** = menu des applications
 
@@ -88,10 +89,10 @@ L'ISO apparaît en artefact au bout de 30 à 40 minutes. Pousser un tag `vX.Y` l
 - `config/package-lists/` : paquets, classés par thème
 - `paquets/` : les paquets LinX (`linxos-base`, `linxos-desktop`, `linxos-tools`) et leurs scripts
 - `rust/` : outils LinX écrits en Rust
-- `config/hooks/normal/0500-linxos.hook.chroot` : Wine, thèmes WhiteSur, réglages de l'image, allègement
+- `config/hooks/normal/0500-linxos.hook.chroot` : Wine, thèmes Orchis et Colloid, réglages de l'image, allègement
 - `.github/workflows/` : compilation de l'ISO et publication du dépôt dans le cloud
 
 ## Licence
 
 LinX OS est distribué sous licence **GNU GPL v3.0 ou ultérieure** : voir [LICENSE](LICENSE).
-Les logiciels inclus (Debian, Xfce, WhiteSur, Plank, picom, Wine…) gardent leur propre licence.
+Les logiciels inclus (Debian, Xfce, Orchis, Colloid, Plank, picom, Wine…) gardent leur propre licence.
