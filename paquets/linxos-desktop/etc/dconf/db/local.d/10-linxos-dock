@@ -1,11 +1,10 @@
-# Dock LinX : comportement façon macOS
+# Dock LinX : comportement inspiré du dock de GNOME (dash-to-dock)
 [net/launchpad/plank/docks/dock1]
 position='bottom'
 alignment='center'
 icon-size=48
-zoom-enabled=true
-zoom-percent=160
-hide-mode='window-dodge'
+zoom-enabled=false
+hide-mode='intelligent'
 hide-delay=200
 unhide-delay=0
 pressure-reveal=false

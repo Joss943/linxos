@@ -48,7 +48,7 @@
       <property name="mode" type="uint" value="2"/>
       <property name="digital-layout" type="uint" value="3"/>
       <property name="digital-time-format" type="string" value="%a %d %b  %H:%M"/>
-      <property name="digital-time-font" type="string" value="Cantarell Bold 10"/>
+      <property name="digital-time-font" type="string" value="Inter Semi-Bold 10"/>
     </property>
     <property name="plugin-4" type="string" value="separator">
       <property name="expand" type="bool" value="true"/>
@@ -63,8 +63,9 @@
     </property>
     <property name="plugin-7" type="string" value="power-manager-plugin"/>
     <property name="plugin-8" type="string" value="actions">
-      <property name="appearance" type="uint" value="0"/>
+      <property name="appearance" type="uint" value="1"/>
       <property name="button-title" type="uint" value="3"/>
+      <property name="ask-confirmation" type="bool" value="true"/>
       <property name="items" type="array">
         <value type="string" value="+lock-screen"/>
         <value type="string" value="+separator"/>

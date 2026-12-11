@@ -13,6 +13,6 @@
   <rect width="1920" height="1080" fill="url(#bg)"/>
   <rect width="1920" height="1080" fill="url(#g1)"/>
   <rect width="1920" height="1080" fill="url(#g2)"/>
-  <text x="960" y="560" text-anchor="middle" font-family="Adwaita Sans, sans-serif" font-size="96"
+  <text x="960" y="560" text-anchor="middle" font-family="Inter, sans-serif" font-size="96"
         font-weight="700" fill="#ffffff" fill-opacity="0.10" letter-spacing="12">LinX OS</text>
 </svg>

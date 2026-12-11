@@ -28,13 +28,10 @@ jobs:
           apt-cache policy linxos-desktop | head -3
           sed -i 's/^# *fr_FR.UTF-8/fr_FR.UTF-8/' /etc/locale.gen && locale-gen
 
-      - name: Thèmes Orchis et Colloid (comme dans l'ISO)
+      - name: Thème Orchis (comme dans l'ISO)
         run: |
           git clone --depth 1 https://github.com/vinceliuice/Orchis-theme.git /tmp/orchis
           /tmp/orchis/install.sh -d /usr/share/themes -c dark -c light -s standard
-          git clone --depth 1 https://github.com/vinceliuice/Colloid-icon-theme.git /tmp/colloid
-          /tmp/colloid/install.sh -d /usr/share/icons
-          for t in /usr/share/icons/Colloid*/; do gtk-update-icon-cache -f "$t" || true; done
 
       - name: Lancer LinX Desktop, captures et RAM
         run: |
