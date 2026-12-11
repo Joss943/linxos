@@ -66,3 +66,8 @@ Source : `config/includes.chroot_before_packages/usr/src/`. Compilé pendant la 
 - `config/package-lists/` : paquets, classés par thème
 - `config/includes.chroot/` : fichiers du système (bureau, dock, effets, RAM, scripts)
 - `config/hooks/normal/0500-linxos.hook.chroot` : Wine, compilation Rust, thèmes, identité, allègement
+
+## Licence
+
+LinX OS est distribué sous licence **GNU GPL v3.0 ou ultérieure** : voir [LICENSE](LICENSE).
+Les logiciels inclus (Debian, Xfce, WhiteSur, Plank, picom, Wine…) gardent leur propre licence.
