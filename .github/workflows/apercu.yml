@@ -47,9 +47,9 @@ jobs:
               n=$(cat /proc/$p/comm)
               case $n in bash|sleep|awk|cat|pgrep|import|dbus-run-sessio|ram.sh|session.sh|sort) continue;; esac
               printf "%6d  %s\n" $((kb/1024)) "$n"
-            done | sort -rn > /tmp/ram-$1.txt
-            cat /tmp/ram-$1.txt
-            awk '{s+=$1} END{print "TOTAL " s " Mo (sans le serveur graphique)"}' /tmp/ram-$1.txt
+            done | sort -rn > "/tmp/ram-$1.txt"
+            cat "/tmp/ram-$1.txt"
+            awk '{s+=$1} END{print "TOTAL " s " Mo (sans le serveur graphique)"}' "/tmp/ram-$1.txt"
             echo
           } >> captures/ram.txt
           RAM
@@ -84,7 +84,7 @@ jobs:
             /tmp/ram.sh "macOS Tahoe"
             { echo "== Thèmes installés"; ls /usr/share/themes; echo; ls /usr/share/icons;
               echo "== Réglages appliqués (macOS)"; xfconf-query -c xsettings -p /Net/ThemeName; xfconf-query -c xsettings -p /Net/IconThemeName; xfconf-query -c xfwm4 -p /general/theme;
-              echo "== Journaux du changement d interface"; cat /tmp/windows.log /tmp/macos.log;
+              echo "== Journaux du changement d interface"; cat /tmp/windows.log /tmp/macos.log; echo "== Barre (macOS)"; cat /home/linx/.cache/linxos-panneau.log; xfconf-query -c xfce4-panel -p /panels/panel-1/plugin-ids 2>&1 | paste -sd" "; ps -u linx -o pid,ppid,etime,stat,args | grep -E "xfce4-panel|xfconfd" | grep -v grep;
               echo "== Applications de bureautique"; ls /usr/share/applications | grep -iE "abiword|gnumeric|epiphany";
               echo "== Panneau"; ps -u linx -o args | grep -E "wrapper|panel|plank" | grep -v grep; } > captures/diagnostic.txt 2>&1
             xfce4-session-logout --logout --fast 2>/dev/null; sleep 3
