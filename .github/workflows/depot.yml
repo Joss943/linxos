@@ -31,7 +31,7 @@ jobs:
         run: |
           apt-get update --error-on=any
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            git ca-certificates cargo rustc dpkg-dev librsvg2-bin apt-utils gnupg
+            git ca-certificates cargo rustc dpkg-dev librsvg2-bin apt-utils gnupg gpgv
 
       - uses: actions/checkout@v4
 
