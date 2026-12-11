@@ -74,7 +74,7 @@ jobs:
             } > captures/ram.txt
             awk "{s+=\$1} END{print \"TOTAL session : \" s \" Mo\"}" <(tail -n +2 captures/ram.txt) >> captures/ram.txt
             xp=$(pgrep -x Xvfb); echo "Serveur graphique (Xvfb) : $(( $(awk "/^Pss:/{print \$2}" /proc/$xp/smaps_rollup)/1024 )) Mo" >> captures/ram.txt
-            linxos-activites & sleep 4
+            G_MESSAGES_DEBUG=Helpers.IconFetcher linxos-activites 2>captures/rofi-icones.txt & sleep 4
             import -window root captures/2-activites.png
             pkill -x rofi; sleep 1
             thunar /usr/share & sleep 3
