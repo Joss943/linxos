@@ -24,7 +24,7 @@ jobs:
             | grep -vE '^(lightdm|slick-greeter|plymouth|plymouth-themes|cups|bluez|blueman|light-locker)$' > /tmp/bureau.txt
           apt-get install -y --no-install-recommends $(cat /tmp/bureau.txt) \
             linxos-base linxos-desktop linxos-tools \
-            xvfb xauth imagemagick procps python3-gi gir1.2-gtk-3.0 git sassc libglib2.0-dev-bin ca-certificates
+            xvfb xauth imagemagick procps git sassc libglib2.0-dev-bin ca-certificates
           apt-cache policy linxos-desktop | head -3
           sed -i 's/^# *fr_FR.UTF-8/fr_FR.UTF-8/' /etc/locale.gen && locale-gen
 
@@ -73,12 +73,8 @@ jobs:
             { echo "== Greffons du panneau (xfconf)"; xfconf-query -c xfce4-panel -l -v | grep -E "plugin-[0-9]+ |plugin-ids" ;
               echo "== Processus des greffons"; ps -u linx -o args | grep -E "wrapper|panel" | grep -v grep ;
               echo "== Icônes de la barre du haut (Papirus-Dark)";
-              python3 -c "
-import gi; gi.require_version(\"Gtk\",\"3.0\"); from gi.repository import Gtk
-t=Gtk.IconTheme(); t.set_custom_theme(\"Papirus-Dark\")
-for n in [\"audio-volume-muted-symbolic\",\"audio-volume-high-symbolic\",\"audio-volume-muted\",\"battery-full-symbolic\",\"battery-missing-symbolic\",\"ac-adapter-symbolic\",\"system-shutdown-symbolic\",\"system-shutdown\",\"system-log-out\",\"nm-no-connection\",\"network-wired-disconnected-symbolic\",\"network-offline-symbolic\",\"xfce4-power-manager-settings\"]:
-    i=t.lookup_icon(n,16,0); print((\"OK      \" if i else \"ABSENT  \")+n+(\"  -> \"+i.get_filename() if i else \"\"))
-" ; } > captures/diagnostic.txt 2>&1
+              for n in audio-volume-muted-symbolic battery-full-symbolic system-shutdown-symbolic system-log-out network-offline-symbolic; do
+                f=$(find /usr/share/icons/Papirus-Dark /usr/share/icons/Papirus /usr/share/icons/hicolor -name "$n.*" 2>/dev/null | head -1); echo "$n -> ${f:-ABSENTE}"; done ; } > captures/diagnostic.txt 2>&1
           '
           SESSION
           chmod +x /tmp/session.sh
