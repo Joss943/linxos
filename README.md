@@ -3,6 +3,13 @@
 Distribution Linux **ultra-légère**, basée sur **Debian 13 « Trixie »**, pour les vieux PC comme pour les récents.
 Jeux, cybersécurité, bureautique, développement, programmes Windows.
 
+## Télécharger
+
+**[Télécharger l'ISO de LinX OS](https://github.com/Joss943/linxos/releases/latest)** (≈ 2 Go, 64 bits)
+
+Écris-la sur une clé USB avec [Rufus](https://rufus.ie), [Balena Etcher](https://etcher.balena.io) ou GNOME Disques,
+puis démarre le PC sur la clé : tu peux essayer LinX OS sans rien installer, puis l'installer depuis le bureau.
+
 ## LinX Desktop
 
 Un bureau moderne façon GNOME et macOS, construit sur les briques légères de Xfce :

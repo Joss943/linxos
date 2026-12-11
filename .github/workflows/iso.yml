@@ -1,7 +1,7 @@
 # Compile l'ISO de LinX OS sur les serveurs de GitHub.
 # - Lancement manuel : onglet « Actions » → « Construire l'ISO » → « Run workflow »
 # - Publication : pousser un tag vX.Y (ex. git tag v0.1 && git push --tags)
-#   crée une Release avec l'ISO découpée en morceaux de moins de 2 Go.
+#   crée une Release avec l'ISO (découpée seulement si elle dépasse 2 Go).
 name: Construire l'ISO
 
 on:
@@ -78,26 +78,28 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ISO=$(ls linxos*.iso)
-          split -b 1900M -d -a 2 "$ISO" "$ISO.part"
+          # GitHub accepte jusqu'à 2 Gio par fichier : l'ISO est envoyée entière si elle tient,
+          # sinon découpée en morceaux
+          if [ "$(stat -c %s "$ISO")" -lt 2147000000 ]; then
+            FICHIERS="$ISO"
+            ETAPES="Télécharge \`$ISO\` (et \`SHA256SUMS\` pour vérifier le téléchargement)."
+          else
+            split -b 1900M -d -a 2 "$ISO" "$ISO.part"
+            FICHIERS="$(echo "$ISO".part*)"
+            ETAPES="L'ISO est découpée en morceaux (GitHub limite chaque fichier à 2 Go). Télécharge tous les \`.part*\`, puis recolle-les :
+          - Linux / macOS : \`cat $ISO.part* > $ISO\`
+          - Windows (PowerShell) : \`cmd /c copy /b $ISO.part00+$ISO.part01 $ISO\`"
+          fi
           cat > notes.md <<NOTES
           ## Installer LinX OS
 
-          L'ISO est découpée en morceaux, car GitHub limite chaque fichier à 2 Go.
-          Télécharge tous les fichiers \`.part*\` et \`SHA256SUMS\`, puis :
+          $ETAPES
 
-          **Linux / macOS**
-          \`\`\`
-          cat $ISO.part* > $ISO
-          sha256sum -c SHA256SUMS
-          \`\`\`
+          Vérifier (facultatif) : \`sha256sum -c SHA256SUMS\` sous Linux, \`Get-FileHash $ISO\` sous Windows.
 
-          **Windows (PowerShell)**
-          \`\`\`
-          cmd /c copy /b $ISO.part00+$ISO.part01 $ISO
-          \`\`\`
-          (ajoute \`+$ISO.part02\` s'il y a un troisième morceau)
-
-          Écris ensuite l'ISO sur une clé USB avec Balena Etcher, Rufus ou GNOME Disques.
+          Écris ensuite l'ISO sur une clé USB avec **Rufus**, **Balena Etcher** ou **GNOME Disques**,
+          puis démarre le PC sur la clé (BIOS ou UEFI, Secure Boot accepté).
+          Tu peux aussi l'essayer dans une machine virtuelle (VMware, VirtualBox, GNOME Boxes).
           NOTES
-          gh release create "$GITHUB_REF_NAME" "$ISO".part* SHA256SUMS \
+          gh release create "$GITHUB_REF_NAME" $FICHIERS SHA256SUMS \
             --title "LinX OS $GITHUB_REF_NAME" --notes-file notes.md
