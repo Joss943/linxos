@@ -60,7 +60,10 @@ lancer_panneau() {
   [ -n "${DISPLAY:-}" ] || return 0
   echo "== $(cat "$ETAT" 2>/dev/null) $(date +%T)" >> "$HOME/.cache/linxos-panneau.log"
   setsid xfce4-panel >>"$HOME/.cache/linxos-panneau.log" 2>&1 &
-  ( sleep 6; greffons_ok || { echo "greffon manquant : relance" >> "$HOME/.cache/linxos-panneau.log"; xfce4-panel -r; } ) &
+  # picom ne redessine pas une barre apparue après lui : il relit l'écran une fois la barre prête
+  ( sleep 4; pkill -USR1 -u "$USER" -x picom 2>/dev/null
+    sleep 2; greffons_ok || { echo "greffon manquant : relance" >> "$HOME/.cache/linxos-panneau.log"
+      xfce4-panel -r; sleep 4; pkill -USR1 -u "$USER" -x picom 2>/dev/null; } ) &
   return 0
 }
 

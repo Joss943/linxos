@@ -15,6 +15,11 @@ lien() {
 }
 lien
 [ "${1:-}" = --lien ] && exit 0
+# À l'ouverture de session : attendre la barre (picom ne redessine pas une
+# barre apparue après lui)
+n=0
+while ! pgrep -u "$(id -u)" -x xfce4-panel >/dev/null && [ $n -lt 20 ]; do sleep 0.5; n=$((n+1)); done
+sleep 2
 CONF="$HOME/.config/linxos/picom.conf"
 # OpenGL seulement avec un vrai pilote graphique : sans lui (machine virtuelle,
 # vieux PC), le rendu OpenGL logiciel coûte bien plus que le mode xrender
