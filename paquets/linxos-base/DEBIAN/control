@@ -4,7 +4,7 @@ Architecture: all
 Maintainer: Joss943 <https://github.com/Joss943/linxos>
 Section: admin
 Priority: optional
-Depends: systemd-zram-generator, systemd-oomd
+Depends: systemd-zram-generator, systemd-oomd, ca-certificates
 Homepage: https://github.com/Joss943/linxos
 Description: LinX OS - base du système
  Réglages mémoire (zram zstd, MGLRU, swappiness), allègement d'APT et de dpkg,

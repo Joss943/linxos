@@ -16,6 +16,7 @@ jobs:
         run: |
           export DEBIAN_FRONTEND=noninteractive
           sed -i 's/Components: main/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources
+          apt-get update --error-on=any && apt-get install -y --no-install-recommends ca-certificates
           install -Dm644 paquets/linxos-base/usr/share/keyrings/linxos-archive-keyring.gpg /usr/share/keyrings/linxos-archive-keyring.gpg
           install -Dm644 paquets/linxos-base/usr/share/linxos/apt/linxos.sources /etc/apt/sources.list.d/linxos.sources
           apt-get update --error-on=any
