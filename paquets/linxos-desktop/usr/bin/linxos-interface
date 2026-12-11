@@ -105,7 +105,14 @@ dock() { # dock on|off [thème] [zoom] [éléments…]
     [ $# -gt 3 ] && elements_dock "${@:4}"
     dconf write /net/launchpad/plank/docks/dock1/theme "'$2'"
     dconf write /net/launchpad/plank/docks/dock1/zoom-enabled "$3"
-    dconf write /net/launchpad/plank/docks/dock1/zoom-percent 135
+    # macOS : dock fin comme sur Mac (icônes de 38 px, grossies au survol)
+    if [ "$2" = LinX-Tahoe ]; then
+      dconf write /net/launchpad/plank/docks/dock1/icon-size 38
+      dconf write /net/launchpad/plank/docks/dock1/zoom-percent 150
+    else
+      dconf write /net/launchpad/plank/docks/dock1/icon-size 48
+      dconf write /net/launchpad/plank/docks/dock1/zoom-percent 135
+    fi
     [ -n "${DISPLAY:-}" ] && { setsid plank >/dev/null 2>&1 & }
   else
     touch "$CONF/sans-dock"
