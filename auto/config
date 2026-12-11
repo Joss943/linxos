@@ -9,7 +9,7 @@ lb config noauto \
   --binary-images iso-hybrid \
   --bootloaders grub-efi,syslinux \
   --uefi-secure-boot enable \
-  --firmware-chroot true \
+  --firmware-chroot false \
   --firmware-binary false \
   --security true \
   --updates true \

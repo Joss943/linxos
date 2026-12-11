@@ -19,7 +19,7 @@ sudo podman run --rm --privileged --network host \
     apt-get install -y live-build debootstrap ca-certificates \
       cargo rustc dpkg-dev librsvg2-bin
     paquets/preparer-iso.sh
-    lb clean --purge
+    lb clean   # garde cache/ : les paquets déjà téléchargés ne sont pas retéléchargés
     lb config
     lb build
   '
