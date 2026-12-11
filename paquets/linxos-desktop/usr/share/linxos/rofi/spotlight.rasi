@@ -1,0 +1,45 @@
+/* Lynx OS : recherche façon Spotlight (interface macOS) */
+* {
+    font: "Inter 13";
+    fond: #1c1c22e6;
+    texte: #f2f2f7;
+    discret: #9a9aa5;
+    accent: #0a84ffd9;
+    background-color: transparent;
+    text-color: @texte;
+}
+window {
+    location: north;
+    anchor: north;
+    y-offset: 22%;
+    width: 680px;
+    background-color: @fond;
+    border: 1px;
+    border-color: #ffffff26;
+    border-radius: 22px;
+    padding: 8px;
+}
+mainbox { children: [ inputbar, listview ]; spacing: 4px; }
+inputbar { children: [ icone-loupe, entry ]; padding: 10px 12px; spacing: 12px; }
+icone-loupe { expand: false; filename: "system-search"; size: 26px; vertical-align: 0.5; }
+entry {
+    font: "Inter 20";
+    placeholder: "Recherche Spotlight";
+    placeholder-color: @discret;
+    vertical-align: 0.5;
+    cursor: text;
+}
+listview {
+    lines: 7;
+    dynamic: true;
+    fixed-height: false;
+    scrollbar: false;
+    spacing: 2px;
+    padding: 6px 0 2px 0;
+    border: 1px 0 0 0;
+    border-color: #ffffff1a;
+}
+element { padding: 7px 10px; spacing: 12px; border-radius: 10px; }
+element selected { background-color: @accent; }
+element-icon { size: 28px; }
+element-text { vertical-align: 0.5; }

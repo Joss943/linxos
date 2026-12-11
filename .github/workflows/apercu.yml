@@ -82,6 +82,9 @@ jobs:
             linxos-interface macos >/tmp/macos.log 2>&1; sleep 12
             import -window root captures/6-macos.png
             /tmp/ram.sh "macOS Tahoe"
+            linxos-spotlight & sleep 3
+            import -window root captures/6b-macos-spotlight.png
+            pkill -x rofi; sleep 1
             { echo "== Thèmes installés"; ls /usr/share/themes; echo; ls /usr/share/icons;
               echo "== Réglages appliqués (macOS)"; xfconf-query -c xsettings -p /Net/ThemeName; xfconf-query -c xsettings -p /Net/IconThemeName; xfconf-query -c xfwm4 -p /general/theme;
               echo "== Journaux du changement d interface"; cat /tmp/windows.log /tmp/macos.log; echo "== Barre (macOS)"; cat /home/linx/.cache/linxos-panneau.log; xfconf-query -c xfce4-panel -p /panels/panel-1/plugin-ids 2>&1 | paste -sd" "; ps -u linx -o pid,ppid,etime,stat,args | grep -E "xfce4-panel|xfconfd" | grep -v grep;

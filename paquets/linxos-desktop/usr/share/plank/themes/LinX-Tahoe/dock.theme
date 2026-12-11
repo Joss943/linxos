@@ -1,12 +1,12 @@
-# Thème de dock Lynx « Tahoe » : verre clair aux grands arrondis, icônes qui grossissent au survol
+# Thème de dock Lynx « Tahoe » : verre clair translucide (flouté par picom), grands arrondis
 [PlankTheme]
 TopRoundness=22
 BottomRoundness=22
 LineWidth=1
-OuterStrokeColor=255;;255;;255;;40
-FillStartColor=46;;48;;58;;200
-FillEndColor=34;;36;;44;;210
-InnerStrokeColor=255;;255;;255;;18
+OuterStrokeColor=255;;255;;255;;90
+FillStartColor=255;;255;;255;;52
+FillEndColor=255;;255;;255;;40
+InnerStrokeColor=255;;255;;255;;36
 
 [PlankDockTheme]
 HorizPadding=6

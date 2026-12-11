@@ -1,5 +1,5 @@
 [user]
-pinned=/usr/share/applications/thunar.desktop;/usr/share/applications/org.gnome.Epiphany.desktop;/usr/share/applications/xfce4-terminal.desktop;/usr/share/applications/abiword.desktop;/usr/share/applications/org.gnumeric.gnumeric.desktop;/usr/share/applications/linxos-applis.desktop;
+pinned=/usr/share/applications/linxos-recherche.desktop;/usr/share/applications/linxos-vue-taches.desktop;/usr/share/applications/thunar.desktop;/usr/share/applications/org.gnome.Epiphany.desktop;/usr/share/applications/xfce4-terminal.desktop;/usr/share/applications/abiword.desktop;/usr/share/applications/org.gnumeric.gnumeric.desktop;/usr/share/applications/linxos-applis.desktop;
 indicatorStyle=3
 indicatorOrientation=0
 noWindowsListIfSingle=true

@@ -25,6 +25,13 @@ echo lynxos > /etc/hostname
 sed -i 's/^# *fr_FR.UTF-8/fr_FR.UTF-8/; s/^# *en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen && locale-gen
 echo 'LANG=fr_FR.UTF-8' > /etc/default/locale
 
+# --- Installateur (Calamares) aux couleurs de Lynx OS ---
+[ -f /etc/calamares/settings.conf ] && sed -i 's/^branding: .*/branding: lynx/' /etc/calamares/settings.conf
+for f in /usr/share/applications/calamares-install-debian.desktop; do
+  [ -f "$f" ] || continue
+  sed -i -e '/^Name\[/d' -e '/^Comment\[/d' -e '/^GenericName\[/d'     -e 's/^Name=.*/Name=Installer Lynx OS/'     -e 's/^Comment=.*/Comment=Installer Lynx OS sur cet ordinateur/'     -e 's/^Icon=.*/Icon=linxos-logo/' "$f"
+done
+
 # --- Services : le strict minimum au démarrage ---
 systemctl enable power-profiles-daemon.service systemd-oomd.service
 systemctl enable thermald.service || true          # ne s'active que sur Intel

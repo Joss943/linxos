@@ -1,9 +1,13 @@
 #!/bin/sh
 # Lynx OS : vue « Activités » (applications + fenêtres). Un second appui la ferme.
+#   linxos-activites            grille des applications (Activités, Launchpad)
+#   linxos-activites --fenetres fenêtres ouvertes (Vue des tâches)
 pkill -x rofi 2>/dev/null && exit 0
-exec rofi -show drun -modi "drun,window" \
+ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo Conflux)
+MODE=drun; [ "${1:-}" = --fenetres ] && MODE=window
+exec rofi -show "$MODE" -modi "drun,window" \
   -theme /usr/share/linxos/rofi/activites.rasi \
-  -show-icons -icon-theme Conflux \
+  -show-icons -icon-theme "$ICONES" \
   -drun-display-format "{name}" \
   -display-drun "Applications" -display-window "Fenêtres" \
   -kb-mode-next "Tab" -kb-row-tab "" -kb-element-next "" \

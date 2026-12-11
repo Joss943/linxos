@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Toutes les applications
+Name[en]=All applications
+Comment=Grille de toutes les applications
+Exec=/usr/bin/linxos-activites
+Icon=view-app-grid
+NoDisplay=true

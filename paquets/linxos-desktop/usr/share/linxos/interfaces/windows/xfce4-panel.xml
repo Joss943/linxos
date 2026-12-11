@@ -4,7 +4,7 @@
   <property name="configver" type="int" value="2"/>
   <property name="panels" type="array">
     <value type="int" value="1"/>
-    <property name="dark-mode" type="bool" value="true"/>
+    <property name="dark-mode" type="bool" value="false"/>
     <property name="panel-1" type="empty">
       <property name="position" type="string" value="p=10;x=0;y=0"/>
       <property name="length" type="double" value="100"/>
@@ -13,8 +13,8 @@
       <property name="icon-size" type="uint" value="24"/>
       <property name="background-style" type="uint" value="1"/>
       <property name="background-rgba" type="array">
-        <value type="double" value="0.11"/><value type="double" value="0.11"/>
-        <value type="double" value="0.12"/><value type="double" value="0.96"/>
+        <value type="double" value="0.95"/><value type="double" value="0.95"/>
+        <value type="double" value="0.97"/><value type="double" value="0.88"/>
       </property>
       <property name="plugin-ids" type="array">
         <value type="int" value="1"/>
@@ -41,10 +41,17 @@
       <property name="show-button-icon" type="bool" value="true"/>
       <property name="position-search-alternate" type="bool" value="false"/>
       <property name="position-commands-alternate" type="bool" value="false"/>
-      <property name="view-mode" type="int" value="1"/>
-      <property name="menu-width" type="int" value="640"/>
-      <property name="menu-height" type="int" value="660"/>
-      <property name="menu-opacity" type="int" value="100"/>
+      <!-- Grille d'icônes « Épinglé », catégories en ligne, sans descriptions (comme Windows 11) -->
+      <property name="view-mode" type="int" value="0"/>
+      <property name="default-category" type="int" value="0"/>
+      <property name="launcher-show-description" type="bool" value="false"/>
+      <property name="launcher-icon-size" type="int" value="3"/>
+      <property name="position-categories-horizontal" type="bool" value="true"/>
+      <property name="category-show-name" type="bool" value="false"/>
+      <property name="profile-shape" type="int" value="0"/>
+      <property name="menu-width" type="int" value="620"/>
+      <property name="menu-height" type="int" value="700"/>
+      <property name="menu-opacity" type="int" value="92"/>
       <property name="show-command-lockscreen" type="bool" value="true"/>
       <property name="show-command-logout" type="bool" value="true"/>
       <property name="show-command-shutdown" type="bool" value="true"/>

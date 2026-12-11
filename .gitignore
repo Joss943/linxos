@@ -27,3 +27,4 @@ dist/
 config/packages.chroot/
 config/includes.chroot_before_packages/
 site/
+config/includes.chroot_after_packages/etc/calamares/branding/lynx/*.png

@@ -2,6 +2,10 @@
 live-boot
 live-config
 live-config-systemd
+# Recommandés par live-config mais indispensables : sans user-setup, le compte
+# de la session live n'est pas créé (écran de connexion au lieu du bureau)
+user-setup
+sudo
 calamares
 calamares-settings-debian
 grub-pc-bin

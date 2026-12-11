@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Rechercher
+Name[en]=Search
+Comment=Rechercher une application
+Exec=xfce4-popup-whiskermenu
+Icon=system-search
+NoDisplay=true

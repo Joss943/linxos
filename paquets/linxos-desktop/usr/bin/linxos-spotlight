@@ -1,0 +1,8 @@
+#!/bin/sh
+# Lynx OS (interface macOS) : recherche façon Spotlight. Un second appui la ferme.
+pkill -x rofi 2>/dev/null && exit 0
+ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo MacTahoe-dark)
+exec rofi -show drun -modi drun \
+  -theme /usr/share/linxos/rofi/spotlight.rasi \
+  -show-icons -icon-theme "$ICONES" \
+  -drun-display-format "{name}"

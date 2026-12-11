@@ -54,10 +54,29 @@ panneau() {
   return 0
 }
 
-dock() { # dock on|off [thème] [zoom]
+# Éléments du dock : identifiants .desktop, « corbeille » pour la corbeille
+elements_dock() {
+  local d="$HOME/.config/plank/dock1/launchers" i nom liste=""
+  mkdir -p "$d"
+  for i in "$@"; do
+    if [ "$i" = corbeille ]; then
+      nom=corbeille.dockitem
+      printf '[PlankDockItemPreferences]\nLauncher=docklet://trash\n' > "$d/$nom"
+    else
+      nom="${i%.desktop}.dockitem"
+      [ "$i" = org.gnome.Epiphany.desktop ] && nom=navigateur.dockitem
+      printf '[PlankDockItemPreferences]\nLauncher=file:///usr/share/applications/%s\n' "$i" > "$d/$nom"
+    fi
+    liste="$liste${liste:+, }'$nom'"
+  done
+  dconf write /net/launchpad/plank/docks/dock1/dock-items "[$liste]"
+}
+
+dock() { # dock on|off [thème] [zoom] [éléments…]
   pkill -u "$USER" -x plank 2>/dev/null
   if [ "$1" = on ]; then
     rm -f "$CONF/sans-dock"
+    [ $# -gt 3 ] && elements_dock "${@:4}"
     dconf write /net/launchpad/plank/docks/dock1/theme "'$2'"
     dconf write /net/launchpad/plank/docks/dock1/zoom-enabled "$3"
     dconf write /net/launchpad/plank/docks/dock1/zoom-percent 135
@@ -79,6 +98,27 @@ apparence() { # gtk xfwm icones boutons-xfwm boutons-gtk
     rm -f "$HOME/.config/gtk-4.0/$f"
     [ -e "/usr/share/themes/$1/gtk-4.0/$f" ] && ln -s "/usr/share/themes/$1/gtk-4.0/$f" "$HOME/.config/gtk-4.0/$f"
   done
+}
+
+# Barre de menus globale (interface macOS) : prise en compte par les applications GTK
+# sans redémarrage. Ailleurs, les menus restent dans les fenêtres.
+menus_globaux() {
+  if [ "$1" = on ]; then
+    xq xsettings /Gtk/ShellShowsMenubar bool true
+    xq xsettings /Gtk/ShellShowsAppmenu bool true
+    xq xsettings /Gtk/Modules string appmenu-gtk-module
+  else
+    xq xsettings /Gtk/ShellShowsMenubar bool false
+    xq xsettings /Gtk/ShellShowsAppmenu bool false
+    xfconf-query -c xsettings -p /Gtk/Modules -r 2>/dev/null || true
+  fi
+}
+
+# Relance les effets avec les réglages de l'interface (coins, ombres, animations)
+effets() {
+  pgrep -u "$USER" -x picom >/dev/null || return 0
+  pkill -u "$USER" -x picom 2>/dev/null; sleep 0.3
+  [ -n "${DISPLAY:-}" ] && { setsid /usr/bin/linxos-compositeur >/dev/null 2>&1 & }
 }
 
 touche_super() { xq xfce4-keyboard-shortcuts /commands/custom/Super_L string "$1"; }
@@ -150,6 +190,8 @@ reglages_windows() {
   raccourci "<Super>e" thunar
   raccourci "<Super>r" "xfce4-appfinder --collapsed"
   raccourci "<Super>i" xfce4-settings-manager
+  raccourci "<Super>Tab" "/usr/bin/linxos-activites --fenetres"
+  xfconf-query -c xfce4-keyboard-shortcuts -p "/xfwm4/custom/<Super>Tab" -r 2>/dev/null || true
   raccourci "<Super>l" "xflock4"
   raccourci_fenetre "<Super>d" show_desktop_key
   raccourci_fenetre "<Super>Up" maximize_window_key
@@ -170,7 +212,7 @@ reglages_macos() {
   xq thunar /misc-single-click bool false
   xq thunar /last-view string ThunarIconView
   xq xsettings /Gtk/FontName string "Inter 10"
-  raccourci "<Super>space" /usr/bin/linxos-activites
+  raccourci "<Super>space" /usr/bin/linxos-spotlight
   raccourci "<Super>e" thunar
   raccourci "<Super>comma" xfce4-settings-manager
   raccourci "<Super><Shift>3" "xfce4-screenshooter -f"
@@ -180,6 +222,7 @@ reglages_macos() {
   raccourci_fenetre "<Super>w" close_window_key
   raccourci_fenetre "<Super>m" hide_window_key
   raccourci_fenetre "<Super>Tab" cycle_windows_key
+  xq xfwm4 /general/title_alignment string center
   raccourci_fenetre "<Super>d" show_desktop_key
 }
 
@@ -232,25 +275,31 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
       apparence "$(theme_gtk Orchis-Dark)" "$(theme_xfwm Orchis-Dark)" "$(theme_icones Conflux Colloid-Dark)" \
         "|HMC" ":minimize,maximize,close"
       xq xfwm4 /general/title_alignment string center
-      dock on LinX false
+      dock on LinX false org.gnome.Epiphany.desktop thunar.desktop xfce4-terminal.desktop \
+        mousepad.desktop linxos-applis.desktop xfce-settings-manager.desktop
       touche_super /usr/bin/linxos-activites
+      menus_globaux off
       reglages_expert
       [ -n "${DISPLAY:-}" ] && outils_expert auto ;;
     windows)
       panneau windows
-      apparence "$(theme_gtk Fluent-round-Dark Fluent-Dark)" "$(theme_xfwm Fluent-round-Dark Fluent-Dark)" \
-        "$(theme_icones Fluent-dark Fluent)" "O|HMC" "menu:minimize,maximize,close"
+      apparence "$(theme_gtk Fluent-round-Light Fluent-Light)" "$(theme_xfwm Fluent-round-Light Fluent-Light)" \
+        "$(theme_icones Fluent Fluent-light)" "O|HMC" "menu:minimize,maximize,close"
       xq xfwm4 /general/title_alignment string left
       dock off
       touche_super xfce4-popup-whiskermenu
+      menus_globaux off
       reglages_windows ;;
     macos)
       panneau macos
       apparence "$(theme_gtk MacTahoe-Dark-solid MacTahoe-Dark)" "$(theme_xfwm MacTahoe-Dark-solid MacTahoe-Dark)" \
         "$(theme_icones MacTahoe-dark MacTahoe)" "CHM|" "close,minimize,maximize:"
       xq xfwm4 /general/title_alignment string center
-      dock on LinX-Tahoe true
+      dock on LinX-Tahoe true thunar.desktop linxos-launchpad.desktop org.gnome.Epiphany.desktop \
+        xfce4-terminal.desktop abiword.desktop org.gnumeric.gnumeric.desktop linxos-applis.desktop \
+        xfce-settings-manager.desktop corbeille
       touche_super /usr/bin/linxos-activites
+      menus_globaux on
       reglages_macos ;;
     lite)
       echo lite > "$ETAT"
@@ -265,6 +314,7 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
   esac
   echo "$1" > "$ETAT"
   session_lite xfce
+  effets
 }
 
 case "${1:-}" in

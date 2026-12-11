@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Vue des tâches
+Name[en]=Task view
+Comment=Voir toutes les fenêtres ouvertes
+Exec=/usr/bin/linxos-activites --fenetres
+Icon=preferences-system-windows
+NoDisplay=true
