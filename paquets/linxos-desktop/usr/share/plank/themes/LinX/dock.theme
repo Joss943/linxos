@@ -1,7 +1,7 @@
 # Thème de dock LinX : verre sombre, coins arrondis, animations façon macOS
 [PlankTheme]
-TopRoundness=14
-BottomRoundness=14
+TopRoundness=12
+BottomRoundness=12
 LineWidth=1
 OuterStrokeColor=255;;255;;255;;40
 FillStartColor=30;;30;;36;;190
@@ -9,10 +9,10 @@ FillEndColor=30;;30;;36;;190
 InnerStrokeColor=255;;255;;255;;20
 
 [PlankDockTheme]
-HorizPadding=6
-TopPadding=-8
-BottomPadding=6
-ItemPadding=8
+HorizPadding=2
+TopPadding=2
+BottomPadding=2
+ItemPadding=3
 IndicatorSize=4
 IconShadowSize=2
 UrgentBounceHeight=1.6666666666666667

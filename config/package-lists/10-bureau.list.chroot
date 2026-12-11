@@ -17,6 +17,7 @@ xfconf
 xfce4-terminal
 xfce4-notifyd
 xfce4-power-manager
+xfce4-power-manager-plugins
 xfce4-pulseaudio-plugin
 xfce4-whiskermenu-plugin
 xfce4-screenshooter
