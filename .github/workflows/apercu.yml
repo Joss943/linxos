@@ -43,6 +43,7 @@ jobs:
           #!/bin/bash
           export HOME=/home/linx DISPLAY=:1 LANG=fr_FR.UTF-8
           . /etc/X11/Xsession.d/60linxos-xdg
+          export PANEL_DEBUG=1
           Xvfb :1 -screen 0 1920x1080x24 >/dev/null 2>&1 &
           sleep 3
           dbus-run-session -- bash -c '
@@ -69,12 +70,15 @@ jobs:
             thunar /usr/share & sleep 3
             xfce4-terminal --geometry=100x28 -x bash -c "fastfetch 2>/dev/null || neofetch 2>/dev/null; echo; free -h; exec bash" & sleep 5
             import -window root captures/3-fenetres.png
+            { echo "== Greffons du panneau (xfconf)"; xfconf-query -c xfce4-panel -l -v | grep -E "plugin-[0-9]+ |plugin-ids" ;
+              echo "== Processus des greffons"; ps -u linx -o args | grep -E "wrapper|panel" | grep -v grep ; } > captures/diagnostic.txt 2>&1
           '
           SESSION
           chmod +x /tmp/session.sh
           su linx -c /tmp/session.sh || true
           cat captures/ram.txt || true
-          echo "--- journal de session (extraits)"; grep -iE "error|warn|picom|plank" /tmp/xfce.log | head -30 || true
+          echo "--- diagnostic"; cat captures/diagnostic.txt || true
+          echo "--- panneau"; grep -iE "xfce4-panel|plugin|wrapper" /tmp/xfce.log | grep -v AT-SPI | head -60 || true
           ls -l captures
 
       - uses: actions/upload-artifact@v4
