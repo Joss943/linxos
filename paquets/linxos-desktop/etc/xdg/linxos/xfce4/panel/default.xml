@@ -54,6 +54,5 @@
     </property>
     <property name="plugin-7" type="string" value="power-manager-plugin"/>
     <property name="plugin-8" type="string" value="genmon"/>
-    </property>
   </property>
 </channel>

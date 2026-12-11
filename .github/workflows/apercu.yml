@@ -32,6 +32,9 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/vinceliuice/Orchis-theme.git /tmp/orchis
           /tmp/orchis/install.sh -d /usr/share/themes -c dark -c light -s standard
+          git clone --depth 1 https://github.com/vinceliuice/Colloid-icon-theme.git /tmp/colloid
+          /tmp/colloid/install.sh -d /usr/share/icons
+          for t in /usr/share/icons/Colloid*/; do gtk-update-icon-cache -f "$t" || true; done
 
       - name: Lancer LinX Desktop, captures et RAM
         run: |
@@ -72,9 +75,9 @@ jobs:
             import -window root captures/3-fenetres.png
             { echo "== Greffons du panneau (xfconf)"; xfconf-query -c xfce4-panel -l -v | grep -E "plugin-[0-9]+ |plugin-ids" ;
               echo "== Processus des greffons"; ps -u linx -o args | grep -E "wrapper|panel" | grep -v grep ;
-              echo "== Icônes de la barre du haut (Papirus-Dark)";
+              echo "== Icônes de la barre du haut (Colloid-Dark)";
               for n in audio-volume-muted-symbolic battery-full-symbolic system-shutdown-symbolic system-log-out network-offline-symbolic; do
-                f=$(find /usr/share/icons/Papirus-Dark /usr/share/icons/Papirus /usr/share/icons/hicolor -name "$n.*" 2>/dev/null | head -1); echo "$n -> ${f:-ABSENTE}"; done ; } > captures/diagnostic.txt 2>&1
+                f=$(find /usr/share/icons/Colloid-Dark /usr/share/icons/Colloid /usr/share/icons/hicolor -name "$n.*" 2>/dev/null | head -1); echo "$n -> ${f:-ABSENTE}"; done ; } > captures/diagnostic.txt 2>&1
           '
           SESSION
           chmod +x /tmp/session.sh

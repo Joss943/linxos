@@ -13,6 +13,11 @@ apt-get install -y --no-install-recommends wine wine64 wine32:i386 winetricks fo
 git clone --depth 1 https://github.com/vinceliuice/Orchis-theme.git /tmp/orchis
 /tmp/orchis/install.sh -d /usr/share/themes -c dark -c light -s standard
 rm -rf /tmp/orchis
+# Icônes Colloid : carrées à coins arrondis, plates et colorées
+git clone --depth 1 https://github.com/vinceliuice/Colloid-icon-theme.git /tmp/colloid-icons
+/tmp/colloid-icons/install.sh -d /usr/share/icons
+rm -rf /tmp/colloid-icons
+for t in /usr/share/icons/Colloid*/; do gtk-update-icon-cache -f "$t" || true; done
 # Applications GTK 4 / libadwaita : même thème pour chaque nouvel utilisateur
 mkdir -p /etc/skel/.config/gtk-4.0
 for f in gtk.css gtk-dark.css assets; do

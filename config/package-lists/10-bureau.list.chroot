@@ -64,7 +64,6 @@ dconf-cli
 dconf-gsettings-backend
 fonts-inter
 adwaita-icon-theme
-papirus-icon-theme
 librsvg2-common
 light-locker
 # Rendu moderne : coins arrondis, flou, animations, écran de démarrage

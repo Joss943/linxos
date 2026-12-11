@@ -3,7 +3,7 @@
 pkill -x rofi 2>/dev/null && exit 0
 exec rofi -show drun -modi "drun,window" \
   -theme /usr/share/linxos/rofi/activites.rasi \
-  -show-icons -icon-theme Papirus-Dark \
+  -show-icons -icon-theme Colloid-Dark \
   -drun-display-format "{name}" \
   -display-drun "Applications" -display-window "Fenêtres" \
   -kb-mode-next "Tab" -kb-row-tab "" -kb-element-next "" \
