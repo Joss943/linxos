@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Pilote NVIDIA
+Comment=Installer le pilote officiel NVIDIA (compatible Secure Boot)
+Exec=xfce4-terminal --title="Pilote NVIDIA" -x /usr/local/bin/linxos-nvidia
+Icon=nvidia
+Categories=System;Settings;HardwareSettings;

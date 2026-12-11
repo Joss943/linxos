@@ -1,0 +1,9 @@
+#!/usr/bin/bash
+# Ouvre un conteneur Kali Linux (toute la panoplie cybersécurité) sans alourdir le système.
+set -euo pipefail
+if ! distrobox list | grep -q ' kali '; then
+  echo "Création du conteneur Kali (première fois, quelques minutes)…"
+  distrobox create --name kali --image docker.io/kalilinux/kali-rolling:latest --yes \
+    --additional-packages "kali-linux-headless wireshark hashcat"
+fi
+exec distrobox enter kali "$@"

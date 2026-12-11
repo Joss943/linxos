@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Dock LinX
+Exec=plank
+OnlyShowIn=XFCE;
+X-GNOME-Autostart-enabled=true

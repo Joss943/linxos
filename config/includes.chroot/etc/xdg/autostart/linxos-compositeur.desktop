@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Effets LinX
+Exec=/usr/local/bin/linxos-compositeur
+OnlyShowIn=XFCE;
+NoDisplay=true

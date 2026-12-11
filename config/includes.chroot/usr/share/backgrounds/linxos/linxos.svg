@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/><stop offset="1" stop-color="#101a2e"/>
+    </linearGradient>
+    <radialGradient id="g1" cx="0.2" cy="0.25" r="0.6">
+      <stop offset="0" stop-color="#14b8a6" stop-opacity="0.45"/><stop offset="1" stop-color="#14b8a6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="g2" cx="0.85" cy="0.8" r="0.6">
+      <stop offset="0" stop-color="#6366f1" stop-opacity="0.40"/><stop offset="1" stop-color="#6366f1" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#bg)"/>
+  <rect width="1920" height="1080" fill="url(#g1)"/>
+  <rect width="1920" height="1080" fill="url(#g2)"/>
+  <text x="960" y="560" text-anchor="middle" font-family="Adwaita Sans, sans-serif" font-size="96"
+        font-weight="700" fill="#ffffff" fill-opacity="0.10" letter-spacing="12">LinX OS</text>
+</svg>

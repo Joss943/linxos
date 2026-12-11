@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Construit l'ISO de LinX OS (Debian 13) dans ce dossier.
+# live-build tourne dans un conteneur Debian : rien n'est installé sur ton Fedora.
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")"
+
+echo "==> Construction de LinX OS (20 à 60 min, mot de passe sudo demandé)"
+sudo podman run --rm --privileged \
+  -v "$PWD":/linxos:Z -w /linxos \
+  docker.io/library/debian:trixie bash -c '
+    set -e
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update
+    apt-get install -y live-build debootstrap ca-certificates
+    lb clean --purge
+    lb config
+    lb build
+  '
+
+sudo chown -R "$(id -u):$(id -g)" .
+ISO=$(ls -1 linxos*.iso 2>/dev/null | head -1 || true)
+if [ -n "$ISO" ]; then
+  echo
+  echo "ISO prête : $PWD/$ISO ($(du -h "$ISO" | cut -f1))"
+  echo "Écris-la sur une clé USB avec « Impression de médias Fedora » ou GNOME Disques."
+else
+  echo "Échec : regarde build.log" >&2; exit 1
+fi

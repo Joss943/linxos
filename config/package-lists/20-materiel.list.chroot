@@ -1,0 +1,16 @@
+# Compatibilité matérielle large : vieux PC comme récents
+# (tous les firmwares sont ajoutés automatiquement : --firmware-chroot true)
+intel-microcode
+amd64-microcode
+libgl1-mesa-dri
+mesa-va-drivers
+intel-media-va-driver-non-free
+i965-va-driver
+vainfo
+thermald
+power-profiles-daemon
+fwupd
+# NVIDIA : détection au 1er démarrage, compatible Secure Boot
+pciutils
+nvidia-detect
+mokutil

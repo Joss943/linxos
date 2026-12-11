@@ -1,0 +1,12 @@
+# Session live + installateur graphique (BIOS et UEFI, Secure Boot)
+live-boot
+live-config
+live-config-systemd
+calamares
+calamares-settings-debian
+grub-pc-bin
+grub-efi-amd64-bin
+grub-efi-amd64-signed
+shim-signed
+efibootmgr
+os-prober

@@ -1,0 +1,70 @@
+# Bureau Xfce minimal (X11, fonctionne sur les vieilles cartes graphiques)
+xserver-xorg-core
+xserver-xorg-input-libinput
+xserver-xorg-video-all
+x11-xserver-utils
+xinit
+dbus-x11
+dbus-user-session
+lightdm
+slick-greeter
+xfce4-session
+xfwm4
+xfdesktop4
+xfce4-panel
+xfce4-settings
+xfconf
+xfce4-terminal
+xfce4-notifyd
+xfce4-power-manager
+xfce4-pulseaudio-plugin
+xfce4-whiskermenu-plugin
+xfce4-screenshooter
+xfce4-taskmanager
+thunar
+thunar-volman
+thunar-archive-plugin
+tumbler
+xarchiver
+gvfs
+gvfs-backends
+mousepad
+ristretto
+atril
+mpv
+galculator
+zenity
+lxpolkit
+fonts-noto-core
+fonts-noto-color-emoji
+fonts-jetbrains-mono
+# Son, réseau, bluetooth, impression
+pipewire-audio
+pipewire-pulse
+wireplumber
+pavucontrol
+network-manager
+network-manager-gnome
+network-manager-openvpn-gnome
+bluez
+blueman
+cups
+# Langue
+locales
+keyboard-configuration
+console-setup
+# Navigateur et applis
+chromium
+flatpak
+# Apparence LinX Desktop
+plank
+dconf-cli
+dconf-gsettings-backend
+fonts-cantarell
+adwaita-icon-theme
+librsvg2-common
+light-locker
+# Rendu moderne : coins arrondis, flou, animations, écran de démarrage
+picom
+plymouth
+plymouth-themes

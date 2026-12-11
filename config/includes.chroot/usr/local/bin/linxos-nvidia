@@ -1,0 +1,35 @@
+#!/bin/bash
+# LinX OS : installe le pilote NVIDIA officiel adapté à la carte, compatible Secure Boot.
+set -euo pipefail
+[ "$(id -u)" = 0 ] || exec pkexec "$0" "$@"
+fin() { echo; read -rp "Appuie sur Entrée pour fermer… " _ || true; exit "${1:-0}"; }
+
+echo "== Recherche d'une carte NVIDIA"
+if ! lspci -nn | grep -iE 'vga|3d|display' | grep -i nvidia; then
+  echo "Aucune carte NVIDIA détectée : rien à faire."; fin 0
+fi
+
+apt-get update
+PKG=$(nvidia-detect 2>/dev/null | grep -oE 'nvidia(-[a-z0-9]+)*-driver' | head -1 || true)
+if [ -z "$PKG" ] || [ -z "$(apt-cache policy "$PKG" | awk '/Candidate/ && $2!="(none)"{print $2}')" ]; then
+  echo "Cette carte n'est plus prise en charge par le pilote NVIDIA de Debian 13."
+  echo "Le pilote libre « nouveau », déjà actif, reste utilisé."; fin 0
+fi
+
+echo "== Installation de $PKG (compilation du module, quelques minutes)"
+apt-get install -y linux-headers-amd64 "$PKG" firmware-nvidia-gsp
+
+if mokutil --sb-state 2>/dev/null | grep -qi 'enabled'; then
+  KEY=/var/lib/dkms/mok.pub
+  if [ -f "$KEY" ] && ! mokutil --test-key "$KEY" 2>/dev/null | grep -qi 'already enrolled'; then
+    echo
+    echo "== Secure Boot actif : il faut autoriser la clé qui signe le pilote"
+    echo "Choisis un mot de passe temporaire (8 caractères ou plus)."
+    echo "Au prochain démarrage, un écran bleu « MOK management » s'affiche :"
+    echo "  Enroll MOK → Continue → Yes → tape ce mot de passe → Reboot"
+    mokutil --import "$KEY"
+  fi
+fi
+echo
+echo "Pilote NVIDIA installé. Redémarre l'ordinateur pour l'activer."
+fin 0

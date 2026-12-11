@@ -1,0 +1,11 @@
+[package]
+name = "linxos-exe"
+version = "0.1.0"
+edition = "2021"
+description = "LinX OS : lance les programmes Windows (.exe, .msi) avec Wine"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+panic = "abort"

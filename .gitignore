@@ -1,0 +1,24 @@
+# Produits de live-build (générés pendant la construction)
+.build/
+cache/
+chroot/
+binary/
+chroot.files
+chroot.packages.*
+binary.modified_timestamps
+*.iso
+*.contents
+*.files
+*.packages
+*.zsync
+build.log
+config/binary
+config/bootstrap
+config/chroot
+config/common
+config/source
+config/includes.bootstrap/
+config/includes.source/
+config/rootfs/
+# Rust
+target/

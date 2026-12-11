@@ -1,0 +1,7 @@
+#!/bin/sh
+# Effets modernes. Essaie l'accélération graphique (glx) ; sur un vieux PC
+# sans OpenGL correct, bascule sur le mode logiciel (xrender).
+# Pour désactiver les effets : touch ~/.config/linxos/sans-effets
+[ -f "$HOME/.config/linxos/sans-effets" ] && exit 0
+picom --config /etc/xdg/picom/linxos.conf --backend glx \
+  || exec picom --config /etc/xdg/picom/linxos.conf --backend xrender

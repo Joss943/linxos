@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Programme Windows
+Comment=Lancer un programme Windows avec Wine
+Exec=/usr/local/bin/linxos-exe %f
+Icon=wine
+Terminal=false
+NoDisplay=true
+MimeType=application/x-ms-dos-executable;application/x-msdownload;application/vnd.microsoft.portable-executable;application/x-msi;application/x-ms-installer;application/x-wine-extension-msp;

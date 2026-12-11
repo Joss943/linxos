@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Agent d'authentification
+Exec=/usr/bin/lxpolkit
+OnlyShowIn=XFCE;
+NoDisplay=true
