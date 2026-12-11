@@ -8,6 +8,8 @@ paquets/build-debs.sh "${1:-}"
 rm -rf config/packages.chroot config/includes.chroot_before_packages
 mkdir -p config/packages.chroot
 cp dist/*.deb config/packages.chroot/
+# Marqueur : linxos-base n'active pas le dépôt LinX pendant la construction
+install -Dm644 /dev/null config/includes.chroot_before_packages/etc/linxos-construction-iso
 for f in etc/apt/apt.conf.d/99-linxos-leger etc/dpkg/dpkg.cfg.d/01-linxos-leger; do
   install -Dm644 "paquets/linxos-base/$f" "config/includes.chroot_before_packages/$f"
 done

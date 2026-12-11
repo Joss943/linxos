@@ -49,11 +49,13 @@ jobs:
           export DEBIAN_FRONTEND=noninteractive
           apt-get install -y --no-install-recommends ./dist/*.deb
           grep -q 'LinX OS' /etc/os-release
+          test -f /etc/apt/sources.list.d/linxos.sources
           test -L /usr/share/backgrounds/xfce/"$(ls /usr/share/backgrounds/xfce | grep -v linxos-orig | head -1)"
           printf 'MZ' > /tmp/faux.exe
           if linxos-exe --info /tmp/faux.exe; then echo "linxos-exe aurait dû refuser"; exit 1; fi
           apt-get remove -y linxos-desktop linxos-base linxos-tools
           if grep -q 'LinX OS' /etc/os-release; then echo "os-release non restauré"; exit 1; fi
+          if [ -e /etc/apt/sources.list.d/linxos.sources ]; then echo "source APT restante"; exit 1; fi
           if dpkg-divert --list | grep -q linxos; then echo "détournements restants"; exit 1; fi
           echo "Installation et désinstallation propres."
 

@@ -1,0 +1,12 @@
+[Unit]
+Description=LinX OS - activation du dépôt de mises à jour LinX (premier démarrage)
+ConditionPathExists=/etc/linxos-construction-iso
+Before=apt-daily.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/install -m 644 /usr/share/linxos/apt/linxos.sources /etc/apt/sources.list.d/linxos.sources
+ExecStart=/usr/bin/rm -f /etc/linxos-construction-iso
+
+[Install]
+WantedBy=multi-user.target

@@ -1,6 +1,8 @@
 #!/bin/sh
 set -e
 if [ "$1" = remove ] || [ "$1" = purge ]; then
+  rm -f /etc/apt/sources.list.d/linxos.sources /etc/linxos-construction-iso
+  rm -f /etc/systemd/system/multi-user.target.wants/linxos-depot.service
   if dpkg-divert --list /usr/lib/os-release | grep -q 'by linxos-base'; then
     rm -f /usr/lib/os-release
     dpkg-divert --package linxos-base --rename --divert /usr/lib/os-release.debian --remove /usr/lib/os-release

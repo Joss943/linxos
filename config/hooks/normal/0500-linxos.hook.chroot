@@ -4,10 +4,6 @@
 set -euxo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
-# Le dépôt LinX (installé par linxos-base) est mis de côté pendant la construction :
-# l'ISO ne dépend pas de sa disponibilité en ligne.
-mv /etc/apt/sources.list.d/linxos.sources /root/linxos.sources.build
-
 # --- Programmes Windows : Wine 64 + 32 bits ---
 dpkg --add-architecture i386
 apt-get update
@@ -56,5 +52,6 @@ find /usr/share/locale -mindepth 1 -maxdepth 1 ! -name fr ! -name en ! -name loc
 find /usr/lib/chromium/locales -name '*.pak' ! -name 'fr.pak' ! -name 'en-US.pak' -delete || true
 rm -rf /usr/share/info/* /usr/share/lintian/* /var/lib/apt/lists/* /var/cache/apt/*.bin
 
-# Dépôt LinX réactivé pour les mises à jour du système installé
-mv /root/linxos.sources.build /etc/apt/sources.list.d/linxos.sources
+# Le dépôt LinX s'active au premier démarrage (service linxos-depot) :
+# la construction de l'ISO ne dépend jamais du dépôt en ligne.
+systemctl enable linxos-depot.service

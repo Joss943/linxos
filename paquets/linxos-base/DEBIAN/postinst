@@ -9,6 +9,15 @@ if [ "$1" = configure ]; then
     sed -e 's/^PRETTY_NAME=.*/PRETTY_NAME="LinX OS (basé sur Debian 13)"/' \
         -e 's/^NAME=.*/NAME="LinX OS"/' /usr/lib/os-release.debian > /usr/lib/os-release
   fi
+  # Dépôt LinX : activé sauf pendant la construction de l'ISO
+  # (l'ISO ne doit pas dépendre de la disponibilité du dépôt en ligne)
+  if [ ! -e /etc/linxos-construction-iso ]; then
+    install -m 644 /usr/share/linxos/apt/linxos.sources /etc/apt/sources.list.d/linxos.sources
+  fi
+  # Service qui active le dépôt au premier démarrage d'une ISO
+  if command -v systemctl >/dev/null 2>&1; then
+    systemctl enable linxos-depot.service >/dev/null 2>&1 || true
+  fi
   if [ -f /boot/grub/grub.cfg ] && command -v update-grub >/dev/null 2>&1; then
     update-grub || true
   fi
