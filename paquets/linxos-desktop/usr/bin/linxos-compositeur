@@ -1,12 +1,21 @@
 #!/bin/sh
 # Effets modernes. Essaie l'accélération graphique (glx) ; sur un vieux PC
 # sans OpenGL correct, bascule sur le mode logiciel (xrender).
-# Réglages propres à l'interface choisie (linxos-<interface>.conf) s'ils existent.
+# Réglages propres à l'interface choisie (linxos-<interface>.conf) : le lien
+# ~/.config/linxos/picom.conf les désigne ; linxos-interface le change puis
+# demande à picom de les relire (signal USR1), sans le relancer.
 # Pour désactiver les effets : touch ~/.config/linxos/sans-effets
 [ -f "$HOME/.config/linxos/sans-effets" ] && exit 0
-CONF=/etc/xdg/picom/linxos.conf
-I=$(cat "$HOME/.config/linxos/interface" 2>/dev/null)
-[ -n "$I" ] && [ -f "/etc/xdg/picom/linxos-$I.conf" ] && CONF="/etc/xdg/picom/linxos-$I.conf"
+lien() {
+  I=$(cat "$HOME/.config/linxos/interface" 2>/dev/null)
+  C=/etc/xdg/picom/linxos.conf
+  [ -n "$I" ] && [ -f "/etc/xdg/picom/linxos-$I.conf" ] && C="/etc/xdg/picom/linxos-$I.conf"
+  mkdir -p "$HOME/.config/linxos"
+  ln -sfn "$C" "$HOME/.config/linxos/picom.conf"
+}
+lien
+[ "${1:-}" = --lien ] && exit 0
+CONF="$HOME/.config/linxos/picom.conf"
 debut=$(date +%s)
 picom --config "$CONF" --backend glx && exit 0
 # glx a échoué au démarrage (pas à la fermeture de session) : mode logiciel

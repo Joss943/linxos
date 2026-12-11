@@ -155,11 +155,11 @@ menus_globaux() {
   fi
 }
 
-# Relance les effets avec les réglages de l'interface (coins, ombres, animations)
+# Effets de l'interface (coins, ombres, animations) : picom relit ses réglages
+# sans redémarrer (le relancer pendant le démarrage de la barre la rendait invisible)
 effets() {
-  pgrep -u "$USER" -x picom >/dev/null || return 0
-  pkill -u "$USER" -x picom 2>/dev/null; sleep 0.3
-  [ -n "${DISPLAY:-}" ] && { setsid /usr/bin/linxos-compositeur >/dev/null 2>&1 & }
+  /usr/bin/linxos-compositeur --lien
+  pkill -USR1 -u "$USER" -x picom 2>/dev/null || true
 }
 
 touche_super() { xq xfce4-keyboard-shortcuts /commands/custom/Super_L string "$1"; }
@@ -383,7 +383,7 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
   echo "$1" > "$ETAT"
   session_lite xfce
   effets
-  sleep 1
+  sleep 2
   lancer_panneau
 }
 
