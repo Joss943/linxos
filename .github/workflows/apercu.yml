@@ -94,10 +94,10 @@ jobs:
             xfce4-session-logout --logout --fast 2>/dev/null; sleep 3
             pkill -u linx -x xfce4-session; pkill -u linx -x xfwm4; pkill -u linx -x plank; pkill -u linx -x picom; pkill -u linx -x xfdesktop; pkill -u linx -x xfce4-panel; sleep 3
           '
-          # Interface Lite (IceWM) : session à part
+          # Interface Lite (Enlightenment) : session à part
           dbus-run-session -- bash -c '
             /usr/bin/linxos-lite-session >/tmp/lite.log 2>&1 &
-            sleep 25
+            sleep 35
             import -window root captures/7-lite.png
             /tmp/ram.sh Lite
             thunar /usr/share & sleep 4

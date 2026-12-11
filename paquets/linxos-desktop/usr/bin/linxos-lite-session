@@ -1,17 +1,39 @@
 #!/bin/sh
-# Lynx Lite : la session la plus légère (IceWM). Pas de compositeur, pas de dock,
-# pas de bureau Xfce : seulement le gestionnaire de fenêtres, sa barre et l'essentiel.
+# Lynx Lite : la session la plus légère (Enlightenment). Pas de dock ni de bureau
+# Xfce : Enlightenment gère fenêtres, barre, menu, notifications et verrouillage.
 export XDG_CURRENT_DESKTOP=LinX-Lite
 export XDG_SESSION_DESKTOP=linxos-lite
 export DESKTOP_SESSION=linxos-lite
-# Thème GTK, icônes et police (fichier gtk-3.0/settings.ini de ce dossier)
+# Thème GTK, icônes et police des applications (fichier gtk-3.0/settings.ini de ce dossier)
 export XDG_CONFIG_DIRS="/etc/xdg/linxos-lite:/etc/xdg/linxos:${XDG_CONFIG_DIRS:-/etc/xdg}"
-export ICEWM_PRIVCFG="$HOME/.config/icewm"
-# Configuration IceWM de Lynx, copiée une fois (l'utilisateur peut ensuite la modifier)
-if [ ! -f "$ICEWM_PRIVCFG/linxos-v1" ]; then
-  mkdir -p "$ICEWM_PRIVCFG"
-  cp -f /usr/share/linxos/lite/icewm/* "$ICEWM_PRIVCFG/"
-  chmod +x "$ICEWM_PRIVCFG/startup"
-  touch "$ICEWM_PRIVCFG/linxos-v1"
+
+# Profil Enlightenment « lynx », créé une fois à partir du profil « standard »
+# (cela évite l'assistant de premier lancement). L'utilisateur peut ensuite le modifier.
+P="$HOME/.e/e/config/lynx"
+S=/usr/share/enlightenment/data/config/standard
+if [ ! -f "$P/linxos-v1" ] && [ -f "$S/e.cfg" ] && command -v eet >/dev/null; then
+  mkdir -p "$P"
+  cp -f "$S"/*.cfg "$P/"
+  T=$(mktemp)
+  if eet -d "$P/e.cfg" config "$T"; then
+    # Modules inutiles ici, coupés pour économiser la mémoire
+    awk '
+      /"name" string:/ { nom = $0 }
+      /"enabled" uchar: 1;/ && nom ~ /"(connman|bluez5|temperature|cpufreq|music-control|shot|everything)"/ { sub(/uchar: 1/, "uchar: 0") }
+      /"icon_theme" string:/ { sub(/string: ".*"/, "string: \"Conflux\"") }
+      /"xsettings.enabled" uchar:/ { sub(/uchar: [0-9]+/, "uchar: 0") }
+      { print }
+      /"config_type" uint:/ { print "    value \"desktop_default_background\" string: \"/usr/share/backgrounds/linxos/linxos.png\";" }
+    ' "$T" > "$T.lynx" && eet -e "$P/e.cfg" config "$T.lynx" 1
+  fi
+  rm -f "$T" "$T.lynx"
+  touch "$P/linxos-v1"
 fi
-exec icewm-session
+[ -d "$P" ] && export E_CONF_PROFILE=lynx || export E_CONF_PROFILE=standard
+
+# Le strict nécessaire, une fois la barre prête (réseau ; premier démarrage)
+( sleep 4
+  pgrep -u "$USER" -x nm-applet >/dev/null || nm-applet >/dev/null 2>&1 &
+  /usr/libexec/linxos/bienvenue >/dev/null 2>&1 &
+) &
+exec enlightenment_start

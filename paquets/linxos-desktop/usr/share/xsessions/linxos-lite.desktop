@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Lynx Lite
-Comment=Interface Lynx la plus légère (IceWM), pour les vieux PC
+Comment=Interface Lynx la plus légère (Enlightenment), pour les vieux PC
 Exec=/usr/bin/linxos-lite-session
-TryExec=/usr/bin/icewm-session
+TryExec=/usr/bin/enlightenment_start
 DesktopNames=LinX-Lite

@@ -1,5 +1,0 @@
-# Applications épinglées dans la barre
-prog "Navigateur" org.gnome.Epiphany epiphany-browser
-prog "Fichiers" org.xfce.thunar thunar
-prog "Terminal" org.xfce.terminal xfce4-terminal
-prog "Apparence Lynx" linxos-logo linxos-interface
