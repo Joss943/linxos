@@ -334,6 +334,9 @@ appliquer() {
 Déconnecte-toi depuis le menu (« Déconnexion »)."
     return
   fi
+  # Effets de la nouvelle interface d'abord : le compositeur se réinitialise,
+  # et la barre ne doit pas apparaître à ce moment-là (elle resterait vide)
+  case "$1" in expert|windows|macos) echo "$1" > "$ETAT"; effets; sleep 3 ;; esac
   case "$1" in
     expert)
       panneau expert
@@ -382,8 +385,7 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
   esac
   echo "$1" > "$ETAT"
   session_lite xfce
-  effets
-  sleep 2
+  sleep 1
   lancer_panneau
 }
 
