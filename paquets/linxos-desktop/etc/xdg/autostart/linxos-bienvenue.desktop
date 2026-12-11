@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
 Name=Bienvenue LinX OS
-Exec=/usr/local/bin/linxos-applis --premier-demarrage
+Exec=/usr/bin/linxos-applis --premier-demarrage
 NoDisplay=true
 X-XFCE-Autostart-Override=true

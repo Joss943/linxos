@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Réglages LinX
+Exec=/usr/libexec/linxos/session-init
+OnlyShowIn=XFCE;
+NoDisplay=true

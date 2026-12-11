@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Construit les paquets LinX dans dist/.
+# Usage : paquets/build-debs.sh [VERSION]   (à lancer dans Debian 13 :
+#         cargo, rustc, dpkg-dev et librsvg2-bin nécessaires)
+set -euo pipefail
+ROOT=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+VERSION=${1:-"$(cat "$ROOT/paquets/VERSION")~local"}
+OUT="$ROOT/dist"; WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+rm -rf "$OUT"; mkdir -p "$OUT"
+
+# Outil Rust
+CARGO_TARGET_DIR="$WORK/cargo" cargo build --offline --release \
+  --manifest-path "$ROOT/rust/linxos-exe/Cargo.toml"
+
+for pkg in linxos-base linxos-desktop linxos-tools; do
+  d="$WORK/$pkg"
+  cp -a "$ROOT/paquets/$pkg" "$d"
+  case $pkg in
+    linxos-desktop)
+      rsvg-convert -w 1920 -h 1080 "$d/usr/share/backgrounds/linxos/linxos.svg" \
+        -o "$d/usr/share/backgrounds/linxos/linxos.png" ;;
+    linxos-tools)
+      install -Dm755 "$WORK/cargo/release/linxos-exe" "$d/usr/bin/linxos-exe" ;;
+  esac
+  sed -i "s/@VERSION@/$VERSION/" "$d/DEBIAN/control"
+  # Tout fichier sous /etc est un fichier de configuration (préservé s'il est modifié)
+  ( cd "$d" && find etc -type f 2>/dev/null | sed 's#^#/#' | sort ) > "$d/DEBIAN/conffiles"
+  [ -s "$d/DEBIAN/conffiles" ] || rm -f "$d/DEBIAN/conffiles"
+  echo "Installed-Size: $(du -sk --exclude=DEBIAN "$d" | cut -f1)" >> "$d/DEBIAN/control"
+  find "$d" -path "$d/DEBIAN" -prune -o -type d -exec chmod 755 {} +
+  dpkg-deb --root-owner-group -Zxz --build "$d" "$OUT/" >/dev/null
+done
+ls -l "$OUT"

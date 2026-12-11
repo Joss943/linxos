@@ -11,7 +11,7 @@ if [ "${1:-}" = "--premier-demarrage" ] && lspci 2>/dev/null | grep -iE 'vga|3d|
    && ! lsmod | grep -q '^nvidia '; then
   zenity --question --width=420 --title="LinX OS" \
     --text="Une carte graphique NVIDIA est détectée.\n\nInstaller le pilote officiel NVIDIA ? (recommandé pour les jeux)" \
-    && xfce4-terminal --title="Pilote NVIDIA" -x /usr/local/bin/linxos-nvidia
+    && xfce4-terminal --title="Pilote NVIDIA" -x /usr/bin/linxos-nvidia
 fi
 
 CHOIX=$(zenity --list --checklist --width=620 --height=520 \

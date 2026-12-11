@@ -1,25 +1,20 @@
 #!/bin/bash
-# LinX OS : Wine, outils Rust maison, thème LinX Desktop, identité, allègement
+# LinX OS : Wine, thèmes WhiteSur, réglages de l'image, allègement
+# (les fichiers LinX eux-mêmes sont dans les paquets linxos-*, voir paquets/)
 set -euxo pipefail
 export DEBIAN_FRONTEND=noninteractive
+
+# Le dépôt LinX (installé par linxos-base) est mis de côté pendant la construction :
+# l'ISO ne dépend pas de sa disponibilité en ligne.
+mv /etc/apt/sources.list.d/linxos.sources /root/linxos.sources.build
 
 # --- Programmes Windows : Wine 64 + 32 bits ---
 dpkg --add-architecture i386
 apt-get update
 apt-get install -y --no-install-recommends wine wine64 wine32:i386 winetricks fonts-wine
 
-# --- Outils LinX en Rust (compilés ici, compilateur retiré ensuite) ---
-apt-get install -y --no-install-recommends cargo rustc
-for crate in /usr/src/linxos-*/; do
-  name=$(basename "$crate")
-  CARGO_TARGET_DIR=/tmp/cargo cargo build --offline --release --manifest-path "$crate/Cargo.toml"
-  install -m 0755 "/tmp/cargo/release/$name" /usr/local/bin/
-done
-rm -rf /tmp/cargo /root/.cargo
-apt-get purge -y cargo rustc
-
 # --- Thème WhiteSur (le plus étoilé sur GitHub) : GTK 3/4 + xfwm4 ---
-apt-get install -y --no-install-recommends git sassc libglib2.0-dev-bin librsvg2-bin
+apt-get install -y --no-install-recommends git sassc libglib2.0-dev-bin
 git clone --depth 1 https://github.com/vinceliuice/WhiteSur-gtk-theme.git /tmp/whitesur
 /tmp/whitesur/install.sh -d /usr/share/themes -c dark -c light
 rm -rf /tmp/whitesur
@@ -34,31 +29,12 @@ for f in gtk.css gtk-dark.css assets; do
   ln -sfn /usr/share/themes/WhiteSur-Dark/gtk-4.0/$f /etc/skel/.config/gtk-4.0/$f
 done
 
-# --- Fond d'écran LinX (PNG pour l'écran de connexion et le bureau) ---
-rsvg-convert -w 1920 -h 1080 /usr/share/backgrounds/linxos/linxos.svg -o /usr/share/backgrounds/linxos/linxos.png
-for f in /usr/share/backgrounds/xfce/*; do
-  [ -f "$f" ] || continue
-  dpkg-divert --local --rename --add "$f"
-  ln -sf /usr/share/backgrounds/linxos/linxos.png "$f"
-done
-apt-get purge -y sassc libglib2.0-dev-bin librsvg2-bin
-
-# --- Touche Super = menu « Activités » (comme GNOME) ---
-KS=/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml
-if [ -f "$KS" ] && ! grep -q 'name="Super_L"' "$KS"; then
-  sed -i '0,/<property name="custom" type="empty">/s//&\n      <property name="Super_L" type="string" value="xfce4-popup-whiskermenu"\/>/' "$KS"
-fi
+apt-get purge -y sassc libglib2.0-dev-bin
 
 # --- Écran de démarrage : logo du fabricant + animation ---
 plymouth-set-default-theme bgrt || true
 
-# --- Réglages par défaut (dock Plank) ---
-dconf update
-
 # --- Identité ---
-dpkg-divert --local --rename --add /usr/lib/os-release
-sed -e 's/^PRETTY_NAME=.*/PRETTY_NAME="LinX OS (basé sur Debian 13)"/' \
-    -e 's/^NAME=.*/NAME="LinX OS"/' /usr/lib/os-release.distrib > /usr/lib/os-release
 echo linxos > /etc/hostname
 sed -i 's/^# *fr_FR.UTF-8/fr_FR.UTF-8/' /etc/locale.gen && locale-gen
 echo 'LANG=fr_FR.UTF-8' > /etc/default/locale
@@ -80,3 +56,6 @@ find /usr/share/doc -type d -empty -delete || true
 find /usr/share/locale -mindepth 1 -maxdepth 1 ! -name fr ! -name en ! -name locale.alias -exec rm -rf {} + || true
 find /usr/lib/chromium/locales -name '*.pak' ! -name 'fr.pak' ! -name 'en-US.pak' -delete || true
 rm -rf /usr/share/info/* /usr/share/lintian/* /var/lib/apt/lists/* /var/cache/apt/*.bin
+
+# Dépôt LinX réactivé pour les mises à jour du système installé
+mv /root/linxos.sources.build /etc/apt/sources.list.d/linxos.sources

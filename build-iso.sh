@@ -16,7 +16,9 @@ sudo podman run --rm --privileged --network host \
     set -e
     export DEBIAN_FRONTEND=noninteractive
     apt-get update --error-on=any
-    apt-get install -y live-build debootstrap ca-certificates
+    apt-get install -y live-build debootstrap ca-certificates \
+      cargo rustc dpkg-dev librsvg2-bin
+    paquets/preparer-iso.sh
     lb clean --purge
     lb config
     lb build

@@ -1,0 +1,16 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+  # Identité : /usr/lib/os-release de Debian est mis de côté puis réécrit
+  if ! dpkg-divert --list /usr/lib/os-release | grep -q 'by linxos-base'; then
+    dpkg-divert --package linxos-base --rename --divert /usr/lib/os-release.debian --add /usr/lib/os-release
+  fi
+  if [ -f /usr/lib/os-release.debian ]; then
+    sed -e 's/^PRETTY_NAME=.*/PRETTY_NAME="LinX OS (basé sur Debian 13)"/' \
+        -e 's/^NAME=.*/NAME="LinX OS"/' /usr/lib/os-release.debian > /usr/lib/os-release
+  fi
+  if [ -f /boot/grub/grub.cfg ] && command -v update-grub >/dev/null 2>&1; then
+    update-grub || true
+  fi
+fi
+exit 0

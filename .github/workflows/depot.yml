@@ -1,0 +1,111 @@
+# Dépôt de paquets LinX OS : construit, teste et publie sur GitHub Pages
+#   https://joss943.github.io/linxos/
+# Chaque envoi sur main qui touche les paquets publie une nouvelle version
+# (0.1.<numéro de lancement>) : les PC LinX la reçoivent avec leurs mises à jour.
+name: Dépôt de paquets
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'paquets/**'
+      - 'rust/**'
+      - '.github/workflows/depot.yml'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: depot
+  cancel-in-progress: false
+
+jobs:
+  construire:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - name: Outils
+        run: |
+          apt-get update --error-on=any
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            git ca-certificates cargo rustc dpkg-dev librsvg2-bin apt-utils gnupg
+
+      - uses: actions/checkout@v4
+
+      - name: Tests du lanceur Rust
+        run: cargo test --offline --manifest-path rust/linxos-exe/Cargo.toml
+
+      - name: Construire les paquets
+        run: |
+          VERSION="$(cat paquets/VERSION).${{ github.run_number }}"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          paquets/build-debs.sh "$VERSION"
+
+      - name: Tester l'installation et la désinstallation
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get install -y --no-install-recommends ./dist/*.deb
+          grep -q 'LinX OS' /etc/os-release
+          test -L /usr/share/backgrounds/xfce/"$(ls /usr/share/backgrounds/xfce | grep -v linxos-orig | head -1)"
+          printf 'MZ' > /tmp/faux.exe
+          if linxos-exe --info /tmp/faux.exe; then echo "linxos-exe aurait dû refuser"; exit 1; fi
+          apt-get remove -y linxos-desktop linxos-base linxos-tools
+          if grep -q 'LinX OS' /etc/os-release; then echo "os-release non restauré"; exit 1; fi
+          if dpkg-divert --list | grep -q linxos; then echo "détournements restants"; exit 1; fi
+          echo "Installation et désinstallation propres."
+
+      - name: Créer le dépôt APT signé
+        env:
+          LINXOS_GPG_KEY: ${{ secrets.LINXOS_GPG_KEY }}
+        run: |
+          test -n "$LINXOS_GPG_KEY" || { echo "Secret LINXOS_GPG_KEY absent : lance paquets/creer-cle.sh"; exit 1; }
+          export GNUPGHOME=$(mktemp -d)
+          printf '%s\n' "$LINXOS_GPG_KEY" | gpg --batch --import
+          S=site; D=$S/dists/trixie
+          mkdir -p $S/pool/main $D/main/binary-amd64
+          cp dist/*.deb $S/pool/main/
+          ( cd $S && apt-ftparchive --arch amd64 packages pool/main > dists/trixie/main/binary-amd64/Packages )
+          gzip -9kn $D/main/binary-amd64/Packages
+          apt-ftparchive \
+            -o APT::FTPArchive::Release::Origin=LinX \
+            -o APT::FTPArchive::Release::Label="LinX OS" \
+            -o APT::FTPArchive::Release::Suite=trixie \
+            -o APT::FTPArchive::Release::Codename=trixie \
+            -o APT::FTPArchive::Release::Architectures=amd64 \
+            -o APT::FTPArchive::Release::Components=main \
+            release $D > $D/Release
+          gpg --batch --yes --clearsign -o $D/InRelease $D/Release
+          gpg --batch --yes -abs -o $D/Release.gpg $D/Release
+          cp paquets/linxos-base/usr/share/keyrings/linxos-archive-keyring.gpg $S/
+          cat > $S/index.html <<HTML
+          <!doctype html><meta charset="utf-8"><title>Dépôt LinX OS</title>
+          <style>body{font:16px/1.6 system-ui;max-width:46rem;margin:3rem auto;padding:0 1rem;background:#0f1420;color:#e6e9ef}code,pre{background:#1b2233;padding:.2em .4em;border-radius:6px}pre{padding:1rem;overflow:auto}a{color:#7cc4ff}</style>
+          <h1>Dépôt de paquets LinX OS</h1>
+          <p>Version publiée : <b>$VERSION</b>. Les PC LinX OS utilisent ce dépôt automatiquement.</p>
+          <p>Pour l'ajouter à une Debian 13 :</p>
+          <pre>sudo curl -fsSLo /usr/share/keyrings/linxos-archive-keyring.gpg https://joss943.github.io/linxos/linxos-archive-keyring.gpg
+          echo "deb [signed-by=/usr/share/keyrings/linxos-archive-keyring.gpg] https://joss943.github.io/linxos/ trixie main" | sudo tee /etc/apt/sources.list.d/linxos.list
+          sudo apt update && sudo apt install linxos-desktop linxos-tools</pre>
+          <p>Paquets : $(cd dist && ls *.deb | sed 's/^/<code>/;s/$/<\/code>/' | tr '\n' ' ')</p>
+          <p><a href="https://github.com/Joss943/linxos">Code source sur GitHub</a></p>
+          HTML
+          touch $S/.nojekyll
+          gpgv --keyring "$PWD/paquets/linxos-base/usr/share/keyrings/linxos-archive-keyring.gpg" $D/InRelease
+          find $S -type f | sort
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  publier:
+    needs: construire
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - id: deploiement
+        uses: actions/deploy-pages@v4

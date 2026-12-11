@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Prépare la construction de l'ISO : paquets LinX + réglages d'allègement
+# appliqués avant l'installation des paquets. À lancer dans Debian 13.
+set -euo pipefail
+ROOT=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+cd "$ROOT"
+paquets/build-debs.sh "${1:-}"
+rm -rf config/packages.chroot config/includes.chroot_before_packages
+mkdir -p config/packages.chroot
+cp dist/*.deb config/packages.chroot/
+for f in etc/apt/apt.conf.d/99-linxos-leger etc/dpkg/dpkg.cfg.d/01-linxos-leger; do
+  install -Dm644 "paquets/linxos-base/$f" "config/includes.chroot_before_packages/$f"
+done

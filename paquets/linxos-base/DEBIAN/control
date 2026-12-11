@@ -1,0 +1,11 @@
+Package: linxos-base
+Version: @VERSION@
+Architecture: all
+Maintainer: Joss943 <https://github.com/Joss943/linxos>
+Section: admin
+Priority: optional
+Depends: systemd-zram-generator, systemd-oomd
+Homepage: https://github.com/Joss943/linxos
+Description: LinX OS - base du système
+ Réglages mémoire (zram zstd, MGLRU, swappiness), allègement d'APT et de dpkg,
+ identité LinX OS et dépôt de mises à jour LinX.

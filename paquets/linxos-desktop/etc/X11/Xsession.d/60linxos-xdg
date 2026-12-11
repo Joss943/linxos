@@ -1,0 +1,6 @@
+# LinX Desktop : les réglages LinX passent avant ceux de Xfce par défaut,
+# sans modifier les fichiers des paquets Xfce.
+case ":${XDG_CONFIG_DIRS:-}:" in
+  *:/etc/xdg/linxos:*) ;;
+  *) XDG_CONFIG_DIRS="/etc/xdg/linxos:${XDG_CONFIG_DIRS:-/etc/xdg}"; export XDG_CONFIG_DIRS ;;
+esac

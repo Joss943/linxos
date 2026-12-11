@@ -47,12 +47,29 @@ OnlyOffice, Thunderbird, VLC, GIMP, Kdenlive, OBS, Discord, VS Code, Wireshark, 
 
 Cyber complet : `linxos-kali` ouvre un Kali Linux en conteneur (Wireshark, hashcat, Metasploit…).
 
+## Mises à jour : le dépôt LinX
+
+Les fichiers propres à LinX OS sont livrés sous forme de trois paquets Debian, publiés sur
+**https://joss943.github.io/linxos/** et signés avec la clé du dépôt :
+
+| Paquet | Contenu |
+|---|---|
+| `linxos-base` | réglages RAM, allègement d'APT et dpkg, nom LinX OS, source des mises à jour |
+| `linxos-desktop` | LinX Desktop : barre, dock, effets, style, écran de connexion |
+| `linxos-tools` | `linxos-exe` (Rust), Applications LinX, assistant NVIDIA, `linxos-kali` |
+
+Chaque modification de `paquets/` ou `rust/` envoyée sur `main` est construite, testée
+(installation et désinstallation) puis publiée par GitHub Actions. Les PC sous LinX la reçoivent
+avec les mises à jour habituelles (`sudo apt update && sudo apt upgrade`).
+
+Première mise en service (une seule fois) : `paquets/creer-cle.sh` crée la clé de signature.
+
 ## Outils LinX en Rust
 
 - `linxos-exe` : lance les programmes Windows. Lit l'en-tête PE (32 ou 64 bits), prépare Wine,
   puis se remplace par Wine : aucun processus ne reste en mémoire. Binaire de 400 Ko, sans dépendance.
 
-Source : `config/includes.chroot_before_packages/usr/src/`. Compilé pendant la construction de l'ISO.
+Source : `rust/linxos-exe/`. Compilé dans le paquet `linxos-tools`.
 
 ## Construire l'ISO
 
@@ -69,8 +86,10 @@ L'ISO apparaît en artefact au bout de 30 à 40 minutes. Pousser un tag `vX.Y` l
 
 - `auto/config` : options de la distribution (Debian 13, Secure Boot, firmwares, démarrage)
 - `config/package-lists/` : paquets, classés par thème
-- `config/includes.chroot/` : fichiers du système (bureau, dock, effets, RAM, scripts)
-- `config/hooks/normal/0500-linxos.hook.chroot` : Wine, compilation Rust, thèmes, identité, allègement
+- `paquets/` : les paquets LinX (`linxos-base`, `linxos-desktop`, `linxos-tools`) et leurs scripts
+- `rust/` : outils LinX écrits en Rust
+- `config/hooks/normal/0500-linxos.hook.chroot` : Wine, thèmes WhiteSur, réglages de l'image, allègement
+- `.github/workflows/` : compilation de l'ISO et publication du dépôt dans le cloud
 
 ## Licence
 

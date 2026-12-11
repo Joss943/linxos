@@ -1,0 +1,11 @@
+Package: linxos-desktop
+Version: @VERSION@
+Architecture: all
+Maintainer: Joss943 <https://github.com/Joss943/linxos>
+Section: x11
+Priority: optional
+Depends: linxos-base, xfce4-session, xfce4-panel, xfdesktop4, xfce4-whiskermenu-plugin, xfconf, plank, picom, slick-greeter, lxpolkit, dconf-cli, dconf-gsettings-backend, fonts-cantarell
+Homepage: https://github.com/Joss943/linxos
+Description: LinX OS - bureau LinX Desktop
+ Bureau Xfce façon GNOME : barre du haut, dock Plank façon macOS, effets picom
+ (coins arrondis, flou, animations), écran de connexion moderne.

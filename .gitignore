@@ -22,3 +22,8 @@ config/includes.source/
 config/rootfs/
 # Rust
 target/
+# Générés par paquets/preparer-iso.sh
+dist/
+config/packages.chroot/
+config/includes.chroot_before_packages/
+site/

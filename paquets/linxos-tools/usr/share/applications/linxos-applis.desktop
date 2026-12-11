@@ -2,6 +2,6 @@
 Type=Application
 Name=Applications LinX
 Comment=Installer des jeux, la bureautique, des outils créatifs ou cyber
-Exec=/usr/local/bin/linxos-applis
+Exec=/usr/bin/linxos-applis
 Icon=system-software-install
 Categories=System;Settings;

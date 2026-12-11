@@ -1,0 +1,7 @@
+# Dépôt LinX OS : mises à jour des paquets propres à LinX
+Types: deb
+URIs: https://joss943.github.io/linxos/
+Suites: trixie
+Components: main
+Architectures: amd64
+Signed-By: /usr/share/keyrings/linxos-archive-keyring.gpg

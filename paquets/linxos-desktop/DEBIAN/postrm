@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+if [ "$1" = remove ] || [ "$1" = purge ]; then
+  dpkg-divert --list | awk '/ by linxos-desktop$/{print $3}' | while read -r f; do
+    rm -f "$f"
+    dpkg-divert --package linxos-desktop --rename --divert "$f.linxos-orig" --remove "$f"
+  done
+  command -v dconf >/dev/null 2>&1 && dconf update || true
+fi
+exit 0

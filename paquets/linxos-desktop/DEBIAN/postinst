@@ -1,0 +1,16 @@
+#!/bin/sh
+set -e
+WALL=/usr/share/backgrounds/linxos/linxos.png
+if [ "$1" = configure ] || [ "$1" = triggered ]; then
+  # Fonds d'écran Xfce par défaut remplacés par celui de LinX
+  if [ -d /usr/share/backgrounds/xfce ]; then
+    for f in /usr/share/backgrounds/xfce/*; do
+      case "$f" in *.linxos-orig) continue ;; esac
+      [ -f "$f" ] && [ ! -L "$f" ] || continue
+      dpkg-divert --package linxos-desktop --rename --divert "$f.linxos-orig" --add "$f"
+      ln -sf "$WALL" "$f"
+    done
+  fi
+  command -v dconf >/dev/null 2>&1 && dconf update || true
+fi
+exit 0
