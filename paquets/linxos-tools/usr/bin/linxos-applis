@@ -19,6 +19,8 @@ CHOIX=$(zenity --list --checklist --width=620 --height=520 \
   --text="Coche les applications à installer (tu pourras relancer cet outil depuis le menu : « Applications Lynx »)." \
   --column="" --column="ID" --column="Application" --column="Catégorie" \
   --hide-column=2 --print-column=2 --separator=" " \
+  FALSE org.mozilla.firefox              "Firefox"               "Navigateur" \
+  FALSE org.chromium.Chromium            "Chromium"              "Navigateur" \
   FALSE com.valvesoftware.Steam          "Steam"                 "Jeux" \
   FALSE net.lutris.Lutris                "Lutris"                "Jeux" \
   FALSE com.heroicgameslauncher.hgl      "Heroic (Epic, GOG)"    "Jeux" \

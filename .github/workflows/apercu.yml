@@ -45,7 +45,7 @@ jobs:
               f=/proc/$p/smaps_rollup; [ -r $f ] || continue
               kb=$(awk '/^Pss:/{print $2}' $f); [ -n "$kb" ] || continue
               n=$(cat /proc/$p/comm)
-              case $n in bash|sleep|awk|cat|pgrep|import|dbus-run-sessio|ram.sh|session.sh|sort) continue;; esac
+              case $n in Xvfb|bash|sleep|awk|cat|pgrep|import|dbus-run-sessio|ram.sh|session.sh|sort) continue;; esac
               printf "%6d  %s\n" $((kb/1024)) "$n"
             done | sort -rn > "/tmp/ram-$1.txt"
             cat "/tmp/ram-$1.txt"

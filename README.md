@@ -12,20 +12,33 @@ Jeux, cybersécurité, bureautique, développement, programmes Windows.
 Écris-la sur une clé USB avec [Rufus](https://rufus.ie), [Balena Etcher](https://etcher.balena.io) ou GNOME Disques,
 puis démarre le PC sur la clé : tu peux essayer Lynx OS sans rien installer, puis l'installer depuis le bureau.
 
-## Lynx Desktop
+## Quatre interfaces, un seul système
 
-Un bureau moderne façon GNOME et macOS, construit sur les briques légères de Xfce :
+Au premier démarrage (et à tout moment avec « Apparence Lynx »), choisis ton interface :
 
-- **Barre du haut** façon GNOME : « Activités » à gauche, date et heure au centre, icônes système à droite
-- **Dock inspiré de GNOME** (Plank) : barre plate et sombre aux angles carrés, points sous les applis ouvertes,
-  masquage intelligent
-- **Effets modernes** (picom) : coins arrondis, flou, ombres douces, animations d'ouverture et de fermeture.
-  Sur un vieux PC, bascule seule en mode logiciel. Pour les couper : `touch ~/.config/linxos/sans-effets`
-- **Thème Orchis** sombre (4 200 étoiles sur GitHub), **icônes Conflux** (modernes et homogènes, Colloid en secours), police **Inter** (20 000 étoiles, la police d'interface la plus étoilée) et JetBrains Mono pour le terminal
-- Écran de connexion moderne (slick-greeter), écran de démarrage animé (Plymouth)
-- **Touche Super** = menu des applications
+| Interface | Ressemble à | Réglages propres |
+|---|---|---|
+| **Expert** | GNOME | barre du haut « Activités », dock, 4 bureaux virtuels, Super+Entrée = terminal, pack d'outils Expert en option |
+| **Windows 11** | Windows 11 | barre des tâches centrée, menu Démarrer avec recherche, icônes sur le bureau, Super+E/D/R/L, Alt+F4, thème Fluent |
+| **macOS Tahoe** | macOS | barre de menus en haut, dock qui grossit au survol, boutons à gauche, Super+Espace = recherche, Super+Q, thème MacTahoe |
+| **Lite** | — | IceWM, sans effets ni dock : pour les très vieux PC |
 
-## Légèreté
+Partout : le **lynx** de Lynx OS (menu de démarrage, écran de chargement, connexion, fonds d'écran),
+police **Inter**, icônes **Conflux**, effets modernes (picom) qui passent seuls en mode logiciel sur un vieux PC
+(`touch ~/.config/linxos/sans-effets` pour les couper).
+
+## Mémoire au repos
+
+Mesurée par l'Aperçu (GitHub Actions) à chaque modification, sans le serveur graphique :
+
+| Interface | RAM au repos |
+|---|---|
+| Lite | ≈ 15 Mo |
+| Expert | ≈ 315 Mo |
+| Windows 11 | ≈ 340 Mo |
+| macOS Tahoe | ≈ 390 Mo |
+
+## Légèreté sur le disque
 
 | Bureau seul (disque) | Taille |
 |---|---|
@@ -46,27 +59,46 @@ français et anglais, swap compressé en RAM (zram zstd), MGLRU, systemd-oomd, i
 - **Programmes Windows** : Wine 32 et 64 bits intégré, double-clic sur un `.exe` ou un `.msi`.
   Bottles est proposé en option pour les jeux.
 
+## Sécurité
+
+Pare-feu actif (nftables : tout ce qui entre est refusé sauf les réponses), AppArmor, noyau durci
+(sysctl), mises à jour de sécurité automatiques (sur secteur uniquement, sans redémarrage forcé).
+
+## Langues et claviers
+
+Le menu de démarrage de la clé USB propose 22 langues et 23 dispositions de clavier (AZERTY, QWERTY,
+QWERTZ, BÉPO…), choisies séparément.
+
 ## Applications
 
-Incluses : Chromium (économiseur de mémoire), Thunar, terminal, éditeur, visionneuses, mpv,
-git, build-essential, Python, Node.js, podman, distrobox, nmap, tcpdump, aircrack-ng, john,
-sqlmap, et les outils Rust ripgrep, fd, bat et eza.
+Incluses dans toutes les interfaces : navigateur **GNOME Web** (moteur WebKit, celui de Safari :
+bien plus léger que Chromium), **AbiWord** (traitement de texte) et **Gnumeric** (tableur) qui ouvrent
+les fichiers Word, Excel et LibreOffice, Thunar, terminal, éditeur, visionneuses, mpv,
+et les outils Rust ripgrep, fd, bat et eza.
 
-**Au choix au premier démarrage** (« Applications Lynx ») : Steam, Lutris, Heroic, LibreOffice,
-OnlyOffice, Thunderbird, VLC, GIMP, Kdenlive, OBS, Discord, VS Code, Wireshark, Bottles.
+**Au choix au premier démarrage** (« Applications Lynx ») : Firefox, Chromium, Steam, Lutris, Heroic,
+LibreOffice, OnlyOffice, Thunderbird, VLC, GIMP, Kdenlive, OBS, Discord, VS Code, Wireshark, Bottles.
 
-Cyber complet : `linxos-kali` ouvre un Kali Linux en conteneur (Wireshark, hashcat, Metasploit…).
+**Outils Expert** (proposés en choisissant l'interface Expert, ou menu « Outils Expert ») :
+- cybersécurité : nmap, tshark, tcpdump, hashcat, john, hydra, sqlmap, gobuster, ffuf, aircrack-ng, binwalk
+- développement : gcc, cmake, gdb, Python, Node.js, Git, Neovim
+- bases de données : clients SQLite, PostgreSQL, MariaDB
+- virtualisation : QEMU + quickemu, podman, distrobox
+
+Cyber complet : `linxos-kali` ouvre un Kali Linux en conteneur (Metasploit…).
 
 ## Mises à jour : le dépôt Lynx
 
-Les fichiers propres à Lynx OS sont livrés sous forme de trois paquets Debian, publiés sur
+Les fichiers propres à Lynx OS sont livrés sous forme de paquets Debian, publiés sur
 **https://joss943.github.io/linxos/** et signés avec la clé du dépôt :
 
 | Paquet | Contenu |
 |---|---|
-| `linxos-base` | réglages RAM, allègement d'APT et dpkg, nom Lynx OS, source des mises à jour |
-| `linxos-desktop` | Lynx Desktop : barre, dock, effets, style, écran de connexion |
+| `linxos-base` | réglages RAM, sécurité (pare-feu, noyau), allègement d'APT et dpkg, nom Lynx OS, source des mises à jour |
+| `linxos-desktop` | les quatre interfaces, « Apparence Lynx », logo, effets, écran de connexion |
 | `linxos-tools` | `linxos-exe` (Rust), Applications Lynx, assistant NVIDIA, `linxos-kali` |
+| `linxos-interfaces` | thèmes des quatre interfaces (Orchis, Fluent, MacTahoe, Conflux, Colloid) |
+| `linxos-expert` | outils Expert (installé à la demande) |
 
 Chaque modification de `paquets/` ou `rust/` envoyée sur `main` est construite, testée
 (installation et désinstallation) puis publiée par GitHub Actions. Les PC sous Lynx la reçoivent
@@ -96,12 +128,15 @@ L'ISO apparaît en artefact au bout de 30 à 40 minutes. Pousser un tag `vX.Y` l
 
 - `auto/config` : options de la distribution (Debian 13, Secure Boot, firmwares, démarrage)
 - `config/package-lists/` : paquets, classés par thème
-- `paquets/` : les paquets Lynx (`linxos-base`, `linxos-desktop`, `linxos-tools`) et leurs scripts
+- `paquets/` : les paquets Lynx (`linxos-*`) et leurs scripts (`themes.sh` compile les thèmes)
 - `rust/` : outils Lynx écrits en Rust
-- `config/hooks/normal/0500-linxos.hook.chroot` : Wine, thème Orchis, réglages de l'image, allègement
+- `config/hooks/normal/0500-linxos.hook.chroot` : Wine, réglages de l'image, allègement
 - `.github/workflows/` : compilation de l'ISO et publication du dépôt dans le cloud
+
+Les noms techniques (`linxos-*`, dépôt `Joss943/linxos`) gardent l'ancienne orthographe pour que
+les PC déjà installés continuent de recevoir les mises à jour.
 
 ## Licence
 
 Lynx OS est distribué sous licence **GNU GPL v3.0 ou ultérieure** : voir [LICENSE](LICENSE).
-Les logiciels inclus (Debian, Xfce, Orchis, Conflux, Colloid, Inter, Plank, picom, Wine…) gardent leur propre licence.
+Les logiciels inclus (Debian, Xfce, IceWM, Orchis, Fluent, MacTahoe, Conflux, Colloid, Inter, Plank, picom, Wine…) gardent leur propre licence.

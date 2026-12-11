@@ -23,7 +23,9 @@ for pkg in linxos-base linxos-desktop linxos-tools linxos-interfaces linxos-expe
       done
       rsvg-convert -w 300 "$d/usr/share/linxos/logo-texte.svg" -o "$d/usr/share/linxos/logo-texte.png"
       rsvg-convert -w 128 -h 128 "$d/usr/share/icons/hicolor/scalable/apps/linxos-logo.svg" \
-        -o "$d/usr/share/plymouth/themes/linxos/watermark.png" ;;
+        -o "$d/usr/share/plymouth/themes/linxos/watermark.png"
+      rsvg-convert -w 22 -h 22 "$d/usr/share/icons/hicolor/scalable/apps/linxos-logo.svg"         -o "$d/usr/share/icewm/themes/LinX/taskbar/start.png"
+      rm -f "$d/usr/share/icewm/themes/LinX/taskbar/start.svg" ;;
     linxos-base)
       mkdir -p "$d/usr/share/linxos"
       rsvg-convert -w 1024 -h 768 "$ROOT/config/bootloaders/splash.svg" -o "$d/usr/share/linxos/grub.png" ;;
