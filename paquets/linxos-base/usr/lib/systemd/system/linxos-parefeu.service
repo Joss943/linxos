@@ -1,5 +1,5 @@
 [Unit]
-Description=LinX OS - pare-feu (connexions entrantes refusées)
+Description=Lynx OS - pare-feu (connexions entrantes refusées)
 Documentation=file:///usr/share/linxos/parefeu.nft
 DefaultDependencies=no
 Before=network-pre.target shutdown.target

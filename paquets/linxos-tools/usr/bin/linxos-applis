@@ -1,5 +1,5 @@
 #!/bin/bash
-# LinX OS : choisis les applications à installer (Flathub, sans mot de passe).
+# Lynx OS : choisis les applications à installer (Flathub, sans mot de passe).
 # Rien n'est imposé : un vieux PC reste léger.
 set -uo pipefail
 MARK="$HOME/.config/linxos/bienvenue-ok"
@@ -9,14 +9,14 @@ grep -qw 'boot=live' /proc/cmdline && [ "${1:-}" = "--premier-demarrage" ] && ex
 # Carte NVIDIA sans pilote officiel : on propose de l'installer
 if [ "${1:-}" = "--premier-demarrage" ] && lspci 2>/dev/null | grep -iE 'vga|3d|display' | grep -qi nvidia \
    && ! lsmod | grep -q '^nvidia '; then
-  zenity --question --width=420 --title="LinX OS" \
+  zenity --question --width=420 --title="Lynx OS" \
     --text="Une carte graphique NVIDIA est détectée.\n\nInstaller le pilote officiel NVIDIA ? (recommandé pour les jeux)" \
     && xfce4-terminal --title="Pilote NVIDIA" -x /usr/bin/linxos-nvidia
 fi
 
 CHOIX=$(zenity --list --checklist --width=620 --height=520 \
-  --title="Bienvenue dans LinX OS" \
-  --text="Coche les applications à installer (tu pourras relancer cet outil depuis le menu : « Applications LinX »)." \
+  --title="Bienvenue dans Lynx OS" \
+  --text="Coche les applications à installer (tu pourras relancer cet outil depuis le menu : « Applications Lynx »)." \
   --column="" --column="ID" --column="Application" --column="Catégorie" \
   --hide-column=2 --print-column=2 --separator=" " \
   FALSE com.valvesoftware.Steam          "Steam"                 "Jeux" \
@@ -43,5 +43,5 @@ flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/fl
 # shellcheck disable=SC2086
 ( flatpak install --user --noninteractive -y flathub $CHOIX 2>&1 | stdbuf -oL tr '\r' '\n' | sed -u 's/^/# /' ) \
   | zenity --progress --pulsate --auto-close --no-cancel --width=520 \
-      --title="LinX OS" --text="Installation en cours…"
-zenity --info --width=360 --title="LinX OS" --text="Installation terminée."
+      --title="Lynx OS" --text="Installation en cours…"
+zenity --info --width=360 --title="Lynx OS" --text="Installation terminée."

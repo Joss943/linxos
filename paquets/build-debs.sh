@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Construit les paquets LinX dans dist/.
+# Construit les paquets Lynx dans dist/.
 # Usage : paquets/build-debs.sh [VERSION]   (à lancer dans Debian 13 :
 #         cargo, rustc, dpkg-dev, librsvg2-bin, git, sassc, libglib2.0-dev-bin et gtk-update-icon-cache nécessaires)
 set -euo pipefail

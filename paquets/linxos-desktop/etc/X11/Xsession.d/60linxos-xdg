@@ -1,4 +1,4 @@
-# LinX Desktop : les réglages LinX passent avant ceux de Xfce par défaut,
+# Lynx Desktop : les réglages Lynx passent avant ceux de Xfce par défaut,
 # sans modifier les fichiers des paquets Xfce.
 case ":${XDG_CONFIG_DIRS:-}:" in
   *:/etc/xdg/linxos:*) ;;

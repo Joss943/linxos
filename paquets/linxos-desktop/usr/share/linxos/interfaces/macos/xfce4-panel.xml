@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- LinX OS, interface « macOS Tahoe » : fine barre de menus en haut, dock en bas (Plank) -->
+<!-- Lynx OS, interface « macOS Tahoe » : fine barre de menus en haut, dock en bas (Plank) -->
 <channel name="xfce4-panel" version="1.0">
   <property name="configver" type="int" value="2"/>
   <property name="panels" type="array">
@@ -29,7 +29,7 @@
     </property>
   </property>
   <property name="plugins" type="empty">
-    <!-- Menu LinX (logo) : applications, réglages, éteindre -->
+    <!-- Menu Lynx (logo) : applications, réglages, éteindre -->
     <property name="plugin-1" type="string" value="whiskermenu">
       <property name="button-icon" type="string" value="linxos-logo-symbolic"/>
       <property name="show-button-title" type="bool" value="false"/>

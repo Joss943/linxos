@@ -6,7 +6,7 @@ Section: x11
 Priority: optional
 Depends: gtk2-engines-murrine, librsvg2-common
 Homepage: https://github.com/Joss943/linxos
-Description: LinX OS - thèmes des interfaces LinX
- Thèmes de fenêtres et d'icônes des quatre interfaces de LinX OS :
+Description: Lynx OS - thèmes des interfaces Lynx
+ Thèmes de fenêtres et d'icônes des quatre interfaces de Lynx OS :
  Expert (Orchis, Conflux, Colloid), Windows 11 (Fluent), macOS Tahoe (MacTahoe).
  Seules les variantes utilisées sont incluses.

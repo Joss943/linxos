@@ -1,4 +1,4 @@
-# Compile l'ISO de LinX OS sur les serveurs de GitHub.
+# Compile l'ISO de Lynx OS sur les serveurs de GitHub.
 # - Lancement manuel : onglet « Actions » → « Construire l'ISO » → « Run workflow »
 # - Publication : pousser un tag vX.Y (ex. git tag v0.1 && git push --tags)
 #   crée une Release avec l'ISO (découpée seulement si elle dépasse 2 Go).
@@ -30,7 +30,7 @@ jobs:
           sudo docker image prune -af >/dev/null
           df -h /
 
-      - name: Construire LinX OS (live-build, Debian 13)
+      - name: Construire Lynx OS (live-build, Debian 13)
         run: |
           sudo docker run --rm --privileged -v "$PWD":/linxos -w /linxos \
             docker.io/library/debian:trixie bash -c '
@@ -39,7 +39,7 @@ jobs:
               apt-get update --error-on=any
               apt-get install -y live-build debootstrap ca-certificates \
                 cargo rustc dpkg-dev librsvg2-bin git sassc libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache nftables
-              # Vérifie la syntaxe du pare-feu LinX avant de construire
+              # Vérifie la syntaxe du pare-feu Lynx avant de construire
               nft -c -f paquets/linxos-base/usr/share/linxos/parefeu.nft
               paquets/preparer-iso.sh "$(cat paquets/VERSION)~iso${{ github.run_number }}"
               lb config
@@ -93,7 +93,7 @@ jobs:
           - Windows (PowerShell) : \`cmd /c copy /b $ISO.part00+$ISO.part01 $ISO\`"
           fi
           cat > notes.md <<NOTES
-          ## Installer LinX OS
+          ## Installer Lynx OS
 
           $ETAPES
 
@@ -104,4 +104,4 @@ jobs:
           Tu peux aussi l'essayer dans une machine virtuelle (VMware, VirtualBox, GNOME Boxes).
           NOTES
           gh release create "$GITHUB_REF_NAME" $FICHIERS SHA256SUMS \
-            --title "LinX OS $GITHUB_REF_NAME" --notes-file notes.md
+            --title "Lynx OS $GITHUB_REF_NAME" --notes-file notes.md

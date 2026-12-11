@@ -1,5 +1,5 @@
 #!/bin/bash
-# LinX OS : installe le pilote NVIDIA officiel adapté à la carte, compatible Secure Boot.
+# Lynx OS : installe le pilote NVIDIA officiel adapté à la carte, compatible Secure Boot.
 set -euo pipefail
 [ "$(id -u)" = 0 ] || exec pkexec "$0" "$@"
 fin() { echo; read -rp "Appuie sur Entrée pour fermer… " _ || true; exit "${1:-0}"; }

@@ -1,4 +1,4 @@
-# Dock LinX : comportement inspiré du dock de GNOME (dash-to-dock)
+# Dock Lynx : comportement inspiré du dock de GNOME (dash-to-dock)
 [net/launchpad/plank/docks/dock1]
 position='bottom'
 alignment='center'

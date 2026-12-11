@@ -1,5 +1,5 @@
 #!/bin/sh
-# LinX Desktop : réglages appliqués une fois par utilisateur.
+# Lynx Desktop : réglages appliqués une fois par utilisateur.
 # Interface choisie depuis la session Lite : appliquée maintenant
 /usr/bin/linxos-interface --en-attente
 MARK="$HOME/.config/linxos/session-v2"

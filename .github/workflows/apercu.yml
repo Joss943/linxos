@@ -1,4 +1,4 @@
-# Aperçu de LinX Desktop : construit les paquets de ce commit, lance chaque interface
+# Aperçu de Lynx Desktop : construit les paquets de ce commit, lance chaque interface
 # sur un écran virtuel, prend des captures et mesure la RAM.
 name: Aperçu (captures + RAM)
 
@@ -12,14 +12,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Installer le bureau LinX (paquets construits depuis ce commit)
+      - name: Installer le bureau Lynx (paquets construits depuis ce commit)
         run: |
           export DEBIAN_FRONTEND=noninteractive
           sed -i 's/Components: main/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources
           apt-get update --error-on=any
           apt-get install -y --no-install-recommends ca-certificates cargo rustc dpkg-dev librsvg2-bin \
             git sassc libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache
-          # Les paquets LinX de la branche testée, pas ceux déjà publiés
+          # Les paquets Lynx de la branche testée, pas ceux déjà publiés
           paquets/build-debs.sh "$(cat paquets/VERSION)~apercu"
           ls -lh dist
           grep -vE '^\s*(#|$)' config/package-lists/10-bureau.list.chroot \

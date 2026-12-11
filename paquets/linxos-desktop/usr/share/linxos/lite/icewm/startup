@@ -1,5 +1,5 @@
 #!/bin/sh
-# LinX Lite : programmes lancés à l'ouverture de la session (le strict nécessaire)
+# Lynx Lite : programmes lancés à l'ouverture de la session (le strict nécessaire)
 lancer() { pgrep -u "$USER" -x "$1" >/dev/null || { shift; "$@" >/dev/null 2>&1 & }; }
 lancer nm-applet nm-applet
 lancer lxpolkit /usr/libexec/linxos/agent-polkit

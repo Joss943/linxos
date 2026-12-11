@@ -49,6 +49,6 @@
   <path fill="#0a0f1e" d="M119 160 L137 160 L128 171 Z"/>
   <path d="M128 171 L128 180 M128 180 Q121 186 115 183 M128 180 Q135 186 141 183" stroke="#0a0f1e" stroke-width="3" fill="none" stroke-linecap="round"/>
 </g>
-  <g opacity="0.20"><text x="960" y="700" text-anchor="middle" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="64" font-weight="700" fill="#ffffff" letter-spacing="2.6">Lin<tspan fill="#2dd4bf">X</tspan> <tspan font-weight="400" fill-opacity="0.75">OS</tspan></text></g>
+  <g opacity="0.20"><text x="960" y="700" text-anchor="middle" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="64" font-weight="700" fill="#ffffff" letter-spacing="2.6">Lyn<tspan fill="#2dd4bf">x</tspan> <tspan font-weight="400" fill-opacity="0.75">OS</tspan></text></g>
   <!-- /filigrane -->
 </svg>

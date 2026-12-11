@@ -1,4 +1,4 @@
-/* LinX OS : vue « Activités » plein écran, inspirée de la grille d'applications de GNOME */
+/* Lynx OS : vue « Activités » plein écran, inspirée de la grille d'applications de GNOME */
 * {
     font: "Inter 12";
     fond: #0f1117f0;

@@ -3,7 +3,7 @@ name = "linxos-exe"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "LinX OS : lance les programmes Windows (.exe, .msi) avec Wine"
+description = "Lynx OS : lance les programmes Windows (.exe, .msi) avec Wine"
 
 [profile.release]
 opt-level = "s"

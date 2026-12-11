@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Applications LinX
+Name=Applications Lynx
 Comment=Installer des jeux, la bureautique, des outils créatifs ou cyber
 Exec=/usr/bin/linxos-applis
 Icon=system-software-install

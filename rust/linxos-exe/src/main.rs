@@ -73,7 +73,7 @@ fn wine_prefix() -> PathBuf {
 fn fail(msg: &str) -> ! {
     eprintln!("linxos-exe : {msg}");
     let _ = Command::new("zenity")
-        .args(["--error", "--width=380", "--title=LinX OS", "--text", msg])
+        .args(["--error", "--width=380", "--title=Lynx OS", "--text", msg])
         .status();
     exit(1);
 }

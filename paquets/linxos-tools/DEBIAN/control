@@ -7,6 +7,6 @@ Priority: optional
 Depends: libc6, zenity, flatpak, wine, pciutils
 Recommends: mokutil, nvidia-detect, distrobox, podman, xfce4-terminal
 Homepage: https://github.com/Joss943/linxos
-Description: LinX OS - outils LinX
- linxos-exe (lanceur Rust des programmes Windows), Applications LinX
+Description: Lynx OS - outils Lynx
+ linxos-exe (lanceur Rust des programmes Windows), Applications Lynx
  (applis au choix), assistant pilote NVIDIA compatible Secure Boot, linxos-kali.

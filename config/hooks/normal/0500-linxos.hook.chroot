@@ -1,6 +1,6 @@
 #!/bin/bash
-# LinX OS : Wine, thème Orchis, réglages de l'image, allègement
-# (les fichiers LinX eux-mêmes sont dans les paquets linxos-*, voir paquets/)
+# Lynx OS : Wine, thème Orchis, réglages de l'image, allègement
+# (les fichiers Lynx eux-mêmes sont dans les paquets linxos-*, voir paquets/)
 set -euxo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
@@ -20,7 +20,7 @@ done
 plymouth-set-default-theme -R linxos || plymouth-set-default-theme bgrt || true
 
 # --- Identité ---
-echo linxos > /etc/hostname
+echo lynxos > /etc/hostname
 # Les autres langues sont générées au démarrage par live-config (paramètre locales=)
 sed -i 's/^# *fr_FR.UTF-8/fr_FR.UTF-8/; s/^# *en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen && locale-gen
 echo 'LANG=fr_FR.UTF-8' > /etc/default/locale
@@ -46,6 +46,6 @@ garder=""; for l in $LANGUES; do garder="$garder ! -name $l"; done
 find /usr/share/locale -mindepth 1 -maxdepth 1 $garder ! -name locale.alias -exec rm -rf {} + || true
 rm -rf /usr/share/info/* /usr/share/lintian/* /var/lib/apt/lists/* /var/cache/apt/*.bin
 
-# Le dépôt LinX s'active au premier démarrage (service linxos-depot) :
+# Le dépôt Lynx s'active au premier démarrage (service linxos-depot) :
 # la construction de l'ISO ne dépend jamais du dépôt en ligne.
 systemctl enable linxos-depot.service

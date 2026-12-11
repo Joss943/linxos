@@ -1,7 +1,7 @@
-# Dépôt de paquets LinX OS : construit, teste et publie sur GitHub Pages
+# Dépôt de paquets Lynx OS : construit, teste et publie sur GitHub Pages
 #   https://joss943.github.io/linxos/
 # Chaque envoi sur main qui touche les paquets publie une nouvelle version
-# (0.1.<numéro de lancement>) : les PC LinX la reçoivent avec leurs mises à jour.
+# (0.1.<numéro de lancement>) : les PC Lynx la reçoivent avec leurs mises à jour.
 name: Dépôt de paquets
 
 on:
@@ -50,7 +50,7 @@ jobs:
           export DEBIAN_FRONTEND=noninteractive
           apt-get install -y --no-install-recommends $(ls dist/*.deb | grep -v linxos-expert | sed "s#^#./#")
           apt-get install -s --no-install-recommends ./dist/linxos-expert_*.deb >/dev/null
-          grep -q 'LinX OS' /etc/os-release
+          grep -q 'Lynx OS' /etc/os-release
           test -f /etc/apt/sources.list.d/linxos.sources
           test -L /usr/share/backgrounds/xfce/"$(ls /usr/share/backgrounds/xfce | grep -v linxos-orig | head -1)"
           printf 'MZ' > /tmp/faux.exe
@@ -58,7 +58,7 @@ jobs:
           test -f /usr/share/icons/Conflux/index.theme
           ls /usr/share/themes /usr/share/icons
           apt-get remove -y linxos-desktop linxos-interfaces linxos-base linxos-tools
-          if grep -q 'LinX OS' /etc/os-release; then echo "os-release non restauré"; exit 1; fi
+          if grep -q 'Lynx OS' /etc/os-release; then echo "os-release non restauré"; exit 1; fi
           if [ -e /etc/apt/sources.list.d/linxos.sources ]; then echo "source APT restante"; exit 1; fi
           if dpkg-divert --list | grep -q linxos; then echo "détournements restants"; exit 1; fi
           echo "Installation et désinstallation propres."
@@ -77,7 +77,7 @@ jobs:
           gzip -9kn $D/main/binary-amd64/Packages
           apt-ftparchive \
             -o APT::FTPArchive::Release::Origin=LinX \
-            -o APT::FTPArchive::Release::Label="LinX OS" \
+            -o APT::FTPArchive::Release::Label="Lynx OS" \
             -o APT::FTPArchive::Release::Suite=trixie \
             -o APT::FTPArchive::Release::Codename=trixie \
             -o APT::FTPArchive::Release::Architectures=amd64 \
@@ -87,10 +87,10 @@ jobs:
           gpg --batch --yes -abs -o $D/Release.gpg $D/Release
           cp paquets/linxos-base/usr/share/keyrings/linxos-archive-keyring.gpg $S/
           cat > $S/index.html <<HTML
-          <!doctype html><meta charset="utf-8"><title>Dépôt LinX OS</title>
+          <!doctype html><meta charset="utf-8"><title>Dépôt Lynx OS</title>
           <style>body{font:16px/1.6 system-ui;max-width:46rem;margin:3rem auto;padding:0 1rem;background:#0f1420;color:#e6e9ef}code,pre{background:#1b2233;padding:.2em .4em;border-radius:6px}pre{padding:1rem;overflow:auto}a{color:#7cc4ff}</style>
-          <h1>Dépôt de paquets LinX OS</h1>
-          <p>Version publiée : <b>$VERSION</b>. Les PC LinX OS utilisent ce dépôt automatiquement.</p>
+          <h1>Dépôt de paquets Lynx OS</h1>
+          <p>Version publiée : <b>$VERSION</b>. Les PC Lynx OS utilisent ce dépôt automatiquement.</p>
           <p>Pour l'ajouter à une Debian 13 :</p>
           <pre>sudo curl -fsSLo /usr/share/keyrings/linxos-archive-keyring.gpg https://joss943.github.io/linxos/linxos-archive-keyring.gpg
           echo "deb [signed-by=/usr/share/keyrings/linxos-archive-keyring.gpg] https://joss943.github.io/linxos/ trixie main" | sudo tee /etc/apt/sources.list.d/linxos.list

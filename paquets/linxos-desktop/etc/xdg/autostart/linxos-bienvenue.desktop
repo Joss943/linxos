@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Bienvenue LinX OS
+Name=Bienvenue Lynx OS
 Exec=/usr/libexec/linxos/bienvenue
 NoDisplay=true
 X-XFCE-Autostart-Override=true

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- LinX Desktop : barre du haut façon GNOME (le dock est Plank) -->
+<!-- Lynx Desktop : barre du haut façon GNOME (le dock est Plank) -->
 <channel name="xfce4-panel" version="1.0">
   <property name="configver" type="int" value="2"/>
   <property name="panels" type="array">

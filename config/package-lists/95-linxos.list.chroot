@@ -1,4 +1,4 @@
-# Paquets LinX (construits par paquets/build-debs.sh, mis à jour via le dépôt LinX)
+# Paquets Lynx (construits par paquets/build-debs.sh, mis à jour via le dépôt Lynx)
 linxos-base
 linxos-desktop
 linxos-tools

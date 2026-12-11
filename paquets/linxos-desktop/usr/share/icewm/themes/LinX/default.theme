@@ -1,6 +1,6 @@
-# LinX Lite : thème IceWM plat et sombre, sans image (le plus léger)
-ThemeDescription="LinX"
-ThemeAuthor="LinX OS"
+# Lynx Lite : thème IceWM plat et sombre, sans image (le plus léger)
+ThemeDescription="Lynx"
+ThemeAuthor="Lynx OS"
 Look=flat
 TitleBarHeight=28
 TitleBarJustify=50

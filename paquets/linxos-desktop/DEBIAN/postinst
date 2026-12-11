@@ -2,14 +2,14 @@
 set -e
 WALL=/usr/share/backgrounds/linxos/linxos.png
 if [ "$1" = configure ] || [ "$1" = triggered ]; then
-  # Écran de chargement LinX : la roue du thème « spinner » + le lynx (watermark.png)
+  # Écran de chargement Lynx : la roue du thème « spinner » + le lynx (watermark.png)
   P=/usr/share/plymouth/themes
   if [ -d "$P/spinner" ] && [ -d "$P/linxos" ]; then
     for f in "$P"/spinner/*.png; do
       b=$(basename "$f"); [ "$b" = watermark.png ] || ln -sf "$f" "$P/linxos/$b"
     done
   fi
-  # Fonds d'écran Xfce par défaut remplacés par celui de LinX
+  # Fonds d'écran Xfce par défaut remplacés par celui de Lynx
   if [ -d /usr/share/backgrounds/xfce ]; then
     for f in /usr/share/backgrounds/xfce/*; do
       case "$f" in *.linxos-orig) continue ;; esac

@@ -12,7 +12,7 @@ Depends: linxos-desktop,
  sqlite3, postgresql-client, mariadb-client,
  qemu-system-x86, qemu-utils, quickemu, podman, distrobox
 Homepage: https://github.com/Joss943/linxos
-Description: LinX OS - outils de l'interface Expert
+Description: Lynx OS - outils de l'interface Expert
  L'essentiel, en choisissant les outils les plus utilisés et les plus légers :
   - cybersécurité : nmap, tshark, tcpdump, hashcat, john, hydra, sqlmap, gobuster,
     ffuf, aircrack-ng, binwalk (Kali complet : linxos-kali) ;

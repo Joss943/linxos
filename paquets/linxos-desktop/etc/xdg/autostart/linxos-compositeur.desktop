@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Effets LinX
+Name=Effets Lynx
 Exec=/usr/bin/linxos-compositeur
 OnlyShowIn=XFCE;
 NoDisplay=true

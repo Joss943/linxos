@@ -1,6 +1,6 @@
 [Plymouth Theme]
-Name=LinX OS
-Description=Le lynx de LinX OS et une roue de chargement
+Name=Lynx OS
+Description=Le lynx de Lynx OS et une roue de chargement
 ModuleName=two-step
 
 [two-step]

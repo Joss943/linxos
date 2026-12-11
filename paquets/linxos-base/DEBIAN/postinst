@@ -6,12 +6,12 @@ if [ "$1" = configure ]; then
     dpkg-divert --package linxos-base --rename --divert /usr/lib/os-release.debian --add /usr/lib/os-release
   fi
   if [ -f /usr/lib/os-release.debian ]; then
-    sed -e 's/^PRETTY_NAME=.*/PRETTY_NAME="LinX OS (basé sur Debian 13)"/' \
-        -e 's/^NAME=.*/NAME="LinX OS"/' /usr/lib/os-release.debian > /usr/lib/os-release
+    sed -e 's/^PRETTY_NAME=.*/PRETTY_NAME="Lynx OS (basé sur Debian 13)"/' \
+        -e 's/^NAME=.*/NAME="Lynx OS"/' /usr/lib/os-release.debian > /usr/lib/os-release
     grep -q '^LOGO=' /usr/lib/os-release || echo 'LOGO=linxos-logo' >> /usr/lib/os-release
     grep -q '^HOME_URL=' /usr/lib/os-release && sed -i 's#^HOME_URL=.*#HOME_URL="https://github.com/Joss943/linxos"#' /usr/lib/os-release
   fi
-  # Dépôt LinX : activé sauf pendant la construction de l'ISO
+  # Dépôt Lynx : activé sauf pendant la construction de l'ISO
   # (l'ISO ne doit pas dépendre de la disponibilité du dépôt en ligne)
   if [ ! -e /etc/linxos-construction-iso ]; then
     install -m 644 /usr/share/linxos/apt/linxos.sources /etc/apt/sources.list.d/linxos.sources

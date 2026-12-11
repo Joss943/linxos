@@ -1,4 +1,4 @@
-// LinX OS : correctifs de sécurité installés automatiquement (Debian et LinX),
+// Lynx OS : correctifs de sécurité installés automatiquement (Debian et Lynx),
 // sans redémarrage forcé. Les autres mises à jour restent au choix de l'utilisateur.
 APT::Periodic::Update-Package-Lists "1";
 APT::Periodic::Unattended-Upgrade "1";

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- LinX OS, interface « Windows 11 » : barre des tâches en bas, icônes centrées -->
+<!-- Lynx OS, interface « Windows 11 » : barre des tâches en bas, icônes centrées -->
 <channel name="xfce4-panel" version="1.0">
   <property name="configver" type="int" value="2"/>
   <property name="panels" type="array">
@@ -34,7 +34,7 @@
       <property name="expand" type="bool" value="true"/>
       <property name="style" type="uint" value="0"/>
     </property>
-    <!-- Menu Démarrer (logo LinX) avec recherche -->
+    <!-- Menu Démarrer (logo Lynx) avec recherche -->
     <property name="plugin-2" type="string" value="whiskermenu">
       <property name="button-icon" type="string" value="linxos-logo"/>
       <property name="show-button-title" type="bool" value="false"/>

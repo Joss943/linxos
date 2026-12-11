@@ -1,4 +1,4 @@
-// LinX OS : seulement l'essentiel, aussi après installation
+// Lynx OS : seulement l'essentiel, aussi après installation
 APT::Install-Recommends "false";
 APT::Install-Suggests "false";
 // descriptions de paquets dans la langue de l'utilisateur seulement

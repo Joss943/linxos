@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Construit l'ISO de LinX OS (Debian 13) dans ce dossier.
+# Construit l'ISO de Lynx OS (Debian 13) dans ce dossier.
 # live-build tourne dans un conteneur Debian : rien n'est installé sur ton Fedora.
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 
-echo "==> Construction de LinX OS (20 à 60 min, mot de passe sudo demandé)"
+echo "==> Construction de Lynx OS (20 à 60 min, mot de passe sudo demandé)"
 # Rendre les fichiers à l'utilisateur, même si la construction échoue
 trap 'sudo chown -R "$(id -u):$(id -g)" . 2>/dev/null || true' EXIT
 

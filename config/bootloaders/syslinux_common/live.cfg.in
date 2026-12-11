@@ -1,5 +1,5 @@
 label live-@FLAVOUR@
-	menu label ^Demarrer LinX OS (Francais, AZERTY)
+	menu label ^Demarrer Lynx OS (Francais, AZERTY)
 	menu default
 	linux @LINUX@
 	initrd @INITRD@

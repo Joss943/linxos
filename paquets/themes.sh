@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installe les thèmes des interfaces LinX dans la racine du paquet linxos-interfaces.
+# Installe les thèmes des interfaces Lynx dans la racine du paquet linxos-interfaces.
 # Usage : paquets/themes.sh RACINE   (git, sassc et libglib2.0-dev-bin nécessaires)
 # Seules les variantes utilisées sont gardées : le paquet reste léger.
 set -euo pipefail
@@ -34,8 +34,13 @@ installer "icônes Fluent" "$T/fluent-icones/install.sh" -d "$ICONES" standard
 cloner vinceliuice/MacTahoe-gtk-theme mactahoe
 # Son script envoie ses erreurs dans un fichier qu'il efface en quittant : on les garde à l'écran
 sed -i 's#exec 2> "${MACTAHOE_TMP_DIR}/error_log.txt"#:#' "$T/mactahoe/libs/lib-core.sh"
+# En conteneur de compilation : ni utilisateur connecté, ni sudo ; on installe dans un dossier,
+# donc ni l'un ni l'autre n'est utile (sans ces correctifs, le script quitte en silence)
+sed -i -e 's#^MY_HOME=$(getent passwd "${MY_USERNAME}" | cut -d: -f6)#MY_HOME="${HOME:-/root}"#'        -e 's#^SUDO_BIN="$(command -v sudo)"#SUDO_BIN="$(command -v sudo || true)"#' "$T/mactahoe/libs/lib-core.sh"
+sed -i 's#full_sudo "${1}"; silent_mode=#silent_mode=#' "$T/mactahoe/install.sh"
+grep -q '^MY_HOME="${HOME' "$T/mactahoe/libs/lib-core.sh" || echo "Attention : correctif MacTahoe non appliqué"
 # --silent-mode : pas d'animation ni de question (sinon échec sans terminal, comme en CI)
-TERM=${TERM:-xterm} installer MacTahoe "$T/mactahoe/install.sh" --silent-mode -d "$THEMES" -c light -c dark -o solid
+USER=${USER:-root} TERM=${TERM:-xterm} installer MacTahoe "$T/mactahoe/install.sh" --silent-mode -d "$THEMES" -c light -c dark -o solid
 cloner vinceliuice/MacTahoe-icon-theme mactahoe-icones
 installer "icônes MacTahoe" "$T/mactahoe-icones/install.sh" -d "$ICONES"
 

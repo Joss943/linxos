@@ -1,5 +1,5 @@
 #!/usr/sbin/nft -f
-# LinX OS : pare-feu. Tout ce qui arrive sans avoir été demandé est refusé ;
+# Lynx OS : pare-feu. Tout ce qui arrive sans avoir été demandé est refusé ;
 # tout ce que le PC envoie est autorisé. Rien ne tourne en tâche de fond :
 # les règles sont chargées une fois dans le noyau au démarrage.
 # Désactiver : sudo systemctl disable --now linxos-parefeu

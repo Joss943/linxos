@@ -1,5 +1,5 @@
 [Unit]
-Description=LinX OS - activation du dépôt de mises à jour LinX (premier démarrage)
+Description=Lynx OS - activation du dépôt de mises à jour Lynx (premier démarrage)
 ConditionPathExists=/etc/linxos-construction-iso
 Before=apt-daily.service
 

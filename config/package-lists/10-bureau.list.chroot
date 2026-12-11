@@ -62,7 +62,7 @@ console-setup
 # Navigateur léger (moteur WebKit, celui de Safari) : ~4 fois plus petit que Chromium
 epiphany-browser
 flatpak
-# Apparence LinX Desktop
+# Apparence Lynx Desktop
 plank
 dconf-cli
 dconf-gsettings-backend

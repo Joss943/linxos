@@ -1,4 +1,4 @@
 #!/bin/sh
-# Dock LinX (Plank), sauf si l'interface choisie n'en a pas (Windows 11)
+# Dock Lynx (Plank), sauf si l'interface choisie n'en a pas (Windows 11)
 [ -f "$HOME/.config/linxos/sans-dock" ] && exit 0
 exec plank
