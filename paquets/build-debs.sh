@@ -25,10 +25,10 @@ for pkg in linxos-base linxos-desktop linxos-tools; do
   esac
   sed -i "s/@VERSION@/$VERSION/" "$d/DEBIAN/control"
   # Tout fichier sous /etc est un fichier de configuration (préservé s'il est modifié)
-  ( cd "$d" && find etc -type f 2>/dev/null | sed 's#^#/#' | sort ) > "$d/DEBIAN/conffiles"
+  ( cd "$d" && if [ -d etc ]; then find etc -type f | sed 's#^#/#' | sort; fi ) > "$d/DEBIAN/conffiles"
   [ -s "$d/DEBIAN/conffiles" ] || rm -f "$d/DEBIAN/conffiles"
   echo "Installed-Size: $(du -sk --exclude=DEBIAN "$d" | cut -f1)" >> "$d/DEBIAN/control"
   find "$d" -path "$d/DEBIAN" -prune -o -type d -exec chmod 755 {} +
-  dpkg-deb --root-owner-group -Zxz --build "$d" "$OUT/" >/dev/null
+  dpkg-deb --root-owner-group -Zxz --build "$d" "$OUT/"
 done
 ls -l "$OUT"
