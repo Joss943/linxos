@@ -11,6 +11,7 @@ on:
     paths:
       - 'paquets/**'
       - 'rust/**'
+      - 'web/**'
       - '.github/workflows/depot.yml'
 
 permissions:
@@ -86,18 +87,10 @@ jobs:
           gpg --batch --yes --clearsign -o $D/InRelease $D/Release
           gpg --batch --yes -abs -o $D/Release.gpg $D/Release
           cp paquets/linxos-base/usr/share/keyrings/linxos-archive-keyring.gpg $S/
-          cat > $S/index.html <<HTML
-          <!doctype html><meta charset="utf-8"><title>Dépôt Lynx OS</title>
-          <style>body{font:16px/1.6 system-ui;max-width:46rem;margin:3rem auto;padding:0 1rem;background:#0f1420;color:#e6e9ef}code,pre{background:#1b2233;padding:.2em .4em;border-radius:6px}pre{padding:1rem;overflow:auto}a{color:#7cc4ff}</style>
-          <h1>Dépôt de paquets Lynx OS</h1>
-          <p>Version publiée : <b>$VERSION</b>. Les PC Lynx OS utilisent ce dépôt automatiquement.</p>
-          <p>Pour l'ajouter à une Debian 13 :</p>
-          <pre>sudo curl -fsSLo /usr/share/keyrings/linxos-archive-keyring.gpg https://joss943.github.io/linxos/linxos-archive-keyring.gpg
-          echo "deb [signed-by=/usr/share/keyrings/linxos-archive-keyring.gpg] https://joss943.github.io/linxos/ trixie main" | sudo tee /etc/apt/sources.list.d/linxos.list
-          sudo apt update && sudo apt install linxos-desktop linxos-tools</pre>
-          <p>Paquets : $(cd dist && ls *.deb | sed 's/^/<code>/;s/$/<\/code>/' | tr '\n' ' ')</p>
-          <p><a href="https://github.com/Joss943/linxos">Code source sur GitHub</a></p>
-          HTML
+          # Page web de Lynx OS (dossier web/) + version et liste des paquets publiés
+          cp -r web/. $S/
+          PAQUETS=$(cd dist && ls *.deb | sed "s#.*#<code>&</code>#" | paste -sd" ")
+          sed -i -e "s#@VERSION@#$VERSION#g" -e "s#@PAQUETS@#$PAQUETS#g" $S/index.html
           touch $S/.nojekyll
           gpgv --keyring "$PWD/paquets/linxos-base/usr/share/keyrings/linxos-archive-keyring.gpg" $D/InRelease
           find $S -type f | sort

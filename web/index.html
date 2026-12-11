@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lynx OS — Linux ultra-léger, quatre interfaces</title>
+<meta name="description" content="Lynx OS : distribution Linux ultra-légère basée sur Debian 13. Quatre interfaces au choix (Expert, Windows 11, macOS Tahoe, Lite), sécurisée, gratuite et libre.">
+<meta property="og:title" content="Lynx OS">
+<meta property="og:description" content="Linux ultra-léger basé sur Debian 13, avec quatre interfaces au choix : Expert, Windows 11, macOS Tahoe et Lite.">
+<meta property="og:image" content="https://joss943.github.io/linxos/img/windows.webp">
+<link rel="icon" href="img/lynx.svg" type="image/svg+xml">
+<style>
+  :root {
+    --fond: #0a0f1e; --fond-2: #111a30; --carte: #141d35; --bord: #24304d;
+    --texte: #e8ecf5; --doux: #9aa5bd; --turquoise: #2dd4bf; --bleu: #38a3f0; --violet: #7c6cf2;
+    --rayon: 16px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--fond); color: var(--texte);
+    font: 17px/1.6 Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  a { color: var(--turquoise); }
+  img { max-width: 100%; display: block; }
+  .large { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+  /* Barre de navigation */
+  nav { position: sticky; top: 0; z-index: 10; background: rgba(10,15,30,.82);
+        backdrop-filter: blur(12px); border-bottom: 1px solid var(--bord); }
+  nav .large { display: flex; align-items: center; gap: 28px; height: 64px; }
+  .marque { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px;
+            color: var(--texte); text-decoration: none; }
+  .marque img { width: 34px; height: 34px; }
+  .marque em { font-style: normal; color: var(--turquoise); }
+  nav ul { display: flex; gap: 22px; list-style: none; margin: 0 0 0 auto; padding: 0; }
+  nav ul a { color: var(--doux); text-decoration: none; font-size: 15px; }
+  nav ul a:hover { color: var(--texte); }
+  @media (max-width: 760px) { nav ul { display: none; } }
+
+  /* En-tête */
+  header { position: relative; overflow: hidden; padding: 88px 0 72px; text-align: center;
+    background:
+      radial-gradient(60% 70% at 20% 20%, rgba(45,212,191,.22), transparent 70%),
+      radial-gradient(55% 65% at 85% 80%, rgba(124,108,242,.25), transparent 70%); }
+  header .lynx { width: 132px; height: 132px; margin: 0 auto 24px;
+                 filter: drop-shadow(0 18px 40px rgba(45,212,191,.25)); }
+  h1 { font-size: clamp(42px, 7vw, 72px); line-height: 1.05; margin: 0 0 18px; letter-spacing: -.02em; }
+  h1 span { color: var(--turquoise); }
+  .accroche { font-size: clamp(18px, 2.4vw, 22px); color: var(--doux); max-width: 680px; margin: 0 auto 34px; }
+  .boutons { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .bouton { display: inline-flex; align-items: center; gap: 10px; padding: 14px 26px; border-radius: 12px;
+            font-weight: 600; text-decoration: none; transition: transform .15s, box-shadow .15s; }
+  .bouton:hover { transform: translateY(-2px); }
+  .principal { background: linear-gradient(135deg, var(--turquoise), var(--bleu)); color: #06121f;
+               box-shadow: 0 10px 30px rgba(45,212,191,.28); }
+  .secondaire { border: 1px solid var(--bord); color: var(--texte); background: var(--carte); }
+  .petit { margin-top: 16px; color: var(--doux); font-size: 14px; }
+
+  section { padding: 84px 0; }
+  section:nth-of-type(even) { background: var(--fond-2); }
+  h2 { font-size: clamp(30px, 4vw, 40px); margin: 0 0 12px; letter-spacing: -.01em; text-align: center; }
+  .intro { color: var(--doux); text-align: center; max-width: 640px; margin: 0 auto 44px; }
+
+  /* Interfaces */
+  .onglets { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 28px; }
+  .onglets button { font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; padding: 10px 20px;
+                    border-radius: 999px; border: 1px solid var(--bord); background: var(--carte); color: var(--doux); }
+  .onglets button[aria-selected="true"] { background: var(--texte); color: var(--fond); border-color: var(--texte); }
+  .onglets button:focus-visible { outline: 2px solid var(--turquoise); outline-offset: 2px; }
+  .vitrine { display: grid; grid-template-columns: 1.9fr 1fr; gap: 32px; align-items: center; }
+  .vitrine img { border-radius: var(--rayon); border: 1px solid var(--bord); aspect-ratio: 16/9;
+                 box-shadow: 0 30px 70px rgba(0,0,0,.45); }
+  .vitrine h3 { font-size: 26px; margin: 0 0 6px; }
+  .vitrine .ram { display: inline-block; font-size: 14px; font-weight: 600; color: var(--turquoise);
+                  background: rgba(45,212,191,.1); border-radius: 999px; padding: 3px 12px; margin-bottom: 14px; }
+  .vitrine ul { padding-left: 20px; margin: 0; color: var(--doux); }
+  .vitrine li { margin: 6px 0; }
+  .vitrine li b { color: var(--texte); font-weight: 600; }
+  [hidden] { display: none !important; }
+  @media (max-width: 860px) { .vitrine { grid-template-columns: 1fr; } }
+
+  /* RAM */
+  .barres { max-width: 760px; margin: 0 auto; display: grid; gap: 16px; }
+  .barre { display: grid; grid-template-columns: 130px 1fr 88px; align-items: center; gap: 16px; }
+  .barre .nom { font-weight: 600; }
+  .barre .piste { height: 14px; border-radius: 999px; background: var(--carte); overflow: hidden; }
+  .barre .valeur { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--turquoise), var(--violet)); }
+  .barre .mo { text-align: right; font-variant-numeric: tabular-nums; color: var(--doux); }
+  .note { color: var(--doux); font-size: 14px; text-align: center; margin-top: 24px; }
+  @media (max-width: 560px) { .barre { grid-template-columns: 90px 1fr 70px; gap: 10px; } }
+
+  /* Atouts */
+  .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
+  .carte { background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); padding: 24px; }
+  section:nth-of-type(even) .carte { background: var(--fond); }
+  .carte .pastille { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+                     background: rgba(45,212,191,.12); color: var(--turquoise); margin-bottom: 14px; }
+  .carte .pastille svg { width: 22px; height: 22px; }
+  .carte h3 { margin: 0 0 6px; font-size: 18px; }
+  .carte p { margin: 0; color: var(--doux); font-size: 15.5px; }
+
+  /* Installation */
+  .etapes { counter-reset: etape; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
+  .etapes .carte::before { counter-increment: etape; content: counter(etape); display: grid; place-items: center;
+    width: 36px; height: 36px; border-radius: 50%; margin-bottom: 14px; font-weight: 700;
+    background: linear-gradient(135deg, var(--turquoise), var(--violet)); color: #06121f; }
+
+  pre, code { font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; font-size: 14px; }
+  pre { background: var(--fond); border: 1px solid var(--bord); border-radius: 12px; padding: 18px; overflow-x: auto; }
+  code { background: var(--carte); padding: .15em .45em; border-radius: 6px; }
+  .depot { max-width: 820px; margin: 0 auto; }
+  .depot p { color: var(--doux); }
+
+  footer { padding: 40px 0; border-top: 1px solid var(--bord); color: var(--doux); font-size: 14px; }
+  footer .large { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .bouton { transition: none; } }
+</style>
+</head>
+<body>
+
+<nav aria-label="Navigation principale">
+  <div class="large">
+    <a class="marque" href="#"><img src="img/lynx.svg" alt=""><span>Lyn<em>x</em> OS</span></a>
+    <ul>
+      <li><a href="#interfaces">Interfaces</a></li>
+      <li><a href="#legerete">Légèreté</a></li>
+      <li><a href="#atouts">Atouts</a></li>
+      <li><a href="#installer">Installer</a></li>
+      <li><a href="#depot">Dépôt</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header>
+  <div class="large">
+    <img class="lynx" src="img/lynx.svg" alt="Logo de Lynx OS : une tête de lynx">
+    <h1>Lyn<span>x</span> OS</h1>
+    <p class="accroche">Un Linux ultra-léger basé sur Debian 13, pour les vieux PC comme pour les récents.
+      Quatre interfaces au choix, sécurisé dès l'installation, gratuit et libre.</p>
+    <div class="boutons">
+      <a class="bouton principal" href="https://github.com/Joss943/linxos/releases/latest">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>
+        Télécharger l'ISO</a>
+      <a class="bouton secondaire" href="https://github.com/Joss943/linxos">Code source</a>
+    </div>
+    <p class="petit">Environ 2 Go · PC 64 bits · BIOS et UEFI · Secure Boot</p>
+  </div>
+</header>
+
+<section id="interfaces">
+  <div class="large">
+    <h2>Quatre interfaces, un seul système</h2>
+    <p class="intro">Choisis au premier démarrage, change quand tu veux avec « Apparence Lynx ».
+      Chaque interface a ses propres réglages, raccourcis et fonds d'écran.</p>
+
+    <div class="onglets" role="tablist" aria-label="Interfaces">
+      <button role="tab" id="o-windows" aria-controls="p-windows" aria-selected="true">Windows 11</button>
+      <button role="tab" id="o-macos" aria-controls="p-macos" aria-selected="false" tabindex="-1">macOS Tahoe</button>
+      <button role="tab" id="o-expert" aria-controls="p-expert" aria-selected="false" tabindex="-1">Expert</button>
+      <button role="tab" id="o-lite" aria-controls="p-lite" aria-selected="false" tabindex="-1">Lite</button>
+    </div>
+
+    <div class="vitrine" role="tabpanel" id="p-windows" aria-labelledby="o-windows">
+      <img src="img/windows.webp" alt="Interface Windows 11 de Lynx OS : barre des tâches centrée et menu Démarrer ouvert" width="1280" height="720">
+      <div>
+        <h3>Windows 11</h3>
+        <span class="ram">≈ 340 Mo au repos</span>
+        <ul>
+          <li><b>Barre des tâches centrée</b>, menu Démarrer avec recherche</li>
+          <li>Ordinateur, dossier personnel et corbeille sur le bureau</li>
+          <li>Raccourcis Windows : Super+E, Super+D, Super+R, Alt+F4</li>
+          <li>Thème Fluent aux coins arrondis</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="vitrine" role="tabpanel" id="p-macos" aria-labelledby="o-macos" hidden>
+      <img src="img/macos.webp" alt="Interface macOS Tahoe de Lynx OS : barre de menus en haut, dock en verre en bas" width="1280" height="720" loading="lazy">
+      <div>
+        <h3>macOS Tahoe</h3>
+        <span class="ram">≈ 390 Mo au repos</span>
+        <ul>
+          <li><b>Barre de menus</b> en haut, <b>dock</b> qui grossit au survol</li>
+          <li>Boutons des fenêtres à gauche, comme sur Mac</li>
+          <li>Super+Espace pour chercher, Super+Q pour quitter</li>
+          <li>Thème MacTahoe</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="vitrine" role="tabpanel" id="p-expert" aria-labelledby="o-expert" hidden>
+      <img src="img/expert-activites.webp" alt="Interface Expert de Lynx OS : vue Activités avec recherche d'applications" width="1280" height="720" loading="lazy">
+      <div>
+        <h3>Expert</h3>
+        <span class="ram">≈ 320 Mo au repos</span>
+        <ul>
+          <li>Barre du haut <b>Activités</b>, dock, 4 bureaux virtuels</li>
+          <li>Super+Entrée = terminal, tuilage au clavier</li>
+          <li><b>Outils Expert</b> en option : nmap, tshark, hashcat, sqlmap, gcc, Python, Node.js, PostgreSQL, QEMU, podman…</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="vitrine" role="tabpanel" id="p-lite" aria-labelledby="o-lite" hidden>
+      <img src="img/lite.webp" alt="Interface Lite de Lynx OS : bureau IceWM minimal avec une fenêtre de fichiers" width="1280" height="720" loading="lazy">
+      <div>
+        <h3>Lite</h3>
+        <span class="ram">≈ 12 Mo au repos</span>
+        <ul>
+          <li><b>IceWM</b> : ni effets ni dock, tout pour l'application</li>
+          <li>Pour les très vieux PC et les petites configurations</li>
+          <li>Mêmes applications que les autres interfaces</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="legerete">
+  <div class="large">
+    <h2>Léger, et mesuré</h2>
+    <p class="intro">Mémoire utilisée par le bureau au repos, mesurée automatiquement à chaque modification du code.</p>
+    <div class="barres">
+      <div class="barre"><span class="nom">Lite</span><div class="piste"><div class="valeur" style="width:3%"></div></div><span class="mo">12 Mo</span></div>
+      <div class="barre"><span class="nom">Expert</span><div class="piste"><div class="valeur" style="width:80%"></div></div><span class="mo">320 Mo</span></div>
+      <div class="barre"><span class="nom">Windows 11</span><div class="piste"><div class="valeur" style="width:85%"></div></div><span class="mo">340 Mo</span></div>
+      <div class="barre"><span class="nom">macOS Tahoe</span><div class="piste"><div class="valeur" style="width:97.5%"></div></div><span class="mo">390 Mo</span></div>
+    </div>
+    <p class="note">Sans le serveur graphique · swap compressé en RAM (zram) · aucun logiciel lourd imposé</p>
+  </div>
+</section>
+
+<section id="atouts">
+  <div class="large">
+    <h2>Tout l'essentiel, rien de trop</h2>
+    <p class="intro">Prêt à l'emploi dès le premier démarrage, avec des logiciels choisis pour leur légèreté.</p>
+    <div class="grille">
+      <div class="carte">
+        <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></div>
+        <h3>Sécurisé</h3>
+        <p>Pare-feu actif, AppArmor, noyau durci et mises à jour de sécurité automatiques.</p>
+      </div>
+      <div class="carte">
+        <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9S14.5 18.3 12 21c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg></div>
+        <h3>22 langues, 23 claviers</h3>
+        <p>Choisis la langue et le clavier (AZERTY, QWERTY, QWERTZ, BÉPO…) dès le menu de démarrage.</p>
+      </div>
+      <div class="carte">
+        <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></div>
+        <h3>Bureautique légère</h3>
+        <p>AbiWord et Gnumeric ouvrent les fichiers Word, Excel et LibreOffice. LibreOffice en option.</p>
+      </div>
+      <div class="carte">
+        <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></div>
+        <h3>Navigateur léger</h3>
+        <p>GNOME Web, sur le moteur de Safari. Firefox et Chromium en un clic si tu préfères.</p>
+      </div>
+      <div class="carte">
+        <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 8h18M8 21h8"/></svg></div>
+        <h3>Programmes Windows</h3>
+        <p>Wine intégré : double-clic sur un .exe ou un .msi. Bottles en option pour les jeux.</p>
+      </div>
+      <div class="carte">
+        <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="4"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M18 13h.01"/></svg></div>
+        <h3>Jeux</h3>
+        <p>Steam, Lutris et Heroic au choix au premier démarrage. Pilote NVIDIA proposé automatiquement.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="installer">
+  <div class="large">
+    <h2>Installer en trois étapes</h2>
+    <p class="intro">Essaie Lynx OS depuis la clé USB sans rien toucher, puis installe-le si tu l'aimes.</p>
+    <div class="etapes">
+      <div class="carte"><h3>Télécharger</h3><p>Récupère l'ISO dans la <a href="https://github.com/Joss943/linxos/releases/latest">dernière version publiée</a>.</p></div>
+      <div class="carte"><h3>Écrire la clé USB</h3><p>Avec <a href="https://rufus.ie">Rufus</a>, <a href="https://etcher.balena.io">Balena Etcher</a> ou GNOME Disques.</p></div>
+      <div class="carte"><h3>Démarrer sur la clé</h3><p>Choisis ta langue et ton clavier, essaie, puis lance l'installation depuis le bureau.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="depot">
+  <div class="large depot">
+    <h2>Le dépôt de mises à jour</h2>
+    <p class="intro">Les PC sous Lynx OS reçoivent leurs mises à jour d'ici, automatiquement.
+      Version publiée : <b>@VERSION@</b>.</p>
+    <p>Pour l'ajouter à une Debian 13 :</p>
+<pre>sudo curl -fsSLo /usr/share/keyrings/linxos-archive-keyring.gpg https://joss943.github.io/linxos/linxos-archive-keyring.gpg
+echo "deb [signed-by=/usr/share/keyrings/linxos-archive-keyring.gpg] https://joss943.github.io/linxos/ trixie main" | sudo tee /etc/apt/sources.list.d/linxos.list
+sudo apt update && sudo apt install linxos-desktop linxos-tools</pre>
+    <p>Paquets : @PAQUETS@</p>
+  </div>
+</section>
+
+<footer>
+  <div class="large">
+    <span>Lynx OS · logiciel libre sous licence GNU GPL v3</span>
+    <a href="https://github.com/Joss943/linxos">github.com/Joss943/linxos</a>
+  </div>
+</footer>
+
+<script>
+  // Onglets des interfaces (flèches gauche/droite au clavier)
+  const onglets = [...document.querySelectorAll('[role="tab"]')];
+  function choisir(o) {
+    onglets.forEach(x => {
+      const actif = x === o;
+      x.setAttribute('aria-selected', actif);
+      x.tabIndex = actif ? 0 : -1;
+      document.getElementById(x.getAttribute('aria-controls')).hidden = !actif;
+    });
+  }
+  onglets.forEach((o, i) => {
+    o.addEventListener('click', () => choisir(o));
+    o.addEventListener('keydown', e => {
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      const s = onglets[(i + d + onglets.length) % onglets.length];
+      choisir(s); s.focus();
+    });
+  });
+</script>
+</body>
+</html>
