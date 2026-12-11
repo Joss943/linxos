@@ -56,6 +56,11 @@ Source : `config/includes.chroot_before_packages/usr/src/`. Compilé pendant la 
 
 ## Construire l'ISO
 
+**Dans le cloud (recommandé)** : onglet *Actions* du dépôt → « Construire l'ISO » → *Run workflow*.
+L'ISO apparaît en artefact au bout de 30 à 40 minutes. Pousser un tag `vX.Y` la publie en Release.
+
+**Sur ton PC** (il faut podman et sudo) :
+
 ```bash
 ./build-iso.sh
 ```
