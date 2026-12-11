@@ -1,0 +1,3 @@
+#!/bin/sh
+# Bouton « Activités » de la barre du haut (greffon genmon)
+printf '<txt> Activités </txt><txtclick>/usr/bin/linxos-activites</txtclick><tool>Applications et fenêtres (touche Super)</tool>'

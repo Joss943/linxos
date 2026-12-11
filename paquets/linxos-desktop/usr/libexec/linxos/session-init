@@ -1,8 +1,8 @@
 #!/bin/sh
 # LinX Desktop : réglages appliqués une fois par utilisateur.
-MARK="$HOME/.config/linxos/session-v1"
+MARK="$HOME/.config/linxos/session-v2"
 [ -f "$MARK" ] && exit 0
-# Touche Super = menu « Activités », comme sur GNOME
+# Touche Super = vue « Activités », comme sur GNOME
 xfconf-query -c xfce4-keyboard-shortcuts -p /commands/custom/Super_L \
-  -n -t string -s xfce4-popup-whiskermenu 2>/dev/null || true
+  -n -t string -s /usr/bin/linxos-activites 2>/dev/null || true
 mkdir -p "$(dirname "$MARK")" && touch "$MARK"

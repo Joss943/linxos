@@ -30,16 +30,7 @@
     </property>
   </property>
   <property name="plugins" type="empty">
-    <property name="plugin-1" type="string" value="whiskermenu">
-      <property name="button-title" type="string" value="Activités"/>
-      <property name="show-button-title" type="bool" value="true"/>
-      <property name="show-button-icon" type="bool" value="false"/>
-      <property name="view-mode" type="int" value="1"/>
-      <property name="menu-width" type="int" value="720"/>
-      <property name="menu-height" type="int" value="560"/>
-      <property name="position-search-alternate" type="bool" value="true"/>
-      <property name="position-categories-horizontal" type="bool" value="true"/>
-    </property>
+    <property name="plugin-1" type="string" value="genmon"/>
     <property name="plugin-2" type="string" value="separator">
       <property name="expand" type="bool" value="true"/>
       <property name="style" type="uint" value="0"/>

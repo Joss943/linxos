@@ -1,0 +1,74 @@
+/* LinX OS : vue « Activités » plein écran, inspirée de la grille d'applications de GNOME */
+* {
+    font: "Inter 12";
+    fond: #0f1117e8;
+    texte: #e6e7ec;
+    discret: #8b8d98;
+    accent: #3d8fe0;
+    background-color: transparent;
+    text-color: @texte;
+}
+window {
+    fullscreen: true;
+    background-color: @fond;
+    padding: 7% 14% 5% 14%;
+}
+mainbox {
+    children: [ inputbar, mode-switcher, listview ];
+    spacing: 28px;
+}
+inputbar {
+    children: [ entry ];
+    margin: 0 30%;
+    padding: 12px 18px;
+    background-color: #ffffff12;
+    border: 0 0 2px 0;
+    border-color: @accent;
+}
+entry {
+    placeholder: "Rechercher une application…";
+    placeholder-color: @discret;
+    horizontal-align: 0.5;
+    cursor: text;
+}
+mode-switcher {
+    margin: 0 38%;
+    spacing: 8px;
+}
+button {
+    padding: 6px;
+    text-color: @discret;
+    horizontal-align: 0.5;
+}
+button selected {
+    text-color: @texte;
+    border: 0 0 2px 0;
+    border-color: @accent;
+}
+listview {
+    columns: 6;
+    lines: 4;
+    flow: horizontal;
+    fixed-columns: true;
+    spacing: 22px;
+    scrollbar: false;
+    cycle: false;
+}
+element {
+    orientation: vertical;
+    padding: 18px 8px;
+    spacing: 10px;
+    children: [ element-icon, element-text ];
+}
+element selected {
+    background-color: #ffffff1c;
+}
+element-icon {
+    size: 72px;
+    horizontal-align: 0.5;
+    cursor: pointer;
+}
+element-text {
+    horizontal-align: 0.5;
+    cursor: pointer;
+}

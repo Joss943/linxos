@@ -24,7 +24,7 @@ jobs:
             | grep -vE '^(lightdm|slick-greeter|plymouth|plymouth-themes|cups|bluez|blueman|light-locker)$' > /tmp/bureau.txt
           apt-get install -y --no-install-recommends $(cat /tmp/bureau.txt) \
             linxos-base linxos-desktop linxos-tools \
-            xvfb xauth imagemagick procps git sassc libglib2.0-dev-bin ca-certificates
+            xvfb xauth imagemagick procps python3-gi gir1.2-gtk-3.0 git sassc libglib2.0-dev-bin ca-certificates
           apt-cache policy linxos-desktop | head -3
           sed -i 's/^# *fr_FR.UTF-8/fr_FR.UTF-8/' /etc/locale.gen && locale-gen
 
@@ -64,14 +64,21 @@ jobs:
             } > captures/ram.txt
             awk "{s+=\$1} END{print \"TOTAL session : \" s \" Mo\"}" <(tail -n +2 captures/ram.txt) >> captures/ram.txt
             xp=$(pgrep -x Xvfb); echo "Serveur graphique (Xvfb) : $(( $(awk "/^Pss:/{print \$2}" /proc/$xp/smaps_rollup)/1024 )) Mo" >> captures/ram.txt
-            xfce4-popup-whiskermenu; sleep 4
-            import -window root captures/2-menu-activites.png
-            xdotool key Escape 2>/dev/null || true; sleep 1
+            linxos-activites & sleep 4
+            import -window root captures/2-activites.png
+            pkill -x rofi; sleep 1
             thunar /usr/share & sleep 3
             xfce4-terminal --geometry=100x28 -x bash -c "fastfetch 2>/dev/null || neofetch 2>/dev/null; echo; free -h; exec bash" & sleep 5
             import -window root captures/3-fenetres.png
             { echo "== Greffons du panneau (xfconf)"; xfconf-query -c xfce4-panel -l -v | grep -E "plugin-[0-9]+ |plugin-ids" ;
-              echo "== Processus des greffons"; ps -u linx -o args | grep -E "wrapper|panel" | grep -v grep ; } > captures/diagnostic.txt 2>&1
+              echo "== Processus des greffons"; ps -u linx -o args | grep -E "wrapper|panel" | grep -v grep ;
+              echo "== Icônes de la barre du haut (Papirus-Dark)";
+              python3 -c "
+import gi; gi.require_version(\"Gtk\",\"3.0\"); from gi.repository import Gtk
+t=Gtk.IconTheme(); t.set_custom_theme(\"Papirus-Dark\")
+for n in [\"audio-volume-muted-symbolic\",\"audio-volume-high-symbolic\",\"audio-volume-muted\",\"battery-full-symbolic\",\"battery-missing-symbolic\",\"ac-adapter-symbolic\",\"system-shutdown-symbolic\",\"system-shutdown\",\"system-log-out\",\"nm-no-connection\",\"network-wired-disconnected-symbolic\",\"network-offline-symbolic\",\"xfce4-power-manager-settings\"]:
+    i=t.lookup_icon(n,16,0); print((\"OK      \" if i else \"ABSENT  \")+n+(\"  -> \"+i.get_filename() if i else \"\"))
+" ; } > captures/diagnostic.txt 2>&1
           '
           SESSION
           chmod +x /tmp/session.sh

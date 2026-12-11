@@ -1,0 +1,10 @@
+#!/bin/sh
+# LinX OS : vue « Activités » (applications + fenêtres). Un second appui la ferme.
+pkill -x rofi 2>/dev/null && exit 0
+exec rofi -show drun -modi "drun,window" \
+  -theme /usr/share/linxos/rofi/activites.rasi \
+  -show-icons -icon-theme Papirus-Dark \
+  -drun-display-format "{name}" \
+  -display-drun "Applications" -display-window "Fenêtres" \
+  -kb-mode-next "Tab" -kb-row-tab "" \
+  -window-format "{t}"
