@@ -43,10 +43,11 @@
     <property name="plugin-2" type="string" value="appmenu">
       <property name="bold-application-name" type="bool" value="true"/>
       <property name="compact-mode" type="bool" value="false"/>
-      <property name="expand" type="bool" value="false"/>
-    </property>
-    <property name="plugin-3" type="string" value="separator">
       <property name="expand" type="bool" value="true"/>
+    </property>
+    <!-- La barre de menus occupe l'espace libre : ses menus restent collés au logo -->
+    <property name="plugin-3" type="string" value="separator">
+      <property name="expand" type="bool" value="false"/>
       <property name="style" type="uint" value="0"/>
     </property>
     <property name="plugin-4" type="string" value="systray">

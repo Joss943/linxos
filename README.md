@@ -19,9 +19,9 @@ Au premier démarrage (et à tout moment avec « Apparence Lynx »), choisis ton
 | Interface | Ressemble à | Réglages propres |
 |---|---|---|
 | **Expert** | GNOME | barre du haut « Activités », dock, 4 bureaux virtuels, Super+Entrée = terminal, pack d'outils Expert en option |
-| **Windows 11** | Windows 11 | barre des tâches centrée, menu Démarrer avec recherche, icônes sur le bureau, Super+E/D/R/L, Alt+F4, thème Fluent |
-| **macOS Tahoe** | macOS | barre de menus en haut, dock qui grossit au survol, boutons à gauche, Super+Espace = recherche, Super+Q, thème MacTahoe |
-| **Lite** | — | IceWM, sans effets ni dock : pour les très vieux PC |
+| **Windows 11** | Windows 11 | thème clair, barre des tâches centrée (Rechercher, Vue des tâches), menu Démarrer en grille, icônes Win11, Corbeille seule sur le bureau, Super+E/D/R/L/Tab, Alt+F4 |
+| **macOS Tahoe** | macOS | apparence claire, menu du logo façon menu Pomme, vraie barre de menus globale, Spotlight (Super+Espace), Launchpad, dock en verre avec Corbeille, thème MacTahoe |
+| **Lite** | — | Enlightenment, sans dock : pour les très vieux PC |
 
 Partout : le **lynx** de Lynx OS (menu de démarrage, écran de chargement, connexion, fonds d'écran),
 police **Inter**, icônes **Conflux**, effets modernes (picom) qui passent seuls en mode logiciel sur un vieux PC
@@ -33,10 +33,10 @@ Mesurée par l'Aperçu (GitHub Actions) à chaque modification, sans le serveur 
 
 | Interface | RAM au repos |
 |---|---|
-| Lite | ≈ 15 Mo |
-| Expert | ≈ 315 Mo |
-| Windows 11 | ≈ 340 Mo |
-| macOS Tahoe | ≈ 390 Mo |
+| Lite | ≈ 70 Mo |
+| Expert | ≈ 220 Mo |
+| Windows 11 | ≈ 290 Mo |
+| macOS Tahoe | ≈ 345 Mo |
 
 ## Légèreté sur le disque
 
@@ -97,7 +97,7 @@ Les fichiers propres à Lynx OS sont livrés sous forme de paquets Debian, publi
 | `linxos-base` | réglages RAM, sécurité (pare-feu, noyau), allègement d'APT et dpkg, nom Lynx OS, source des mises à jour |
 | `linxos-desktop` | les quatre interfaces, « Apparence Lynx », logo, effets, écran de connexion |
 | `linxos-tools` | `linxos-exe` (Rust), Applications Lynx, assistant NVIDIA, `linxos-kali` |
-| `linxos-interfaces` | thèmes des quatre interfaces (Orchis, Fluent, MacTahoe, Conflux, Colloid) |
+| `linxos-interfaces` | thèmes des quatre interfaces (Orchis, Fluent, MacTahoe, Win11, Conflux, Colloid) |
 | `linxos-expert` | outils Expert (installé à la demande) |
 
 Chaque modification de `paquets/` ou `rust/` envoyée sur `main` est construite, testée
@@ -139,4 +139,4 @@ les PC déjà installés continuent de recevoir les mises à jour.
 ## Licence
 
 Lynx OS est distribué sous licence **GNU GPL v3.0 ou ultérieure** : voir [LICENSE](LICENSE).
-Les logiciels inclus (Debian, Xfce, IceWM, Orchis, Fluent, MacTahoe, Conflux, Colloid, Inter, Plank, picom, Wine…) gardent leur propre licence.
+Les logiciels inclus (Debian, Xfce, Enlightenment, Orchis, Fluent, MacTahoe, Win11, Conflux, Colloid, Inter, Plank, picom, Wine…) gardent leur propre licence.
