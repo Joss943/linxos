@@ -12,7 +12,7 @@ Un bureau moderne façon GNOME et macOS, construit sur les briques légères de 
   masquage intelligent
 - **Effets modernes** (picom) : coins arrondis, flou, ombres douces, animations d'ouverture et de fermeture.
   Sur un vieux PC, bascule seule en mode logiciel. Pour les couper : `touch ~/.config/linxos/sans-effets`
-- **Thème Orchis** sombre (4 200 étoiles sur GitHub), **icônes Colloid** (carrées à coins arrondis, plates et colorées), police **Inter** (20 000 étoiles, la police d'interface la plus étoilée) et JetBrains Mono pour le terminal
+- **Thème Orchis** sombre (4 200 étoiles sur GitHub), **icônes Conflux** (modernes et homogènes, Colloid en secours), police **Inter** (20 000 étoiles, la police d'interface la plus étoilée) et JetBrains Mono pour le terminal
 - Écran de connexion moderne (slick-greeter), écran de démarrage animé (Plymouth)
 - **Touche Super** = menu des applications
 
@@ -95,4 +95,4 @@ L'ISO apparaît en artefact au bout de 30 à 40 minutes. Pousser un tag `vX.Y` l
 ## Licence
 
 LinX OS est distribué sous licence **GNU GPL v3.0 ou ultérieure** : voir [LICENSE](LICENSE).
-Les logiciels inclus (Debian, Xfce, Orchis, Colloid, Inter, Plank, picom, Wine…) gardent leur propre licence.
+Les logiciels inclus (Debian, Xfce, Orchis, Conflux, Colloid, Inter, Plank, picom, Wine…) gardent leur propre licence.

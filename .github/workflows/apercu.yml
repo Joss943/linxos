@@ -31,9 +31,15 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/vinceliuice/Orchis-theme.git /tmp/orchis
           /tmp/orchis/install.sh -d /usr/share/themes -c dark -c light -s standard
-          git clone --depth 1 https://github.com/vinceliuice/Colloid-icon-theme.git /tmp/colloid
-          /tmp/colloid/install.sh -d /usr/share/icons
-          for t in /usr/share/icons/Colloid*/; do gtk-update-icon-cache -f "$t" || true; done
+          # Icônes Conflux (GPL-3.0) : modernes et homogènes. Colloid sert de secours
+          # pour les applications que Conflux ne dessine pas encore (Thunar, Chromium…)
+          git clone --depth 1 https://github.com/vinceliuice/Colloid-icon-theme.git /tmp/colloid-icons
+          /tmp/colloid-icons/install.sh -d /usr/share/icons
+          rm -rf /tmp/colloid-icons
+          git clone --depth 1 https://github.com/MoshiurRahmanAdib/Conflux-Icon-Theme.git /usr/share/icons/Conflux
+          rm -rf /usr/share/icons/Conflux/{.git,.github,Workspace,images,preview.png,update.sh}
+          sed -i 's/^Inherits=.*/Inherits=Colloid-Dark,Adwaita,hicolor/' /usr/share/icons/Conflux/index.theme
+          for t in /usr/share/icons/Conflux/ /usr/share/icons/Colloid*/; do gtk-update-icon-cache -f "$t" || true; done
 
       - name: Lancer LinX Desktop, captures et RAM
         run: |
@@ -76,9 +82,9 @@ jobs:
               echo "== Processus des greffons"; ps -u linx -o args | grep -E "wrapper|panel" | grep -v grep ;
               echo "== Versions"; dpkg-query -W xfce4-genmon-plugin xfce4-pulseaudio-plugin rofi picom 2>&1 ;
               echo "== Sortie des boutons genmon"; /usr/libexec/linxos/bouton-activites; echo; /usr/libexec/linxos/bouton-energie; echo ;
-              echo "== Icônes de la barre du haut (Colloid-Dark)";
+              echo "== Icônes de la barre du haut (Conflux, puis Colloid en secours)";
               for n in audio-volume-muted-symbolic battery-full-symbolic system-shutdown-symbolic system-log-out network-offline-symbolic; do
-                f=$(find /usr/share/icons/Colloid-Dark /usr/share/icons/Colloid /usr/share/icons/hicolor -name "$n.*" 2>/dev/null | head -1); echo "$n -> ${f:-ABSENTE}"; done ; } > captures/diagnostic.txt 2>&1
+                f=$(find /usr/share/icons/Conflux /usr/share/icons/Colloid-Dark /usr/share/icons/Colloid /usr/share/icons/hicolor -name "$n.*" 2>/dev/null | head -1); echo "$n -> ${f:-ABSENTE}"; done ; } > captures/diagnostic.txt 2>&1
           '
           SESSION
           chmod +x /tmp/session.sh
