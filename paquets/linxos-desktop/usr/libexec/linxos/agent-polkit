@@ -1,0 +1,9 @@
+#!/bin/sh
+# Agent d'authentification (fenêtre de mot de passe administrateur).
+# Sans session logind (conteneur, session distante…), lxpolkit affiche
+# « No session for pid » au démarrage : on ne le lance alors pas.
+if command -v loginctl >/dev/null 2>&1 &&
+   ! loginctl show-session "${XDG_SESSION_ID:-auto}" >/dev/null 2>&1; then
+  exit 0
+fi
+exec /usr/bin/lxpolkit

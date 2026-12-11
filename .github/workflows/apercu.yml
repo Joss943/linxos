@@ -12,20 +12,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Installer le bureau LinX (paquets Debian + dépôt LinX en ligne)
+      - name: Installer le bureau LinX (paquets construits depuis ce commit)
         run: |
           export DEBIAN_FRONTEND=noninteractive
           sed -i 's/Components: main/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources
-          apt-get update --error-on=any && apt-get install -y --no-install-recommends ca-certificates
-          install -Dm644 paquets/linxos-base/usr/share/keyrings/linxos-archive-keyring.gpg /usr/share/keyrings/linxos-archive-keyring.gpg
-          install -Dm644 paquets/linxos-base/usr/share/linxos/apt/linxos.sources /etc/apt/sources.list.d/linxos.sources
           apt-get update --error-on=any
+          apt-get install -y --no-install-recommends ca-certificates cargo rustc dpkg-dev librsvg2-bin
+          # Les paquets LinX de la branche testée, pas ceux déjà publiés
+          paquets/build-debs.sh "$(cat paquets/VERSION)~apercu"
           grep -vE '^\s*(#|$)' config/package-lists/10-bureau.list.chroot \
             | grep -vE '^(lightdm|slick-greeter|plymouth|plymouth-themes|cups|bluez|blueman|light-locker)$' > /tmp/bureau.txt
-          apt-get install -y --no-install-recommends $(cat /tmp/bureau.txt) \
-            linxos-base linxos-desktop linxos-tools \
-            xvfb xauth imagemagick procps git sassc libglib2.0-dev-bin ca-certificates
-          apt-cache policy linxos-desktop | head -3
+          apt-get install -y --no-install-recommends $(cat /tmp/bureau.txt) ./dist/*.deb \
+            xvfb xauth imagemagick procps git sassc libglib2.0-dev-bin
+          dpkg -l 'linxos-*' | tail -3
           sed -i 's/^# *fr_FR.UTF-8/fr_FR.UTF-8/' /etc/locale.gen && locale-gen
 
       - name: Thème Orchis (comme dans l'ISO)
@@ -75,6 +74,8 @@ jobs:
             import -window root captures/3-fenetres.png
             { echo "== Greffons du panneau (xfconf)"; xfconf-query -c xfce4-panel -l -v | grep -E "plugin-[0-9]+ |plugin-ids" ;
               echo "== Processus des greffons"; ps -u linx -o args | grep -E "wrapper|panel" | grep -v grep ;
+              echo "== Versions"; dpkg-query -W xfce4-genmon-plugin xfce4-pulseaudio-plugin rofi picom 2>&1 ;
+              echo "== Sortie des boutons genmon"; /usr/libexec/linxos/bouton-activites; echo; /usr/libexec/linxos/bouton-energie; echo ;
               echo "== Icônes de la barre du haut (Colloid-Dark)";
               for n in audio-volume-muted-symbolic battery-full-symbolic system-shutdown-symbolic system-log-out network-offline-symbolic; do
                 f=$(find /usr/share/icons/Colloid-Dark /usr/share/icons/Colloid /usr/share/icons/hicolor -name "$n.*" 2>/dev/null | head -1); echo "$n -> ${f:-ABSENTE}"; done ; } > captures/diagnostic.txt 2>&1

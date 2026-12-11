@@ -19,7 +19,8 @@ mainbox {
 }
 inputbar {
     children: [ entry ];
-    margin: 0 32%;
+    /* Les % sont relatifs à l'écran : 72 % de large - 2 × 20 % = barre de 32 % */
+    margin: 0 20%;
     expand: false;
     padding: 12px 18px;
     background-color: #ffffff12;
