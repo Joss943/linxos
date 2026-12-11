@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Release à tester (ex. v0.2)"
+        description: "Release à tester (ex. v0.2), ou run:<id> d'une construction manuelle"
         default: "latest"
   push:
     branches: ['test/**']
@@ -31,7 +31,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           V="${{ github.event.inputs.version }}"; [ -n "$V" ] || V=latest
-          if [ "$V" = latest ]; then gh release download -R "$GITHUB_REPOSITORY" -p '*.iso' -D iso
+          if [ "${V#run:}" != "$V" ]; then gh run download "${V#run:}" -R "$GITHUB_REPOSITORY" -n linxos-iso -D iso
+          elif [ "$V" = latest ]; then gh release download -R "$GITHUB_REPOSITORY" -p '*.iso' -D iso
           else gh release download "$V" -R "$GITHUB_REPOSITORY" -p '*.iso' -D iso; fi
           ls -lh iso
       - name: Lire la configuration de l'image
