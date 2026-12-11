@@ -30,7 +30,8 @@ cloner vinceliuice/Fluent-icon-theme fluent-icones
 
 # --- macOS Tahoe : MacTahoe (opaque, plus léger que la version transparente) ---
 cloner vinceliuice/MacTahoe-gtk-theme mactahoe
-"$T/mactahoe/install.sh" -d "$THEMES" -c light -c dark -o solid </dev/null
+# --silent-mode : pas d'animation ni de question (sinon échec sans terminal, comme en CI)
+TERM=${TERM:-xterm} "$T/mactahoe/install.sh" --silent-mode -d "$THEMES" -c light -c dark -o solid </dev/null   || { cat /tmp/MacTahoe.lock/error_log.txt 2>/dev/null; exit 1; }
 cloner vinceliuice/MacTahoe-icon-theme mactahoe-icones
 "$T/mactahoe-icones/install.sh" -d "$ICONES" </dev/null
 
