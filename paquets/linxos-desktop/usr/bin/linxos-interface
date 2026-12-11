@@ -50,8 +50,14 @@ panneau() {
   cp "$src/xfce4-panel.xml" "$dst/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
   cp "$src"/*.rc "$dst/panel/" 2>/dev/null || true
   # 3. Relancer la barre (journal dans ~/.cache/linxos-panneau.log)
+  return 0
+}
+
+# Lancer la barre une fois tous les réglages appliqués (thème, icônes, effets) :
+# lancée trop tôt, un greffon pouvait rester vide pendant le changement de thème
+lancer_panneau() {
   [ -n "${DISPLAY:-}" ] || return 0
-  echo "== $1 $(date +%T)" >> "$HOME/.cache/linxos-panneau.log"
+  echo "== $(cat "$ETAT" 2>/dev/null) $(date +%T)" >> "$HOME/.cache/linxos-panneau.log"
   setsid xfce4-panel >>"$HOME/.cache/linxos-panneau.log" 2>&1 &
   ( sleep 6; greffons_ok || { echo "greffon manquant : relance" >> "$HOME/.cache/linxos-panneau.log"; xfce4-panel -r; } ) &
   return 0
@@ -118,6 +124,21 @@ apparence() { # gtk xfwm icones boutons-xfwm boutons-gtk
     rm -f "$HOME/.config/gtk-4.0/$f"
     [ -e "/usr/share/themes/$1/gtk-4.0/$f" ] && ln -s "/usr/share/themes/$1/gtk-4.0/$f" "$HOME/.config/gtk-4.0/$f"
   done
+}
+
+# Couleurs du terminal : macOS (clair), Windows Terminal (sombre), sinon celles du thème
+terminal_couleurs() {
+  local c=xfce4-terminal
+  case "$1" in
+    macos)   xq $c /color-use-theme bool false; xq $c /color-background string "#ffffff"
+             xq $c /color-foreground string "#1d1d1f"; xq $c /color-cursor string "#1d1d1f"
+             xq $c /font-name string "JetBrains Mono 11"; xq $c /font-use-system bool false ;;
+    windows) xq $c /color-use-theme bool false; xq $c /color-background string "#0c0c0c"
+             xq $c /color-foreground string "#cccccc"; xq $c /color-cursor string "#ffffff"
+             xq $c /font-name string "JetBrains Mono 11"; xq $c /font-use-system bool false ;;
+    *)       for p in /color-use-theme /color-background /color-foreground /color-cursor /font-name /font-use-system; do
+               xfconf-query -c $c -p $p -r 2>/dev/null || true; done ;;
+  esac
 }
 
 # Barre de menus globale (interface macOS) : prise en compte par les applications GTK
@@ -323,6 +344,7 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
         mousepad.desktop linxos-applis.desktop xfce-settings-manager.desktop
       touche_super /usr/bin/linxos-activites
       menus_globaux off
+      terminal_couleurs expert
       reglages_expert
       [ -n "${DISPLAY:-}" ] && outils_expert auto ;;
     windows)
@@ -333,17 +355,19 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
       dock off
       touche_super xfce4-popup-whiskermenu
       menus_globaux off
+      terminal_couleurs windows
       reglages_windows ;;
     macos)
       panneau macos
-      apparence "$(theme_gtk MacTahoe-Dark-solid MacTahoe-Dark)" "$(theme_xfwm MacTahoe-Dark-solid MacTahoe-Dark)" \
-        "$(theme_icones MacTahoe-dark MacTahoe)" "CHM|" "close,minimize,maximize:"
+      apparence "$(theme_gtk MacTahoe-Light-solid MacTahoe-Light)" "$(theme_xfwm MacTahoe-Light-solid MacTahoe-Light)" \
+        "$(theme_icones MacTahoe MacTahoe-light)" "CHM|" "close,minimize,maximize:"
       xq xfwm4 /general/title_alignment string center
       dock on LinX-Tahoe true thunar.desktop linxos-launchpad.desktop org.gnome.Epiphany.desktop \
         xfce4-terminal.desktop abiword.desktop org.gnumeric.gnumeric.desktop linxos-applis.desktop \
         xfce-settings-manager.desktop corbeille
       touche_super /usr/bin/linxos-activites
       menus_globaux on
+      terminal_couleurs macos
       reglages_macos ;;
     lite)
       echo lite > "$ETAT"
@@ -359,6 +383,8 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
   echo "$1" > "$ETAT"
   session_lite xfce
   effets
+  sleep 1
+  lancer_panneau
 }
 
 case "${1:-}" in
