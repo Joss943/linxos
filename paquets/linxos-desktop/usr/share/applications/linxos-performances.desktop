@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Mode performances
+Comment=Couper ou rétablir la transparence, les ombres et les animations
+Exec=/usr/bin/linxos-interface --performances
+Icon=power-profile-performance-symbolic
+Categories=Settings;DesktopSettings;
+OnlyShowIn=XFCE;
+Keywords=performances;effets;vieux;lent;animations;

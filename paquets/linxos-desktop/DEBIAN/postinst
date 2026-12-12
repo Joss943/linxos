@@ -18,6 +18,28 @@ if [ "$1" = configure ] || [ "$1" = triggered ]; then
       ln -sf "$WALL" "$f"
     done
   fi
+  # Greffons de la barre chargés dans la barre elle-même plutôt que dans un
+  # processus à part (« wrapper ») : environ 10 Mo de mémoire en moins chacun.
+  # Le fichier d'origine est mis de côté (.linxos-orig) et recopié à chaque mise
+  # à jour du greffon (déclencheur sur le dossier des greffons).
+  G=/usr/share/xfce4/panel/plugins
+  if [ -d "$G" ]; then
+    for f in "$G"/*.desktop; do
+      [ -f "$f" ] && [ ! -e "$f.linxos-orig" ] || continue
+      case "${f##*/}" in appmenu.desktop) continue ;; esac   # forcé à part par la barre
+      grep -qi '^X-XFCE-Internal=false' "$f" || continue
+      dpkg-divert --package linxos-desktop --rename --divert "$f.linxos-orig" --add "$f"
+    done
+    for o in "$G"/*.desktop.linxos-orig; do
+      [ -e "$o" ] || continue
+      f=${o%.linxos-orig}
+      sed 's/^X-XFCE-Internal=.*/X-XFCE-Internal=true/I' "$o" > "$f"
+    done
+    # Greffon désinstallé : notre copie part aussi
+    dpkg-divert --list | awk '/ by linxos-desktop$/{print $3}' | grep "^$G/" | while read -r f; do
+      [ -e "$f.linxos-orig" ] || { rm -f "$f"; dpkg-divert --package linxos-desktop --rename --remove "$f"; }
+    done
+  fi
   command -v dconf >/dev/null 2>&1 && dconf update || true
 fi
 exit 0

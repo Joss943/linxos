@@ -25,31 +25,33 @@ jobs:
           grep -vE '^\s*(#|$)' config/package-lists/10-bureau.list.chroot \
             | grep -vE '^(lightdm|slick-greeter|plymouth|plymouth-themes|cups|bluez|blueman|light-locker)$' > /tmp/bureau.txt
           apt-get install -y --no-install-recommends $(cat /tmp/bureau.txt) $(ls dist/*.deb | grep -v linxos-expert | sed "s#^#./#") \
-            xvfb xauth imagemagick procps strace x11-utils
+            xvfb xauth imagemagick procps strace x11-utils xdotool
           dpkg -l 'linxos-*' | tail -4
           sed -i 's/^# *fr_FR.UTF-8/fr_FR.UTF-8/' /etc/locale.gen && locale-gen
 
       - name: Lancer chaque interface, captures et RAM
         run: |
-          useradd -m -s /bin/bash -G video,audio lynx
+          useradd -m -s /bin/bash -G video,audio -c "Camille Martin" lynx
           mkdir -p /home/lynx/.config/linxos
-          touch /home/lynx/.config/linxos/bienvenue-ok /home/lynx/.config/linxos/interface-ok
+          touch /home/lynx/.config/linxos/bienvenue-ok /home/lynx/.config/linxos/interface-ok /home/lynx/.config/linxos/expert-propose
           chown -R lynx:lynx /home/lynx
           mkdir -p captures && chmod 777 captures
           cat > /tmp/ram.sh <<'RAM'
           #!/bin/bash
-          # RAM de la session au repos (PSS = part réelle de chaque processus)
+          # RAM d'une session neuve au repos, sans fenêtre ouverte (PSS = part réelle
+          # de chaque processus), serveur graphique compris
           {
-            echo "== $1 : processus au repos (PSS, Mo)"
+            echo "== $1 : session neuve au repos (PSS, Mo)"
             for p in $(pgrep -u lynx); do
               f=/proc/$p/smaps_rollup; [ -r $f ] || continue
               kb=$(awk '/^Pss:/{print $2}' $f); [ -n "$kb" ] || continue
               n=$(cat /proc/$p/comm)
-              case $n in Xvfb|bash|sleep|awk|cat|pgrep|import|dbus-run-sessio|ram.sh|session.sh|sort) continue;; esac
+              case $n in bash|sleep|awk|cat|pgrep|import|dbus-run-sessio|ram.sh|session.sh|sort|xdotool) continue;; esac
               printf "%6d  %s\n" $((kb/1024)) "$n"
             done | sort -rn > "/tmp/ram-$1.txt"
             cat "/tmp/ram-$1.txt"
-            awk '{s+=$1} END{print "TOTAL " s " Mo (sans le serveur graphique)"}' "/tmp/ram-$1.txt"
+            awk '{s+=$1} END{print "TOTAL " s " Mo (serveur graphique compris)"}' "/tmp/ram-$1.txt"
+            echo "Processus : $(wc -l < "/tmp/ram-$1.txt")  |  greffons à part (wrapper) : $(grep -c wrapper "/tmp/ram-$1.txt")"
             echo
           } >> captures/ram.txt
           RAM
@@ -59,66 +61,71 @@ jobs:
           export HOME=/home/lynx DISPLAY=:1 LANG=fr_FR.UTF-8 USER=lynx
           . /etc/X11/Xsession.d/60linxos-xdg
           Xvfb :1 -screen 0 1920x1080x24 >/dev/null 2>&1 &
+          XP=$!
           sleep 3
-          dbus-run-session -- bash -c '
-            startxfce4 >/tmp/xfce.log 2>&1 &
-            sleep 45
-            import -window root captures/1-expert.png
-            /tmp/ram.sh Expert
-            linxos-activites & sleep 5
-            import -window root captures/2-expert-activites.png
-            pkill -x rofi; sleep 1
-            thunar /usr/share & sleep 3
-            xfce4-terminal --geometry=100x28 --working-directory=/home/lynx -x bash -c "fastfetch 2>/dev/null; echo; free -h; exec bash" & sleep 5
-            import -window root captures/3-expert-fenetres.png
-            # Interface Windows 11
-            linxos-interface windows >/tmp/windows.log 2>&1; sleep 12
-            import -window root captures/4-windows.png
-            /tmp/ram.sh "Windows 11"
-            xfce4-popup-whiskermenu & sleep 3
-            import -window root captures/5-windows-menu.png
-            xfce4-popup-whiskermenu; sleep 1
-            linxos-menu-rapide & sleep 3
-            import -window root captures/5b-windows-menu-rapide.png
-            pkill -x rofi; sleep 1
-            # Interface macOS Tahoe
-            linxos-interface macos >/tmp/macos.log 2>&1; sleep 12
-            thunar /home/lynx & sleep 4
-            xwininfo -root -tree | grep -E "Xfce4-panel|Wrapper-2.0" | grep -v "10x10" > /tmp/barre-macos.txt 2>&1
-            import -window root captures/6-macos.png
-            /tmp/ram.sh "macOS Tahoe"
-            echo "== Dock macOS" >> captures/diagnostic.txt; dconf read /net/launchpad/plank/docks/dock1/dock-items >> captures/diagnostic.txt
-            linxos-spotlight & sleep 3
-            import -window root captures/6b-macos-spotlight.png
-            pkill -x rofi; sleep 1
-            xfce4-popup-applicationsmenu & sleep 3
-            import -window root captures/6c-macos-menu-logo.png
-            xdotool key Escape 2>/dev/null; xfce4-popup-applicationsmenu; sleep 1
-            { echo "== Thèmes installés"; ls /usr/share/themes; echo; ls /usr/share/icons;
-              echo "== Réglages appliqués (macOS)"; xfconf-query -c xsettings -p /Net/ThemeName; xfconf-query -c xsettings -p /Net/IconThemeName; xfconf-query -c xfwm4 -p /general/theme;
-              echo "== Journaux du changement d interface"; cat /tmp/windows.log /tmp/macos.log; echo "== Barre (macOS)"; cat /home/lynx/.cache/linxos-panneau.log; xfconf-query -c xfce4-panel -p /panels/panel-1/plugin-ids 2>&1 | paste -sd" "; ps -u lynx -o pid,ppid,etime,stat,args | grep -E "xfce4-panel|xfconfd" | grep -v grep;
-              echo "== Applications de bureautique"; ls /usr/share/applications | grep -iE "abiword|gnumeric|epiphany";
-              echo "== Greffons (macOS)"; cat /tmp/barre-macos.txt; echo "== Panneau"; ps -u lynx -o args | grep -E "wrapper|panel|plank" | grep -v grep; } > captures/diagnostic.txt 2>&1
-            xfce4-session-logout --logout --fast 2>/dev/null; sleep 3
-            pkill -u lynx -x xfce4-session; pkill -u lynx -x xfwm4; pkill -u lynx -x plank; pkill -u lynx -x picom; pkill -u lynx -x xfdesktop; pkill -u lynx -x xfce4-panel; sleep 3
-          '
+          # Tout arrêter sauf le serveur graphique entre deux sessions
+          fin() { for p in $(pgrep -u lynx); do [ $p = $XP ] || [ $p = $$ ] || kill $p 2>/dev/null; done; sleep 3; }
+          cap() { import -window root "captures/$1.png"; }
+          for I in expert windows macos; do
+            # 1. Choisir l'interface, puis fermer la session
+            dbus-run-session -- bash -c "startxfce4 >/tmp/xfce-\$0.log 2>&1 & sleep 30; linxos-interface \$0 >/tmp/\$0.log 2>&1; sleep 10" $I
+            fin
+            # 2. Session neuve : ce que voit l'utilisateur à la connexion suivante
+            dbus-run-session -- bash -c '
+              I=$0
+              cap() { import -window root "captures/$1.png"; }
+              startxfce4 >/tmp/xfce2-$I.log 2>&1 &
+              sleep 45
+              case $I in expert) cap 1-expert ;; windows) cap 4-windows ;; macos) cap 6-macos ;; esac
+              /tmp/ram.sh "$I"
+              case $I in
+                expert)
+                  linxos-activites & sleep 5; cap 2-expert-activites; pkill -x rofi; sleep 1 ;;
+                windows)
+                  linxos-demarrer & sleep 4; cap 5-windows-demarrer
+                  xdotool key alt+2; sleep 4; cap 5b-windows-toutes; pkill -x rofi; sleep 1
+                  linxos-demarrer & sleep 3; xdotool key alt+1; sleep 3; cap 5c-windows-alimentation; pkill -x rofi; sleep 1
+                  linxos-reglages-rapides & sleep 3; cap 5d-windows-reglages-rapides; pkill -x rofi; sleep 1
+                  linxos-menu-rapide & sleep 3; cap 5e-windows-menu-rapide; pkill -x rofi; sleep 1
+                  thunar /home/lynx & sleep 4; cap 5f-windows-explorateur ;;
+                macos)
+                  thunar /home/lynx & sleep 5; cap 6a-macos-fichiers
+                  xwininfo -root -tree | grep -iE "xfce4-panel|wrapper" | grep -v "10x10" > /tmp/barre-macos.txt 2>&1
+                  linxos-spotlight & sleep 3; cap 6b-macos-spotlight; pkill -x rofi; sleep 1
+                  linxos-reglages-rapides & sleep 3; cap 6d-macos-centre-controle; pkill -x rofi; sleep 1
+                  xfce4-popup-applicationsmenu & sleep 3; cap 6c-macos-menu-logo; xdotool key Escape; sleep 1 ;;
+              esac
+              { echo "== $I"; cat /home/lynx/.cache/linxos-panneau.log 2>/dev/null; ps -u lynx -o args | grep -E "wrapper|panel|plank|power" | grep -v grep
+                xfconf-query -c xfce4-panel -l -v 2>/dev/null | grep -E "plugin-ids|/plugins/plugin-[0-9]+ "; } >> captures/diagnostic.txt 2>&1
+              # xfce4-session : mémoire privée ou partagée ?
+              p=$(pgrep -u lynx -x xfce4-session); [ -n "$p" ] && { echo "== xfce4-session ($I)"; grep -E "^(Rss|Pss|Pss_Anon|Pss_File|Private_Dirty|Shared_Clean)" /proc/$p/smaps_rollup; } >> captures/diagnostic.txt
+            ' $I
+            fin
+          done
+          { echo "== Greffons de la barre (X-XFCE-Internal)"; grep -Hi "X-XFCE-Internal" /usr/share/xfce4/panel/plugins/*.desktop; dpkg-divert --list | grep linxos; cat /tmp/barre-macos.txt; } >> captures/diagnostic.txt 2>&1
           # Interface Lite (Enlightenment) : session à part
           dbus-run-session -- bash -c '
             /usr/bin/linxos-lite-session >/tmp/lite.log 2>&1 &
             sleep 35
             import -window root captures/7-lite.png
-            /tmp/ram.sh Lite
+            /tmp/ram.sh lite
             thunar /usr/share & sleep 4
             import -window root captures/8-lite-fenetre.png
           '
-          xp=$(pgrep -x Xvfb); echo "Serveur graphique (Xvfb) : $(( $(awk '/^Pss:/{print $2}' /proc/$xp/smaps_rollup)/1024 )) Mo" >> captures/ram.txt
+          fin
+          echo "Serveur graphique de test (Xvfb, compté ci-dessus) : $(( $(awk '/^Pss:/{print $2}' /proc/$XP/smaps_rollup)/1024 )) Mo" >> captures/ram.txt
           SESSION
           chmod +x /tmp/session.sh
-          su lynx -c /tmp/session.sh || true
-          cat captures/ram.txt || true
+          su lynx -c /tmp/session.sh
+          cat captures/ram.txt
           echo "--- diagnostic"; cat captures/diagnostic.txt || true
           echo "--- lite"; cat /tmp/lite.log || true
           ls -l captures
+          # Le contrôle échoue s'il manque une capture ou une mesure
+          for c in 1-expert 2-expert-activites 4-windows 5-windows-demarrer 6-macos 6b-macos-spotlight 7-lite; do
+            [ -s "captures/$c.png" ] || { echo "Capture manquante : $c"; exit 1; }
+          done
+          for i in expert windows macos lite; do grep -q "== $i :" captures/ram.txt || { echo "Mesure manquante : $i"; exit 1; }; done
 
       - uses: actions/upload-artifact@v4
         with:

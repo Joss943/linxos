@@ -1,0 +1,10 @@
+/* Lynx OS : menu Démarrer, « Toutes les applications » (liste alphabétique) */
+@import "/usr/share/linxos/rofi/demarrer.rasi"
+titre { children: [ textbox-epingle, button-toutes ]; }
+textbox-epingle { content: "Toutes les applications"; }
+button-toutes { content: "‹  Retour"; action: "kb-custom-3"; }
+listview { columns: 1; lines: 10; flow: vertical; spacing: 0; scrollbar: true; }
+scrollbar { handle-width: 3px; handle-color: #00000040; }
+element { orientation: horizontal; padding: 6px 10px; spacing: 14px; }
+element-icon { size: 24px; }
+element-text { horizontal-align: 0; vertical-align: 0.5; font: "Inter 10"; }

@@ -1,0 +1,55 @@
+#!/bin/bash
+# Lynx OS : réglages rapides (Win+A sous Windows 11, centre de contrôle sous macOS).
+# Wi-Fi, Bluetooth, mode avion, éclairage nocturne, ne pas déranger, son, performances.
+# Ne tourne que lorsqu'il est ouvert. Un second appui le ferme.
+set -u
+pkill -x rofi 2>/dev/null && exit 0
+CONF="$HOME/.config/linxos"; mkdir -p "$CONF"
+I=$(cat "$CONF/interface" 2>/dev/null || echo expert)
+etat() { [ "$1" = 1 ] && echo "activé" || echo "désactivé"; }
+
+wifi=0;  [ "$(nmcli radio wifi 2>/dev/null)" = enabled ] && wifi=1
+bt=0;    bluetoothctl show 2>/dev/null | grep -q "Powered: yes" && bt=1
+avion=0; [ -f "$CONF/mode-avion" ] && avion=1
+nuit=0;  [ -f "$CONF/eclairage-nocturne" ] && nuit=1
+dnd=0;   [ "$(xfconf-query -c xfce4-notifyd -p /do-not-disturb 2>/dev/null)" = true ] && dnd=1
+perf=0;  [ -f "$CONF/performances" ] && perf=1
+v=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null)   # « Volume: 0.40 [MUTED] »
+son=$(awk '{printf "%d%%", $2*100}' <<<"$v")
+muet=$(grep -q MUTED <<<"$v" && echo " (coupé)")
+
+lignes=(
+  "Wi-Fi : $(etat $wifi)\0icon\x1fnetwork-wireless-symbolic"
+  "Bluetooth : $(etat $bt)\0icon\x1fbluetooth-symbolic"
+  "Mode avion : $(etat $avion)\0icon\x1fairplane-mode-symbolic"
+  "Éclairage nocturne : $(etat $nuit)\0icon\x1fweather-clear-night-symbolic"
+  "Ne pas déranger : $(etat $dnd)\0icon\x1fnotifications-disabled-symbolic"
+  "Mode performances : $(etat $perf)\0icon\x1fpower-profile-performance-symbolic"
+  "Son : ${son:-?}${muet}  (cliquer pour couper ou rétablir)\0icon\x1faudio-volume-high-symbolic"
+  "Paramètres réseau…\0icon\x1fpreferences-system-network-symbolic"
+  "Tous les paramètres…\0icon\x1fpreferences-system-symbolic"
+)
+case "$I" in
+  macos) pos='window { location: north east; anchor: north east; x-offset: -8px; y-offset: 32px; }' ;;
+  windows) pos='window { location: south east; anchor: south east; x-offset: -12px; y-offset: -60px; }' ;;
+  *) pos='window { location: north east; anchor: north east; x-offset: -8px; y-offset: 40px; }' ;;
+esac
+ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo Adwaita)
+c=$(printf '%b\n' "${lignes[@]}" | rofi -dmenu -i -p "" -no-custom -show-icons -icon-theme "$ICONES" \
+    -format i -theme /usr/share/linxos/rofi/reglages-rapides.rasi -theme-str "$pos") || exit 0
+
+case "$c" in
+  0) nmcli radio wifi "$([ $wifi = 1 ] && echo off || echo on)" ;;
+  1) bluetoothctl power "$([ $bt = 1 ] && echo off || echo on)" >/dev/null ;;
+  2) if [ $avion = 1 ]; then rm -f "$CONF/mode-avion"; nmcli radio all on; bluetoothctl power on >/dev/null
+     else touch "$CONF/mode-avion"; nmcli radio all off; bluetoothctl power off >/dev/null; fi ;;
+  3) # Éclairage nocturne : teinte chaude sur tous les écrans (sans programme en arrière-plan)
+     if [ $nuit = 1 ]; then rm -f "$CONF/eclairage-nocturne"; g=1:1:1; else touch "$CONF/eclairage-nocturne"; g=1:0.85:0.7; fi
+     for o in $(xrandr --listactivemonitors 2>/dev/null | awk 'NR>1{print $NF}'); do xrandr --output "$o" --gamma "$g"; done ;;
+  4) xfconf-query -c xfce4-notifyd -p /do-not-disturb -n -t bool -s "$([ $dnd = 1 ] && echo false || echo true)" ;;
+  5) exec /usr/bin/linxos-interface --performances ;;
+  6) wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle ;;
+  7) exec nm-connection-editor ;;
+  8) exec xfce4-settings-manager ;;
+esac
+exit 0

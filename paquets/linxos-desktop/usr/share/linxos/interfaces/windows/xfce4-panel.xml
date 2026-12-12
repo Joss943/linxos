@@ -34,56 +34,12 @@
       <property name="expand" type="bool" value="true"/>
       <property name="style" type="uint" value="0"/>
     </property>
-    <!-- Menu Démarrer (logo Lynx) avec recherche -->
-    <property name="plugin-2" type="string" value="whiskermenu">
-      <property name="button-icon" type="string" value="linxos-logo"/>
-      <property name="show-button-title" type="bool" value="false"/>
-      <property name="show-button-icon" type="bool" value="true"/>
-      <property name="position-search-alternate" type="bool" value="false"/>
-      <property name="position-commands-alternate" type="bool" value="false"/>
-      <!-- Grille d'icônes « Épinglé », catégories en ligne, sans descriptions (comme Windows 11) -->
-      <property name="view-mode" type="int" value="0"/>
-      <property name="default-category" type="int" value="0"/>
-      <property name="launcher-show-description" type="bool" value="false"/>
-      <property name="launcher-icon-size" type="int" value="3"/>
-      <property name="position-categories-horizontal" type="bool" value="true"/>
-      <property name="category-show-name" type="bool" value="false"/>
-      <property name="profile-shape" type="int" value="0"/>
-      <property name="menu-width" type="int" value="620"/>
-      <property name="menu-height" type="int" value="700"/>
-      <property name="menu-opacity" type="int" value="92"/>
-      <!-- Comme Windows 11 : compte et bouton d'alimentation en bas du menu -->
-      <property name="position-profile-alternate" type="bool" value="true"/>
-      <property name="show-command-settings" type="bool" value="true"/>
-      <property name="show-command-lockscreen" type="bool" value="true"/>
-      <property name="show-command-switchuser" type="bool" value="false"/>
-      <property name="show-command-logoutuser" type="bool" value="false"/>
-      <property name="show-command-menueditor" type="bool" value="false"/>
-      <property name="show-command-profile" type="bool" value="false"/>
-      <property name="show-command-logout" type="bool" value="true"/>
-      <property name="show-command-restart" type="bool" value="true"/>
-      <property name="show-command-shutdown" type="bool" value="true"/>
-      <property name="show-command-suspend" type="bool" value="false"/>
-      <property name="show-command-hibernate" type="bool" value="false"/>
-      <property name="show-command-lockscreen" type="bool" value="true"/>
-      <property name="show-command-logout" type="bool" value="true"/>
-      <property name="show-command-shutdown" type="bool" value="true"/>
-      <property name="show-command-restart" type="bool" value="true"/>
-      <property name="show-command-switchuser" type="bool" value="false"/>
-      <property name="show-command-settings" type="bool" value="true"/>
-      <property name="show-command-menueditor" type="bool" value="false"/>
-      <property name="show-command-profile" type="bool" value="false"/>
-      <property name="favorites" type="array">
-        <value type="string" value="org.gnome.Epiphany.desktop"/>
-        <value type="string" value="thunar.desktop"/>
-        <value type="string" value="xfce4-terminal.desktop"/>
-        <value type="string" value="abiword.desktop"/>
-        <value type="string" value="org.gnumeric.gnumeric.desktop"/>
-        <value type="string" value="mousepad.desktop"/>
-        <value type="string" value="linxos-applis.desktop"/>
-        <value type="string" value="linxos-interface.desktop"/>
-        <value type="string" value="xfce-settings-manager.desktop"/>
+    <!-- Bouton Démarrer (logo Lynx) : menu linxos-demarrer, lancé seulement à l'ouverture -->
+    <property name="plugin-2" type="string" value="launcher">
+      <property name="items" type="array">
+        <value type="string" value="demarrer.desktop"/>
       </property>
+      <property name="show-tooltips" type="bool" value="false"/>
     </property>
     <!-- Applications épinglées et fenêtres ouvertes -->
     <property name="plugin-3" type="string" value="docklike"/>

@@ -6,7 +6,7 @@ window {
     border-radius: 8px; padding: 6px;
 }
 mainbox { children: [ listview ]; }
-listview { lines: 12; fixed-height: false; scrollbar: false; spacing: 1px; }
+listview { lines: 13; fixed-height: false; scrollbar: false; spacing: 1px; }
 element { padding: 6px 12px; border-radius: 4px; }
 element selected { background-color: #0067c01f; }
 element-text { vertical-align: 0.5; }

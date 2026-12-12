@@ -1,0 +1,12 @@
+/* Lynx OS : menu d'alimentation du menu Démarrer (interface Windows 11) */
+* { font: "Inter 10"; background-color: transparent; text-color: #1b1b1f; }
+window {
+    location: south; anchor: south; x-offset: 200px; y-offset: -108px;
+    width: 220px; background-color: #f6f6f8f5; border: 1px; border-color: #00000022;
+    border-radius: 8px; padding: 6px;
+}
+mainbox { children: [ listview ]; }
+listview { lines: 5; fixed-height: false; scrollbar: false; spacing: 1px; }
+element { padding: 8px 14px; border-radius: 4px; cursor: pointer; }
+element selected { background-color: #0067c01f; }
+element-text { vertical-align: 0.5; cursor: inherit; }

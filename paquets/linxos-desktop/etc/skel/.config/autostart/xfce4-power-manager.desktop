@@ -1,0 +1,7 @@
+[Desktop Entry]
+# Lynx OS : le gestionnaire d'énergie n'est lancé que sur un portable
+# (voir /etc/xdg/autostart/linxos-energie.desktop) : environ 20 Mo de moins ailleurs
+Type=Application
+Name=Gestionnaire d'alimentation
+Exec=xfce4-power-manager
+Hidden=true

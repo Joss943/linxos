@@ -1,0 +1,54 @@
+/* Lynx OS : menu Démarrer façon Windows 11 (recherche, épinglé, compte, alimentation) */
+* {
+    font: "Inter 10";
+    fond: #f3f3f3f7;
+    bas: #e8e8ebf2;
+    texte: #1b1b1f;
+    discret: #5f5f66;
+    accent: #005fb8;
+    background-color: transparent;
+    text-color: @texte;
+}
+window {
+    location: south; anchor: south; y-offset: -60px;
+    width: 640px;
+    background-color: @fond;
+    border: 1px; border-color: #0000001f; border-radius: 8px;
+    padding: 0;
+}
+mainbox { children: [ haut, bas ]; spacing: 0; }
+haut { orientation: vertical; children: [ inputbar, titre, listview ]; padding: 30px 32px 20px; spacing: 18px; }
+
+inputbar {
+    children: [ icone-loupe, entry ];
+    background-color: #ffffff; border: 1px 1px 2px 1px; border-color: #0000001a #0000001a @accent #0000001a;
+    border-radius: 18px; padding: 8px 14px; spacing: 10px;
+}
+icone-loupe { expand: false; filename: "system-search-symbolic"; size: 16px; vertical-align: 0.5; }
+entry { placeholder: "Rechercher des applications, des paramètres et des documents"; placeholder-color: @discret; vertical-align: 0.5; cursor: text; }
+
+titre { orientation: horizontal; children: [ textbox-epingle, button-toutes ]; expand: false; }
+textbox-epingle { content: "Épinglé"; font: "Inter Semi-Bold 11"; vertical-align: 0.5; }
+button-toutes {
+    content: "Toutes les applications  ›"; expand: false; action: "kb-custom-2";
+    background-color: #ffffffb3; border: 1px; border-color: #0000001a; border-radius: 4px;
+    padding: 4px 10px; cursor: pointer;
+}
+
+listview {
+    columns: 6; lines: 3; fixed-columns: true; fixed-height: true;
+    scrollbar: false; spacing: 6px; cycle: false; layout: vertical; flow: horizontal;
+}
+element { orientation: vertical; padding: 10px 2px 8px; border-radius: 4px; spacing: 6px; cursor: pointer; }
+element selected { background-color: #ffffffcc; }
+element-icon { size: 32px; horizontal-align: 0.5; cursor: inherit; }
+element-text { horizontal-align: 0.5; font: "Inter 9"; cursor: inherit; }
+
+bas {
+    orientation: horizontal; children: [ icon-compte, textbox-compte, icon-alim ];
+    background-color: @bas; border: 1px 0 0; border-color: #0000000f;
+    border-radius: 0 0 8px 8px; padding: 12px 52px; spacing: 12px; expand: false;
+}
+icon-compte { expand: false; filename: "avatar-default"; size: 30px; vertical-align: 0.5; }
+textbox-compte { content: ""; vertical-align: 0.5; }
+icon-alim { expand: false; filename: "system-shutdown-symbolic"; size: 18px; vertical-align: 0.5; action: "kb-custom-1"; cursor: pointer; }

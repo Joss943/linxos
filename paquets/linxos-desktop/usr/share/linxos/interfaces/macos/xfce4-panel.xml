@@ -2,15 +2,20 @@
 <!-- Lynx OS, interface « macOS Tahoe » : fine barre de menus en haut, dock en bas (Plank) -->
 <channel name="xfce4-panel" version="1.0">
   <property name="configver" type="int" value="2"/>
+  <!-- Deux barres qui prennent juste la place de leur contenu, comme la barre
+       transparente de macOS Tahoe : à gauche le logo et les menus de l'application
+       (collés au logo), à droite les icônes d'état et l'heure. -->
   <property name="panels" type="array">
     <value type="int" value="1"/>
+    <value type="int" value="2"/>
     <property name="dark-mode" type="bool" value="true"/>
     <property name="panel-1" type="empty">
       <property name="position" type="string" value="p=6;x=0;y=0"/>
-      <property name="length" type="double" value="100"/>
       <property name="position-locked" type="bool" value="true"/>
       <property name="size" type="uint" value="28"/>
       <property name="icon-size" type="uint" value="16"/>
+      <property name="length" type="double" value="1"/>
+      <property name="length-adjust" type="bool" value="true"/>
       <property name="background-style" type="uint" value="1"/>
       <property name="background-rgba" type="array">
         <value type="double" value="0.06"/><value type="double" value="0.06"/>
@@ -19,11 +24,26 @@
       <property name="plugin-ids" type="array">
         <value type="int" value="1"/>
         <value type="int" value="2"/>
-        <value type="int" value="3"/>
+      </property>
+    </property>
+    <property name="panel-2" type="empty">
+      <property name="position" type="string" value="p=2;x=0;y=0"/>
+      <property name="position-locked" type="bool" value="true"/>
+      <property name="size" type="uint" value="28"/>
+      <property name="icon-size" type="uint" value="16"/>
+      <property name="length" type="double" value="1"/>
+      <property name="length-adjust" type="bool" value="true"/>
+      <property name="background-style" type="uint" value="1"/>
+      <property name="background-rgba" type="array">
+        <value type="double" value="0.06"/><value type="double" value="0.06"/>
+        <value type="double" value="0.08"/><value type="double" value="0.18"/>
+      </property>
+      <property name="plugin-ids" type="array">
         <value type="int" value="4"/>
         <value type="int" value="5"/>
         <value type="int" value="6"/>
         <value type="int" value="7"/>
+        <value type="int" value="9"/>
         <value type="int" value="8"/>
       </property>
     </property>
@@ -45,11 +65,6 @@
       <property name="compact-mode" type="bool" value="false"/>
       <property name="expand" type="bool" value="false"/>
     </property>
-    <!-- Le séparateur occupe l'espace libre : les menus restent collés au logo -->
-    <property name="plugin-3" type="string" value="separator">
-      <property name="expand" type="bool" value="true"/>
-      <property name="style" type="uint" value="0"/>
-    </property>
     <property name="plugin-4" type="string" value="systray">
       <property name="square-icons" type="bool" value="true"/>
       <property name="icon-size" type="int" value="16"/>
@@ -62,6 +77,13 @@
     <property name="plugin-7" type="string" value="launcher">
       <property name="items" type="array">
         <value type="string" value="spotlight.desktop"/>
+      </property>
+      <property name="show-tooltips" type="bool" value="false"/>
+    </property>
+    <!-- Centre de contrôle (Wi-Fi, Bluetooth, son, éclairage nocturne…) -->
+    <property name="plugin-9" type="string" value="launcher">
+      <property name="items" type="array">
+        <value type="string" value="centre-controle.desktop"/>
       </property>
       <property name="show-tooltips" type="bool" value="false"/>
     </property>

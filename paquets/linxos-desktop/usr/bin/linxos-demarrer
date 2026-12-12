@@ -1,0 +1,61 @@
+#!/bin/bash
+# Lynx OS (interface Windows 11) : menu Démarrer. Un second appui le ferme.
+# Ne tourne que lorsqu'il est ouvert (aucune mémoire utilisée le reste du temps).
+#   linxos-demarrer           applications épinglées + recherche
+#   linxos-demarrer --toutes  toutes les applications, par ordre alphabétique
+#   linxos-demarrer --alim    menu d'alimentation
+set -u
+pkill -x rofi 2>/dev/null && exit 0
+T=/usr/share/linxos/rofi
+ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo Win11)
+NOM=$(getent passwd "$USER" | cut -d: -f5 | cut -d, -f1); NOM=${NOM:-$USER}
+NOM=${NOM//\"/}
+AVATAR=avatar-default
+for f in "/var/lib/AccountsService/icons/$USER" "$HOME/.face"; do [ -r "$f" ] && { AVATAR=$f; break; }; done
+CACHE=${XDG_CACHE_HOME:-$HOME/.cache}
+
+# Applications épinglées : en tête de liste (historique de rofi amorcé une fois)
+EPINGLE="org.gnome.Epiphany.desktop thunar.desktop xfce4-terminal.desktop abiword.desktop
+org.gnumeric.gnumeric.desktop mousepad.desktop org.xfce.ristretto.desktop atril.desktop
+mpv.desktop galculator.desktop linxos-applis.desktop xfce-settings-manager.desktop
+linxos-interface.desktop xfce4-taskmanager.desktop xfce4-screenshooter.desktop
+org.xfce.mousepad.desktop"
+H="$CACHE/rofi3.druncache"
+if [ ! -s "$H" ]; then
+  mkdir -p "$CACHE"; n=1000
+  for id in $EPINGLE; do
+    [ -f "/usr/share/applications/$id" ] && { echo "$n $id"; n=$((n - 10)); }
+  done > "$H"
+fi
+
+alim() {
+  local c
+  c=$(printf '%s\n' "Verrouiller" "Mettre en veille" "Se déconnecter" "Redémarrer" "Arrêter" |
+    rofi -dmenu -i -p "" -no-custom -theme "$T/alimentation.rasi") || return 0
+  case "$c" in
+    "Verrouiller") exec xflock4 ;;
+    "Mettre en veille") exec systemctl suspend ;;
+    "Se déconnecter") exec xfce4-session-logout --logout --fast ;;
+    "Redémarrer") exec xfce4-session-logout --reboot --fast ;;
+    "Arrêter") exec xfce4-session-logout --halt --fast ;;
+  esac
+}
+
+compte="textbox-compte { content: \"$NOM\"; } icon-compte { filename: \"$AVATAR\"; }"
+case "${1:-}" in
+  --alim) alim; exit 0 ;;
+  --toutes)
+    rofi -show drun -modi drun -theme "$T/demarrer-toutes.rasi" -theme-str "$compte" \
+      -show-icons -icon-theme "$ICONES" -drun-display-format "{name}" -disable-history \
+      -kb-cancel "Escape,Super_L" ;;
+  *)
+    rofi -show drun -modi drun -theme "$T/demarrer.rasi" -theme-str "$compte" \
+      -show-icons -icon-theme "$ICONES" -drun-display-format "{name}" \
+      -kb-cancel "Escape,Super_L" ;;
+esac
+case $? in
+  10) alim ;;                               # bouton d'alimentation (ou Alt+1)
+  11) exec "$0" --toutes ;;                 # « Toutes les applications » (Alt+2)
+  12) exec "$0" ;;                          # « Retour » (Alt+3)
+esac
+exit 0

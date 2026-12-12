@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Énergie (portables)
+Comment=Batterie, luminosité et couvercle : seulement si l'ordinateur a une batterie
+Exec=/usr/libexec/linxos/energie
+OnlyShowIn=XFCE;
+NoDisplay=true

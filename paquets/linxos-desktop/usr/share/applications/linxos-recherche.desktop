@@ -3,6 +3,6 @@ Type=Application
 Name=Rechercher
 Name[en]=Search
 Comment=Rechercher une application
-Exec=xfce4-popup-whiskermenu
+Exec=/usr/bin/linxos-demarrer
 Icon=system-search
 NoDisplay=true

@@ -5,6 +5,7 @@
 #   linxos-interface --premier-demarrage  fenêtre de choix, une seule fois
 #   linxos-interface --actuelle           affiche l'interface en cours
 #   linxos-interface --outils-expert      installe les outils Expert
+#   linxos-interface --performances [on|off]  coupe ou rétablit les effets
 # Tout se fait dans la session de l'utilisateur : aucun mot de passe, rien d'installé.
 set -uo pipefail
 CONF="$HOME/.config/linxos"
@@ -13,6 +14,12 @@ DIR=/usr/share/linxos/interfaces
 mkdir -p "$CONF"
 
 actuelle() { cat "$ETAT" 2>/dev/null || echo expert; }
+# Notification (sans dépendre de notify-send)
+notifier() {
+  gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications \
+    --method org.freedesktop.Notifications.Notify Lynx 0 linxos-logo "$1" "$2" '[]' '{}' 5000 >/dev/null 2>&1 || true
+}
+batterie() { grep -qsx Battery /sys/class/power_supply/*/type; }
 
 # Premier thème installé parmi les noms proposés (les thèmes peuvent changer de nom)
 theme_gtk() { local t; for t in "$@"; do [ -d "/usr/share/themes/$t/gtk-3.0" ] && { echo "$t"; return; }; done; echo Adwaita-dark; }
@@ -50,6 +57,13 @@ panneau() {
   cp "$src/xfce4-panel.xml" "$dst/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
   cp "$src"/*.rc "$dst/panel/" 2>/dev/null || true
   cp -r "$src"/launcher-* "$dst/panel/" 2>/dev/null || true
+  # PC sans batterie : pas d'indicateur de batterie dans la barre
+  if ! batterie; then
+    local n
+    n=$(sed -n 's/.*name="plugin-\([0-9]*\)" type="string" value="power-manager-plugin".*/\1/p' "$dst/xfconf/xfce-perchannel-xml/xfce4-panel.xml")
+    [ -n "$n" ] && sed -i "/<property name=\"plugin-ids\"/,/<\/property>/{/<value type=\"int\" value=\"$n\"\/>/d}" \
+      "$dst/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
+  fi
   # 3. Relancer la barre (journal dans ~/.cache/linxos-panneau.log)
   return 0
 }
@@ -67,15 +81,14 @@ lancer_panneau() {
   return 0
 }
 
-# Vrai si chaque greffon externe de la barre a bien son processus
+# Vrai si chaque greffon externe de la barre a bien son processus (appmenu)
 greffons_ok() {
   local id nom
   for id in $(xfconf-query -c xfce4-panel -p /panels/panel-1/plugin-ids 2>/dev/null | grep -E '^[0-9]+$'); do
     nom=$(xfconf-query -c xfce4-panel -p "/plugins/plugin-$id" 2>/dev/null)
-    case "$nom" in
-      whiskermenu|docklike|appmenu|pulseaudio|power-manager-plugin|genmon)
-        pgrep -u "$USER" -f "wrapper-2.0 .*/lib$nom[^ ]*\.so $id |wrapper-2.0 .* $id [0-9]+ $nom " >/dev/null || return 1 ;;
-    esac
+    # Seuls les greffons qui tournent à part (X-XFCE-Internal=false) ont leur processus
+    grep -qsi '^X-XFCE-Internal=false' "/usr/share/xfce4/panel/plugins/$nom.desktop" || continue
+    pgrep -u "$USER" -f "wrapper-2.0 .*/lib$nom[^ ]*\.so $id |wrapper-2.0 .* $id [0-9]+ $nom " >/dev/null || return 1
   done
   return 0
 }
@@ -108,7 +121,8 @@ dock() { # dock on|off [thème] [zoom] [éléments…]
     rm -f "$CONF/sans-dock"
     [ $# -gt 3 ] && elements_dock "${@:4}"
     dconf write /net/launchpad/plank/docks/dock1/theme "'$2'"
-    dconf write /net/launchpad/plank/docks/dock1/zoom-enabled "$3"
+    if [ -f "$CONF/performances" ]; then dconf write /net/launchpad/plank/docks/dock1/zoom-enabled false
+    else dconf write /net/launchpad/plank/docks/dock1/zoom-enabled "$3"; fi
     # macOS : dock fin comme sur Mac (icônes de 38 px, grossies au survol)
     if [ "$2" = LinX-Tahoe ]; then
       dconf write /net/launchpad/plank/docks/dock1/icon-size 38
@@ -196,7 +210,7 @@ presse_papiers() {
 # Raccourcis propres à une interface : retirés avant d'appliquer la suivante
 nettoyer_raccourcis() {
   local k
-  for k in "<Super>r" "<Super>i" "<Super>v" "<Super>x" "<Super>p" "<Super><Shift>s" "<Super>Print" "<Super>Tab" \
+  for k in "<Super>r" "<Super>i" "<Super>v" "<Super>x" "<Super>p" "<Super>a" "<Super>s" "<Super><Shift>s" "<Super>Print" "<Super>Tab" \
            "<Super>comma" "<Super><Shift>3" "<Super><Shift>4" "<Super><Shift>5" "<Super><Alt>Escape" \
            "<Primary>Up" "<Super>Return" "<Super>l" "<Super>space"; do
     xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/$k" -r 2>/dev/null || true
@@ -233,6 +247,27 @@ effets() {
   pkill -USR1 -u "$USER" -x picom 2>/dev/null || true
 }
 
+# Mode performances : sans transparence, ombres ni animations (vieux PC, petite
+# carte graphique). L'apparence choisie reste la même.
+performances() { # on|off|bascule
+  local m=$1
+  [ "$m" = bascule ] && { [ -f "$CONF/performances" ] && m=off || m=on; }
+  if [ "$m" = on ]; then
+    touch "$CONF/performances" "$CONF/sans-effets"
+    pkill -u "$USER" -x picom 2>/dev/null || true
+    xq xsettings /Gtk/EnableAnimations bool false
+    dconf write /net/launchpad/plank/docks/dock1/zoom-enabled false 2>/dev/null || true
+  else
+    rm -f "$CONF/performances" "$CONF/sans-effets"
+    xfconf-query -c xsettings -p /Gtk/EnableAnimations -r 2>/dev/null || true
+    [ "$(actuelle)" = macos ] && dconf write /net/launchpad/plank/docks/dock1/zoom-enabled true 2>/dev/null
+    [ -n "${DISPLAY:-}" ] && { setsid /usr/bin/linxos-compositeur >/dev/null 2>&1 & }
+  fi
+  notifier "Mode performances" \
+    "$([ "$m" = on ] && echo "Activé : effets et animations coupés." || echo "Désactivé : effets rétablis.")"
+  return 0
+}
+
 touche_super() { xq xfce4-keyboard-shortcuts /commands/custom/Super_L string "$1"; }
 
 session_lite() { # session proposée par défaut à la prochaine connexion
@@ -246,6 +281,9 @@ session_lite() { # session proposée par défaut à la prochaine connexion
 fond_ecran() {
   local img=/usr/share/backgrounds/linxos/$1.png prop m ws
   [ -f "$img" ] || img=/usr/share/backgrounds/linxos/linxos.png
+  # Une seule image en mémoire pour tous les espaces de travail
+  xq xfce4-desktop /backdrop/single-workspace-mode bool true
+  xq xfce4-desktop /backdrop/single-workspace-number int 0
   # Propriétés déjà connues, puis chaque écran branché (nom du connecteur : eDP-1, HDMI-1…)
   for prop in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep -E '/last-image$'); do
     xfconf-query -c xfce4-desktop -p "$prop" -s "$img" 2>/dev/null
@@ -267,7 +305,7 @@ css_bureau() {
   [ "$1" = on ] && cat >> "$f" <<'CSS'
 /* linxos-debut */
 XfdesktopIconView, XfdesktopIconView.view, XfdesktopIconView.label {
-  color: #ffffff; text-shadow: 0 1px 3px rgba(0,0,0,0.85);
+  color: #ffffff; text-shadow: 0 1px 2px rgba(0,0,0,0.95), 0 0 6px rgba(0,0,0,0.7);
 }
 /* linxos-fin */
 CSS
@@ -339,6 +377,8 @@ reglages_windows() {
   raccourci "<Super>v" xfce4-clipman-history
   raccourci "<Super>x" /usr/bin/linxos-menu-rapide
   raccourci "<Super>p" "xfce4-display-settings --minimal"
+  raccourci "<Super>a" /usr/bin/linxos-reglages-rapides
+  raccourci "<Super>s" /usr/bin/linxos-demarrer
 }
 
 # macOS Tahoe : bureau épuré, boutons à gauche, Super = Cmd (Super+Espace = recherche)
@@ -441,7 +481,7 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
         "$(theme_icones Win11 Fluent Fluent-light)" "O|HMC" "menu:minimize,maximize,close"
       xq xfwm4 /general/title_alignment string left
       dock off
-      touche_super xfce4-popup-whiskermenu
+      touche_super /usr/bin/linxos-demarrer
       menus_globaux off
       terminal_couleurs windows
       noms_applis thunar "Explorateur de fichiers" xfce-settings-manager "Paramètres" \
@@ -493,6 +533,7 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
 case "${1:-}" in
   --actuelle) actuelle ;;
   --outils-expert) outils_expert demande ;;
+  --performances) performances "${2:-bascule}" ;;
   --en-attente) # appelé à l'ouverture de la session Xfce
     [ -f "$CONF/interface-a-appliquer" ] || exit 0
     c=$(cat "$CONF/interface-a-appliquer"); rm -f "$CONF/interface-a-appliquer"

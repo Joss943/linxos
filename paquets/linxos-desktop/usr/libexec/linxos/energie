@@ -1,0 +1,6 @@
+#!/bin/sh
+# Lynx OS : gestionnaire d'énergie seulement sur un ordinateur à batterie.
+# Sur un PC de bureau, l'extinction de l'écran est faite par le serveur graphique
+# et le bouton d'alimentation par systemd : rien à faire tourner en permanence.
+grep -qsx Battery /sys/class/power_supply/*/type && exec xfce4-power-manager
+exit 0
