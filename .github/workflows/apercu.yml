@@ -93,7 +93,7 @@ jobs:
                   linxos-demarrer & sleep 4; cap 5-windows-demarrer
                   xdotool key alt+2; sleep 4; cap 5b-windows-toutes; pkill -x rofi; sleep 1
                   linxos-demarrer & sleep 3; xdotool key alt+1; sleep 3; cap 5c-windows-alimentation; pkill -x rofi; sleep 1
-                  # Recherche puis Entrée : l'application doit se lancer (linxos-lanceur)
+                  # Recherche puis Entrée : lancement par linxos-lanceur
                   linxos-demarrer & sleep 3; xdotool type --delay 80 "terminal"; sleep 1; cap 5j-windows-recherche
                   xdotool key Return; sleep 4
                   if pgrep -x xfce4-terminal >/dev/null; then echo "Menu Démarrer : lancement OK" >> captures/ram.txt
