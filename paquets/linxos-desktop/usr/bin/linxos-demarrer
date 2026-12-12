@@ -19,7 +19,7 @@ CACHE=${XDG_CACHE_HOME:-$HOME/.cache}
 EPINGLE="org.gnome.Epiphany.desktop thunar.desktop xfce4-terminal.desktop abiword.desktop
 org.gnumeric.gnumeric.desktop mousepad.desktop org.xfce.ristretto.desktop atril.desktop
 mpv.desktop galculator.desktop linxos-applis.desktop xfce-settings-manager.desktop
-linxos-interface.desktop xfce4-taskmanager.desktop xfce4-screenshooter.desktop
+linxos-interface.desktop linxos-taches.desktop xfce4-screenshooter.desktop
 org.xfce.mousepad.desktop"
 H="$CACHE/rofi3.druncache"
 if [ ! -s "$H" ]; then
@@ -52,7 +52,7 @@ securite() {
     "Verrouiller") exec xflock4 ;;
     "Changer d'utilisateur") exec dm-tool switch-to-greeter ;;
     "Se déconnecter") exec xfce4-session-logout --logout --fast ;;
-    "Gestionnaire des tâches") exec xfce4-taskmanager ;;
+    "Gestionnaire des tâches") exec /usr/bin/linxos-taches ;;
     "Redémarrer") exec xfce4-session-logout --reboot --fast ;;
     "Arrêter") exec xfce4-session-logout --halt --fast ;;
   esac

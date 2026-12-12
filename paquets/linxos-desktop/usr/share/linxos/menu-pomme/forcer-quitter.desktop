@@ -2,6 +2,6 @@
 Type=Application
 Name=Forcer à quitter…
 Name[en]=Force Quit…
-Exec=xfce4-taskmanager
+Exec=/usr/bin/linxos-taches --forcer
 Icon=utilities-system-monitor
 Categories=X-Lynx-Pomme;

@@ -18,7 +18,7 @@ jobs:
           sed -i 's/Components: main/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources
           apt-get update --error-on=any
           apt-get install -y --no-install-recommends ca-certificates cargo rustc dpkg-dev librsvg2-bin \
-            git sassc libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache
+            git sassc libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache gcc pkg-config libgtk-3-dev libx11-dev
           # Les paquets Lynx de la branche testée, pas ceux déjà publiés
           paquets/build-debs.sh "$(cat paquets/VERSION)~apercu"
           ls -lh dist
@@ -74,6 +74,13 @@ jobs:
             dbus-run-session -- bash -c '
               I=$0
               cap() { import -window root "captures/$1.png"; }
+              taches() { # taches <touches> <capture> [options] : ouvre par le raccourci, mesure, capture
+                xdotool key "$1"; sleep 4
+                pgrep -x linxos-taches >/dev/null || { echo "!! raccourci $1 sans effet : lancement direct" >> captures/ram.txt; linxos-taches $3 & sleep 4; }
+                P=$(pgrep -x linxos-taches | head -1)
+                [ -n "$P" ] && echo "linxos-taches ouvert ($1) : $(awk "/^Pss:/{print int(\$2/1024)}" /proc/$P/smaps_rollup) Mo PSS" >> captures/ram.txt
+                cap "$2"
+              }
               startxfce4 >/tmp/xfce2-$I.log 2>&1 &
               sleep 45
               case $I in expert) cap 1-expert ;; windows) cap 4-windows ;; macos) cap 6-macos ;; esac
@@ -88,13 +95,18 @@ jobs:
                   linxos-reglages-rapides & sleep 3; cap 5d-windows-reglages-rapides; pkill -x rofi; sleep 1
                   linxos-menu-rapide & sleep 3; cap 5e-windows-menu-rapide; pkill -x rofi; sleep 1
                   linxos-demarrer --securite & sleep 3; cap 5g-windows-ctrl-alt-suppr; pkill -x rofi; sleep 1
-                  thunar /home/lynx & sleep 4; cap 5f-windows-explorateur ;;
+                  thunar /home/lynx & sleep 4; cap 5f-windows-explorateur; pkill -x thunar; sleep 1
+                  taches ctrl+shift+Escape 5h-windows-gestionnaire-taches; pkill -x linxos-taches; sleep 1
+                  linxos-taches --performances & sleep 6; cap 5i-windows-performances; pkill -x linxos-taches; sleep 1 ;;
                 macos)
                   thunar /home/lynx & sleep 5; cap 6a-macos-fichiers
                   xwininfo -root -tree | grep -iE "xfce4-panel|wrapper" | grep -v "10x10" > /tmp/barre-macos.txt 2>&1
                   linxos-spotlight & sleep 3; cap 6b-macos-spotlight; pkill -x rofi; sleep 1
                   linxos-reglages-rapides & sleep 3; cap 6d-macos-centre-controle; pkill -x rofi; sleep 1
-                  xfce4-popup-applicationsmenu & sleep 3; cap 6c-macos-menu-logo; xdotool key Escape; sleep 1 ;;
+                  xfce4-popup-applicationsmenu & sleep 3; cap 6c-macos-menu-logo; xdotool key Escape; sleep 1
+                  pkill -x thunar; sleep 1
+                  taches super+alt+Escape 6e-macos-forcer-quitter --forcer; pkill -x linxos-taches; sleep 1
+                  linxos-taches & sleep 6; cap 6f-macos-moniteur-activite; pkill -x linxos-taches; sleep 1 ;;
               esac
               { echo "== $I"; cat /home/lynx/.cache/linxos-panneau.log 2>/dev/null; ps -u lynx -o args | grep -E "wrapper|panel|plank|power" | grep -v grep
                 xfconf-query -c xfce4-panel -l -v 2>/dev/null | grep -E "plugin-ids|/plugins/plugin-[0-9]+ "; } >> captures/diagnostic.txt 2>&1
@@ -123,7 +135,7 @@ jobs:
           echo "--- lite"; cat /tmp/lite.log || true
           ls -l captures
           # Le contrôle échoue s'il manque une capture ou une mesure
-          for c in 1-expert 2-expert-activites 4-windows 5-windows-demarrer 6-macos 6b-macos-spotlight 7-lite; do
+          for c in 1-expert 2-expert-activites 4-windows 5-windows-demarrer 5h-windows-gestionnaire-taches 5i-windows-performances 6-macos 6b-macos-spotlight 6e-macos-forcer-quitter 6f-macos-moniteur-activite 7-lite; do
             [ -s "captures/$c.png" ] || { echo "Capture manquante : $c"; exit 1; }
           done
           for i in expert windows macos lite; do grep -q "== $i :" captures/ram.txt || { echo "Mesure manquante : $i"; exit 1; }; done

@@ -168,7 +168,7 @@ terminal_couleurs() {
 
 # Noms des applications selon l'interface (menus, dock, barre de menus) :
 # copies locales des lanceurs, renommées ; supprimées en changeant d'interface
-NOMS_IDS="thunar xfce-settings-manager xfce4-taskmanager org.xfce.mousepad mousepad org.xfce.ristretto ristretto xfce4-screenshooter org.xfce.screenshooter"
+NOMS_IDS="thunar xfce-settings-manager linxos-taches org.xfce.mousepad mousepad org.xfce.ristretto ristretto xfce4-screenshooter org.xfce.screenshooter"
 noms_applis() {
   local d="$HOME/.local/share/applications" id nom f
   mkdir -p "$d"
@@ -404,7 +404,7 @@ sans_raccourci() { xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom
 reglages_communs() {
   nettoyer_raccourcis
   raccourci "<Primary><Alt>t" xfce4-terminal
-  raccourci "<Primary><Shift>Escape" xfce4-taskmanager
+  raccourci "<Primary><Shift>Escape" /usr/bin/linxos-taches
   raccourci Print "xfce4-screenshooter -f"
   raccourci "<Shift>Print" "xfce4-screenshooter -r"
   xq xfwm4 /general/tile_on_move bool true
@@ -476,7 +476,7 @@ reglages_macos() {
   raccourci "<Super><Shift>4" "xfce4-screenshooter -r -s \"$bur\""
   raccourci "<Primary><Super>q" xflock4                # Ctrl+Cmd+Q : verrouiller
   raccourci "<Super><Shift>q" "xfce4-session-logout --logout"
-  raccourci "<Super><Alt>Escape" xfce4-taskmanager
+  raccourci "<Super><Alt>Escape" "/usr/bin/linxos-taches --forcer"
   raccourci "<Super><Shift>5" xfce4-screenshooter
   raccourci "<Primary>Up" "/usr/bin/linxos-activites --fenetres"
   raccourci_fenetre "<Super>h" hide_window_key
@@ -566,7 +566,7 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
       menus_globaux off
       terminal_couleurs windows
       noms_applis thunar "Explorateur de fichiers" xfce-settings-manager "Paramètres" \
-        xfce4-taskmanager "Gestionnaire des tâches" "org.xfce.mousepad mousepad" "Bloc-notes" \
+        linxos-taches "Gestionnaire des tâches" "org.xfce.mousepad mousepad" "Bloc-notes" \
         "org.xfce.ristretto ristretto" "Photos" "xfce4-screenshooter org.xfce.screenshooter" "Outil Capture"
       pave_tactile false 1
       presse_papiers on
@@ -586,7 +586,7 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
       menus_globaux on
       terminal_couleurs macos
       noms_applis thunar "Fichiers" xfce-settings-manager "Réglages Système" \
-        xfce4-taskmanager "Moniteur d'activité" "org.xfce.mousepad mousepad" "Éditeur de texte" \
+        linxos-taches "Moniteur d'activité" "org.xfce.mousepad mousepad" "Éditeur de texte" \
         "org.xfce.ristretto ristretto" "Aperçu" "xfce4-screenshooter org.xfce.screenshooter" "Capture d'écran"
       pave_tactile true 0
       presse_papiers off

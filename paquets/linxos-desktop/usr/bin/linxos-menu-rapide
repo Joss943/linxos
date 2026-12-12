@@ -7,7 +7,7 @@ choix=$(printf '%s\n' \
   rofi -dmenu -i -p "" -theme /usr/share/linxos/rofi/menu-rapide.rasi) || exit 0
 case "$choix" in
   "Applications installées") exec /usr/bin/linxos-applis ;;
-  "Gestionnaire des tâches") exec xfce4-taskmanager ;;
+  "Gestionnaire des tâches") exec /usr/bin/linxos-taches ;;
   "Paramètres") exec xfce4-settings-manager ;;
   "Explorateur de fichiers") exec thunar ;;
   "Terminal") exec xfce4-terminal ;;

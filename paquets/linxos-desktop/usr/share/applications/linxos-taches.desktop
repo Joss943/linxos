@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Gestionnaire des tâches
+Name[en]=Task Manager
+GenericName=Moniteur système
+Comment=Voir et arrêter les applications, suivre le processeur, la mémoire, le disque et le réseau
+Keywords=tâches;processus;moniteur;activité;performances;mémoire;processeur;forcer;quitter;task;manager;activity;monitor;
+Exec=/usr/bin/linxos-taches
+Icon=utilities-system-monitor
+Categories=System;Monitor;GTK;
+StartupNotify=true
