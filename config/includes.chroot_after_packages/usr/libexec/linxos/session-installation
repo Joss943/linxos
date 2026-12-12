@@ -1,8 +1,11 @@
 #!/bin/sh
-# Lynx OS (clé USB) : session graphique de l'installateur. Aucun compte n'est créé :
-# elle tourne en mémoire, avec l'interface Lite, et ouvre l'installateur.
-export HOME=/root XDG_RUNTIME_DIR=/run/user/0 LANG="${LANG:-fr_FR.UTF-8}"
+# Lynx OS (clé USB) : session graphique de l'installateur. Aucun compte n'est créé.
+# Le strict minimum, en mémoire : le gestionnaire de fenêtres xfwm4 (sans effets)
+# et l'installateur, relancé s'il se ferme. Thème clair intégré à GTK (Adwaita).
+export HOME=/root XDG_RUNTIME_DIR=/run/user/0 LANG="${LANG:-fr_FR.UTF-8}" GTK_THEME=Adwaita
 mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
-mkdir -p "$HOME/.cache/efreet"
-# Service des menus d'Enlightenment démarré d'abord (sinon : « Efreet did not update cache »)
-exec dbus-run-session -- sh -c 'for e in /usr/bin/efreetd /usr/lib/*/efreet/*/efreetd; do [ -x "$e" ] && { "$e" & break; }; done; sleep 1; exec /usr/bin/linxos-lite-session'
+exec dbus-run-session -- sh -c '
+  xsetroot -solid "#14161c" -cursor_name left_ptr 2>/dev/null
+  xfwm4 --compositor=off --sm-client-disable >/dev/null 2>&1 &
+  sleep 1
+  while :; do /usr/libexec/linxos/installateur; sleep 1; done'

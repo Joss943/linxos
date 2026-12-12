@@ -79,7 +79,7 @@ window.lynx { background: #f6f7f9; }
 .etape.courante { background: rgba(255,255,255,0.09); color: #ffffff; font-weight: 600; }
 .lateral button.quitter { color: #8c90a0; background: none; border: none; box-shadow: none; }
 .lateral button.quitter:hover { color: #ffffff; }
-.contenu { padding: 34px 40px 18px 40px; }
+.contenu { padding: 34px 40px 18px 40px; color: #15171c; }
 .titre { font-size: 22px; font-weight: 700; color: #15171c; }
 .sous-titre { color: #5b5f6d; }
 .bas { padding: 14px 40px 22px 40px; }
@@ -189,6 +189,10 @@ class Installateur(Gtk.Window):
         self.set_position(Gtk.WindowPosition.CENTER)
         self.set_icon_name("linxos-logo")
         self.connect("delete-event", self.fermer)
+        # Thème clair quel que soit le thème du système (textes lisibles sur fond clair)
+        reglages = Gtk.Settings.get_default()
+        if reglages is not None:
+            reglages.set_property("gtk-application-prefer-dark-theme", False)
         prov = Gtk.CssProvider()
         prov.load_from_data(CSS)
         Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov,
@@ -389,7 +393,7 @@ class Installateur(Gtk.Window):
         b.pack_start(g, False, False, 0)
         info = Gtk.Label(xalign=0, wrap=True, margin_top=16)
         info.set_markup(f"<span size='small' foreground='#6b7080'>Mémoire de cet ordinateur : "
-                        f"{self.ram:.1f} Go. Branche-le sur secteur si c'est un portable.</span>")
+                        f"{self.ram:.1f} Go".replace('.', ',') + ". Branche-le sur secteur si c'est un portable.</span>")
         b.pack_start(info, False, False, 0)
         return b
 
