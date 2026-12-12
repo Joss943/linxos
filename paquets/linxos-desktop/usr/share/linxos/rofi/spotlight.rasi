@@ -9,6 +9,7 @@
     text-color: @texte;
 }
 window {
+    transparency: "real";
     location: north;
     anchor: north;
     y-offset: 22%;

@@ -10,6 +10,7 @@
     text-color: @texte;
 }
 window {
+    transparency: "real";
     location: south; anchor: south; y-offset: -60px;
     width: 640px;
     background-color: @fond;
@@ -21,7 +22,7 @@ haut { orientation: vertical; children: [ inputbar, titre, listview ]; padding: 
 
 inputbar {
     children: [ icone-loupe, entry ];
-    background-color: #ffffff; border: 1px 1px 2px 1px; border-color: #0000001a #0000001a @accent #0000001a;
+    background-color: #ffffff; border: 0 0 2px 0; border-color: @accent;
     border-radius: 18px; padding: 8px 14px; spacing: 10px;
 }
 icone-loupe { expand: false; filename: "system-search-symbolic"; size: 16px; vertical-align: 0.5; }

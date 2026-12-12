@@ -1,6 +1,7 @@
 /* Lynx OS : menu rapide Win+X (interface Windows 11), en bas à gauche du bouton Démarrer */
 * { font: "Inter 10"; background-color: transparent; text-color: #1b1b1f; }
 window {
+    transparency: "real";
     location: south; anchor: south; x-offset: -170px; y-offset: -56px;
     width: 260px; background-color: #f6f6f8f2; border: 1px; border-color: #00000022;
     border-radius: 8px; padding: 6px;

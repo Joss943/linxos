@@ -196,14 +196,16 @@ pave_tactile() { # naturel(true|false) toucher(1|0)
 }
 
 # Historique du presse-papiers (Win+V) : seulement sous Windows
+# (même nom que le lancement automatique de Xfce, qu'il remplace : jamais deux à la fois)
 presse_papiers() {
-  local a="$HOME/.config/autostart/linxos-presse-papiers.desktop"
+  local a="$HOME/.config/autostart/xfce4-clipman-plugin-autostart.desktop"
+  mkdir -p "${a%/*}"; rm -f "$HOME/.config/autostart/linxos-presse-papiers.desktop"
   if [ "$1" = on ]; then
-    mkdir -p "${a%/*}"
     printf '[Desktop Entry]\nType=Application\nName=Presse-papiers\nExec=xfce4-clipman\nNoDisplay=true\n' > "$a"
     pgrep -u "$USER" -x xfce4-clipman >/dev/null || { [ -n "${DISPLAY:-}" ] && { setsid xfce4-clipman >/dev/null 2>&1 & }; }
   else
-    rm -f "$a"; pkill -u "$USER" -x xfce4-clipman 2>/dev/null || true
+    printf '[Desktop Entry]\nType=Application\nName=Presse-papiers\nExec=xfce4-clipman\nHidden=true\n' > "$a"
+    pkill -u "$USER" -x xfce4-clipman 2>/dev/null || true
   fi
 }
 
