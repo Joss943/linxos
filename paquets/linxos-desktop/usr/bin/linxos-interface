@@ -212,27 +212,6 @@ notifications() { # emplacement : 0 haut-gauche, 1 bas-gauche, 2 haut-droite, 3 
   xfconf-query -c xfce4-notifyd -p /notify-location -n -t uint -s "$1" 2>/dev/null || true
 }
 
-# Barre de menus globale dans le processus de la barre (greffon « interne ») : sinon Xfce
-# le loge dans une fenêtre à part, centrée dans l'espace libre au lieu d'être collée au logo
-menus_internes() {
-  local d="$HOME/.local/share/xfce4/panel/plugins" f so l
-  if [ "$1" = on ]; then
-    f=$(grep -l "^X-XFCE-Module=appmenu-xfce" /usr/share/xfce4/panel/plugins/*.desktop 2>/dev/null | head -1)
-    [ -n "$f" ] || return 0
-    # La barre cherche la bibliothèque à côté, dans ~/.local/lib/<arch>/xfce4/panel/plugins
-    so=$(ls /usr/lib/*/xfce4/panel/plugins/libappmenu-xfce.so 2>/dev/null | head -1)
-    [ -n "$so" ] || return 0
-    l="$HOME/.local/lib/$(basename "${so%/xfce4/panel/plugins/*}")/xfce4/panel/plugins"
-    mkdir -p "$d" "$l"
-    ln -sf "$so" "$l/"
-    sed '/^X-XFCE-Internal=/d' "$f" > "$d/${f##*/}"
-    echo "X-XFCE-Internal=TRUE" >> "$d/${f##*/}"
-  else
-    grep -l "^X-XFCE-Module=appmenu-xfce" "$d"/*.desktop 2>/dev/null | xargs -r rm -f
-    rm -f "$HOME"/.local/lib/*/xfce4/panel/plugins/libappmenu-xfce.so
-  fi
-}
-
 # Barre de menus globale (interface macOS) : prise en compte par les applications GTK
 # sans redémarrage. Ailleurs, les menus restent dans les fenêtres.
 menus_globaux() {
@@ -449,7 +428,6 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
         mousepad.desktop linxos-applis.desktop xfce-settings-manager.desktop
       touche_super /usr/bin/linxos-activites
       menus_globaux off
-      menus_internes off
       terminal_couleurs expert
       noms_applis
       notifications 2
@@ -465,7 +443,6 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
       dock off
       touche_super xfce4-popup-whiskermenu
       menus_globaux off
-      menus_internes off
       terminal_couleurs windows
       noms_applis thunar "Explorateur de fichiers" xfce-settings-manager "Paramètres" \
         xfce4-taskmanager "Gestionnaire des tâches" "org.xfce.mousepad mousepad" "Bloc-notes" \
@@ -486,7 +463,6 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
         xfce-settings-manager.desktop corbeille
       touche_super /usr/bin/linxos-activites
       menus_globaux on
-      menus_internes on
       terminal_couleurs macos
       noms_applis thunar "Fichiers" xfce-settings-manager "Réglages Système" \
         xfce4-taskmanager "Moniteur d'activité" "org.xfce.mousepad mousepad" "Éditeur de texte" \
