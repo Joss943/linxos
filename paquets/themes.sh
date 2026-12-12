@@ -47,6 +47,17 @@ USER=${USER:-root} TERM=${TERM:-xterm} installer MacTahoe "$T/mactahoe/install.s
 cloner vinceliuice/MacTahoe-icon-theme mactahoe-icones
 installer "icônes MacTahoe" "$T/mactahoe-icones/install.sh" -d "$ICONES"
 
+# --- Curseurs façon Windows 11 (Fluent) et macOS (WhiteSur) : quelques centaines de Ko ---
+# Facultatifs : sans eux, le curseur par défaut reste utilisé
+[ -d "$T/fluent-icones/cursors/dist" ] && cp -a "$T/fluent-icones/cursors/dist" "$ICONES/Fluent-cursors" \
+  || echo "Curseurs Windows absents"
+if git clone -q --depth 1 https://github.com/vinceliuice/WhiteSur-cursors.git "$T/whitesur-curseurs" \
+   && [ -d "$T/whitesur-curseurs/dist" ]; then
+  cp -a "$T/whitesur-curseurs/dist" "$ICONES/WhiteSur-cursors"
+else
+  echo "Curseurs macOS absents"
+fi
+
 # Allègement : pas de thèmes GNOME Shell / Cinnamon / Plank inutiles ici,
 # ni de caches (recréés par postinst)
 find "$THEMES" -mindepth 2 -maxdepth 2 -type d \

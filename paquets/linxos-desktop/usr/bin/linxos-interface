@@ -214,7 +214,8 @@ nettoyer_raccourcis() {
   local k
   for k in "<Super>r" "<Super>i" "<Super>v" "<Super>x" "<Super>p" "<Super>a" "<Super>s" "<Super><Shift>s" "<Super>Print" "<Super>Tab" \
            "<Super>comma" "<Super><Shift>3" "<Super><Shift>4" "<Super><Shift>5" "<Super><Alt>Escape" \
-           "<Primary>Up" "<Super>Return" "<Super>l" "<Super>space"; do
+           "<Primary>Up" "<Super>Return" "<Super>l" "<Super>space" "<Primary><Alt>Delete" "<Super>Pause" \
+           "<Primary><Super>q" "<Super><Shift>q" "<Super><Alt>space" "<Super><Alt>d" "<Super>period"; do
     xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/$k" -r 2>/dev/null || true
   done
   for k in "<Super>q" "<Super>w" "<Super>m" "<Super>h" "<Super>Tab" "<Primary>Left" "<Primary>Right" \
@@ -336,6 +337,65 @@ icones_bureau() {
   fi
 }
 
+# Dossiers personnels (Bureau, Documents, Téléchargements…) et favoris de l'explorateur,
+# créés une fois : comme sur Windows et macOS, l'explorateur s'ouvre sur des dossiers connus
+dossiers_perso() {
+  local f="$HOME/.config/user-dirs.dirs" b="$HOME/.config/gtk-3.0/bookmarks" d
+  if [ ! -f "$f" ]; then
+    case "${LANG:-fr}" in
+      fr*) set -- Bureau Documents Téléchargements Images Musique Vidéos Modèles Public ;;
+      *)   set -- Desktop Documents Downloads Pictures Music Videos Templates Public ;;
+    esac
+    mkdir -p "${f%/*}"
+    printf 'XDG_DESKTOP_DIR="$HOME/%s"\nXDG_DOCUMENTS_DIR="$HOME/%s"\nXDG_DOWNLOAD_DIR="$HOME/%s"\nXDG_PICTURES_DIR="$HOME/%s"\nXDG_MUSIC_DIR="$HOME/%s"\nXDG_VIDEOS_DIR="$HOME/%s"\nXDG_TEMPLATES_DIR="$HOME/%s"\nXDG_PUBLICSHARE_DIR="$HOME/%s"\n' "$@" > "$f"
+    for d in "$@"; do mkdir -p "$HOME/$d"; done
+  fi
+  if [ ! -f "$b" ]; then
+    mkdir -p "${b%/*}"
+    for d in DOWNLOAD DOCUMENTS PICTURES MUSIC VIDEOS; do
+      d=$(dossier "$d"); [ -d "$d" ] && printf 'file://%s\n' "$(printf '%s' "$d" | sed 's/ /%20/g')"
+    done > "$b"
+  fi
+}
+dossier() { # chemin d'un dossier personnel : DESKTOP, PICTURES…
+  local v; v=$(sed -n "s/^XDG_$1_DIR=\"\(.*\)\"/\1/p" "$HOME/.config/user-dirs.dirs" 2>/dev/null)
+  v=${v/\$HOME/$HOME}; echo "${v:-$HOME}"
+}
+
+# Explorateur de fichiers façon Windows (détails, sans barre de menus) ou Finder (icônes)
+explorateur() {
+  xq thunar /misc-single-click bool false
+  xq thunar /last-location-bar string ThunarLocationButtons
+  xq thunar /last-side-pane string ThunarShortcutsPane
+  xq thunar /misc-thumbnail-mode string THUNAR_THUMBNAIL_MODE_ONLY_LOCAL
+  case "$1" in
+    windows) xq thunar /last-view string ThunarDetailsView
+             xq thunar /last-menubar-visible bool false
+             xq thunar /misc-folders-first bool true
+             xq thunar /last-statusbar-visible bool true ;;
+    macos)   xq thunar /last-view string ThunarIconView
+             xq thunar /last-menubar-visible bool true     # exportée dans la barre de menus du haut
+             xq thunar /misc-folders-first bool false
+             xq thunar /last-statusbar-visible bool false ;;
+    *)       xq thunar /last-menubar-visible bool true
+             xq thunar /misc-folders-first bool true ;;
+  esac
+}
+
+# Clic droit sur le bureau : sous Windows, pas de liste d'applications (comme l'original)
+menu_bureau() {
+  xq xfce4-desktop /desktop-menu/show bool "$1"
+  xq xfce4-desktop /windowlist-menu/show bool "$1"
+}
+
+# Curseur de la souris de l'interface (Adwaita si le thème manque)
+curseur() {
+  local t c=Adwaita
+  for t in "$@"; do [ -d "/usr/share/icons/$t/cursors" ] && { c=$t; break; }; done
+  xq xsettings /Gtk/CursorThemeName string "$c"
+  xq xsettings /Gtk/CursorThemeSize int 24
+}
+
 raccourci() { xq xfce4-keyboard-shortcuts "/commands/custom/$1" string "$2"; }
 raccourci_fenetre() { xq xfce4-keyboard-shortcuts "/xfwm4/custom/$1" string "$2"; }
 sans_raccourci() { xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/$1" -r 2>/dev/null || true; }
@@ -363,10 +423,18 @@ reglages_windows() {
   fond_ecran linxos-windows
   xq xfwm4 /general/workspace_count int 1
   xq xfwm4 /general/title_font string "Inter 10"
-  xq thunar /misc-single-click bool false
-  xq thunar /last-view string ThunarDetailsView
+  explorateur windows
+  menu_bureau false
+  curseur Fluent-cursors
   xq xsettings /Gtk/FontName string "Inter 10"
   raccourci "<Super>e" thunar
+  # Impr. écran : capture d'une zone copiée (Outil Capture) ; Win+Impr. : écran entier dans Images/Captures d'écran
+  local cap; cap="$(dossier PICTURES)/Captures d'écran"; mkdir -p "$cap"
+  raccourci Print "xfce4-screenshooter -r -c"
+  raccourci "<Super>Print" "xfce4-screenshooter -f -s \"$cap\""
+  raccourci "<Primary><Alt>Delete" "/usr/bin/linxos-demarrer --securite"
+  raccourci "<Super>Pause" /usr/bin/linxos-a-propos
+  raccourci_fenetre "<Super>m" show_desktop_key
   raccourci "<Super>r" "xfce4-appfinder --collapsed"
   raccourci "<Super>i" xfce4-settings-manager
   raccourci "<Super>Tab" "/usr/bin/linxos-activites --fenetres"
@@ -379,7 +447,6 @@ reglages_windows() {
   raccourci_fenetre "<Super>Right" tile_right_key
   raccourci_fenetre "<Alt>F4" close_window_key
   raccourci "<Super><Shift>s" "xfce4-screenshooter -r -c"
-  raccourci "<Super>Print" "xfce4-screenshooter -f -s $HOME/Images"
   raccourci "<Super>v" xfce4-clipman-history
   raccourci "<Super>x" /usr/bin/linxos-menu-rapide
   raccourci "<Super>p" "xfce4-display-settings --minimal"
@@ -395,14 +462,20 @@ reglages_macos() {
   fond_ecran linxos-macos
   xq xfwm4 /general/workspace_count int 2
   xq xfwm4 /general/title_font string "Inter Semi-Bold 10"
-  xq thunar /misc-single-click bool false
-  xq thunar /last-view string ThunarIconView
+  explorateur macos
+  menu_bureau true
+  curseur WhiteSur-cursors
   xq xsettings /Gtk/FontName string "Inter 10"
   raccourci "<Super>space" /usr/bin/linxos-spotlight
   raccourci "<Super>e" thunar
+  raccourci "<Super><Alt>space" thunar                 # Cmd+Option+Espace : fenêtre du Finder
   raccourci "<Super>comma" xfce4-settings-manager
-  raccourci "<Super><Shift>3" "xfce4-screenshooter -f"
-  raccourci "<Super><Shift>4" "xfce4-screenshooter -r"
+  # Captures enregistrées sur le Bureau, comme sur Mac
+  local bur; bur=$(dossier DESKTOP)
+  raccourci "<Super><Shift>3" "xfce4-screenshooter -f -s \"$bur\""
+  raccourci "<Super><Shift>4" "xfce4-screenshooter -r -s \"$bur\""
+  raccourci "<Primary><Super>q" xflock4                # Ctrl+Cmd+Q : verrouiller
+  raccourci "<Super><Shift>q" "xfce4-session-logout --logout"
   raccourci "<Super><Alt>Escape" xfce4-taskmanager
   raccourci "<Super><Shift>5" xfce4-screenshooter
   raccourci "<Primary>Up" "/usr/bin/linxos-activites --fenetres"
@@ -425,7 +498,9 @@ reglages_expert() {
   fond_ecran linxos
   xq xfwm4 /general/workspace_count int 4
   xq xfwm4 /general/title_font string "Inter Semi-Bold 10"
-  xq thunar /misc-single-click bool false
+  explorateur expert
+  menu_bureau true
+  curseur Adwaita
   xq xsettings /Gtk/FontName string "Inter 10"
   raccourci "<Super>Return" xfce4-terminal
   raccourci "<Super>e" thunar
@@ -463,7 +538,7 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
   fi
   # Effets de la nouvelle interface d'abord : le compositeur se réinitialise,
   # et la barre ne doit pas apparaître à ce moment-là (elle resterait vide)
-  case "$1" in expert|windows|macos) echo "$1" > "$ETAT"; effets; sleep 3 ;; esac
+  case "$1" in expert|windows|macos) echo "$1" > "$ETAT"; dossiers_perso; effets; sleep 3 ;; esac
   case "$1" in
     expert)
       panneau expert

@@ -4,6 +4,7 @@
 #   linxos-demarrer           applications épinglées + recherche
 #   linxos-demarrer --toutes  toutes les applications, par ordre alphabétique
 #   linxos-demarrer --alim    menu d'alimentation
+#   linxos-demarrer --securite  Ctrl+Alt+Suppr
 set -u
 pkill -x rofi 2>/dev/null && exit 0
 T=/usr/share/linxos/rofi
@@ -41,9 +42,26 @@ alim() {
   esac
 }
 
+# Ctrl+Alt+Suppr : écran de sécurité de Windows (verrouiller, changer d'utilisateur…)
+securite() {
+  local c
+  c=$(printf '%s\n' "Verrouiller" "Changer d'utilisateur" "Se déconnecter" "Gestionnaire des tâches" \
+      "Redémarrer" "Arrêter" |
+    rofi -dmenu -i -p "" -no-custom -theme "$T/securite.rasi") || return 0
+  case "$c" in
+    "Verrouiller") exec xflock4 ;;
+    "Changer d'utilisateur") exec dm-tool switch-to-greeter ;;
+    "Se déconnecter") exec xfce4-session-logout --logout --fast ;;
+    "Gestionnaire des tâches") exec xfce4-taskmanager ;;
+    "Redémarrer") exec xfce4-session-logout --reboot --fast ;;
+    "Arrêter") exec xfce4-session-logout --halt --fast ;;
+  esac
+}
+
 compte="textbox-compte { content: \"$NOM\"; } icon-compte { filename: \"$AVATAR\"; }"
 case "${1:-}" in
   --alim) alim; exit 0 ;;
+  --securite) securite; exit 0 ;;
   --toutes)
     rofi -show drun -modi drun -theme "$T/demarrer-toutes.rasi" -theme-str "$compte" \
       -show-icons -icon-theme "$ICONES" -drun-display-format "{name}" -disable-history \

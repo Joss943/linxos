@@ -1,0 +1,11 @@
+/* Lynx OS : Ctrl+Alt+Suppr (interface Windows 11) : écran plein, choix au centre */
+* { font: "Inter 13"; background-color: transparent; text-color: #ffffff; }
+window {
+    transparency: "real";
+    fullscreen: true; background-color: #0b2a5ef2; padding: 34% 40%;
+}
+mainbox { children: [ listview ]; }
+listview { lines: 6; fixed-height: false; scrollbar: false; spacing: 4px; }
+element { padding: 10px 16px; border-radius: 4px; cursor: pointer; }
+element selected { background-color: #ffffff26; }
+element-text { vertical-align: 0.5; cursor: inherit; }
