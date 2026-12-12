@@ -332,6 +332,9 @@ CSS
 }
 
 icones_bureau() {
+  # Pas de vignettes sur le bureau : le service de vignettes (tumblerd, ~16 Mo) n'est pas réveillé
+  xq xfce4-desktop /desktop-icons/show-thumbnails bool false
+  xq xfce4-desktop /desktop-icons/show-tooltips bool false
   if [ "$1" = corbeille ]; then
     xq xfce4-desktop /desktop-icons/style int 2
     xq xfce4-desktop /desktop-icons/file-icons/show-home bool false

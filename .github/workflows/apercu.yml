@@ -118,7 +118,11 @@ jobs:
               { echo "== $I"; cat /home/lynx/.cache/linxos-panneau.log 2>/dev/null; ps -u lynx -o args | grep -E "wrapper|panel|plank|power" | grep -v grep
                 xfconf-query -c xfce4-panel -l -v 2>/dev/null | grep -E "plugin-ids|/plugins/plugin-[0-9]+ "; } >> captures/diagnostic.txt 2>&1
               # xfce4-session : mémoire privée ou partagée ?
-              p=$(pgrep -u lynx -x xfce4-session); [ -n "$p" ] && { echo "== xfce4-session ($I)"; grep -E "^(Rss|Pss|Pss_Anon|Pss_File|Private_Dirty|Shared_Clean)" /proc/$p/smaps_rollup; } >> captures/diagnostic.txt
+              for n in xfce4-session xfdesktop nm-applet tumblerd; do
+                p=$(pgrep -u lynx -x $n | head -1); [ -n "$p" ] || continue
+                echo "== $n ($I) : $(pgrep -u lynx -xc $n) processus ; plus grosses zones (PSS Ko)"
+                awk "/^[0-9a-f]+-/{z=\$6} /^Pss:/{t[z]+=\$2} END{for(k in t) print t[k], k}" /proc/$p/smaps 2>&1 | sort -rn | head -6
+              done >> captures/diagnostic.txt 2>&1
             ' $I
             fin
           done
