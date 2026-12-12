@@ -68,7 +68,7 @@ if [ "$MODE" = effacer ]; then
   parted -s -a optimal "$DISQUE" mklabel gpt \
     mkpart bios 1MiB 2MiB set 1 bios_grub on \
     mkpart EFI fat32 2MiB 514MiB set 2 esp on \
-    mkpart "Lynx OS" ext4 514MiB 100%
+    mkpart lynx ext4 514MiB 100%
   rafraichir
   ESP=$(partition "$DISQUE" 2); RACINE=$(partition "$DISQUE" 3)
   wipefs -af "$ESP" "$RACINE"
@@ -85,7 +85,7 @@ else
   [ $(( FIN - DEBUT )) -ge $(( 15 * 1024 * 1024 * 1024 )) ] || { echo "Moins de 15 Go libres"; false; }
   AVANT=$(lsblk -lnpo NAME "$DISQUE" | tail -n +2 | sort)
   if [ "$TABLE" = gpt ]; then
-    parted -s -a optimal "$DISQUE" unit B mkpart "Lynx OS" ext4 "${DEBUT}B" "${FIN}B"
+    parted -s -a optimal "$DISQUE" unit B mkpart lynx ext4 "${DEBUT}B" "${FIN}B"
   else
     parted -s -a optimal "$DISQUE" unit B mkpart primary ext4 "${DEBUT}B" "${FIN}B"
   fi

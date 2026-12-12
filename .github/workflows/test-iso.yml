@@ -77,7 +77,8 @@ jobs:
           truncate -s 14G disque.img
           L=$(sudo losetup -fP --show disque.img)
           printf 'lynx-test\n' > /tmp/mdp
-          sudo /mnt/source/usr/libexec/linxos/installer-systeme --source /mnt/source --disque "$L" \
+          # Moteur de la branche (le plus récent), sur le système de l'ISO
+          sudo bash config/includes.chroot_after_packages/usr/libexec/linxos/installer-systeme --source /mnt/source --disque "$L" \
             --mode effacer --langue fr_FR.UTF-8 --clavier fr --fuseau Europe/Paris --interface windows \
             --nom "Test Lynx" --identifiant test --machine lynx-test --mdp-fichier /tmp/mdp \
             --auto-connexion 1 --sans-nvram --sans-os-prober | tee captures/installation.txt
