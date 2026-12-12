@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Moniteur sur le bureau
+Comment=Processeur, mémoire, disque et réseau sur le fond d'écran
+Exec=/usr/bin/linxos-moniteur
+Icon=utilities-system-monitor
+NoDisplay=true
+X-GNOME-Autostart-Phase=Applications

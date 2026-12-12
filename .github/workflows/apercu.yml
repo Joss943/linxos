@@ -18,7 +18,7 @@ jobs:
           sed -i 's/Components: main/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources
           apt-get update --error-on=any
           apt-get install -y --no-install-recommends ca-certificates cargo rustc dpkg-dev librsvg2-bin \
-            git sassc libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache gcc pkg-config libgtk-3-dev libx11-dev
+            git sassc libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache gcc pkg-config libgtk-3-dev libx11-dev libxext-dev
           # Les paquets Lynx de la branche testée, pas ceux déjà publiés
           paquets/build-debs.sh "$(cat paquets/VERSION)~apercu"
           ls -lh dist

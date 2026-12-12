@@ -6,6 +6,7 @@
 #   linxos-interface --actuelle           affiche l'interface en cours
 #   linxos-interface --outils-expert      installe les outils Expert
 #   linxos-interface --performances [on|off]  coupe ou rétablit les effets
+#   linxos-interface --moniteur [on|off]  processeur, mémoire… sur le fond d'écran
 # Tout se fait dans la session de l'utilisateur : aucun mot de passe, rien d'installé.
 set -uo pipefail
 CONF="$HOME/.config/linxos"
@@ -269,6 +270,17 @@ performances() { # on|off|bascule
   notifier "Mode performances" \
     "$([ "$m" = on ] && echo "Activé : effets et animations coupés." || echo "Désactivé : effets rétablis.")"
   return 0
+}
+
+# Moniteur posé sur le fond d'écran (processeur, mémoire, disque, réseau) : ~3 Mo
+moniteur() { # on|off|bascule|relancer
+  local m=$1
+  [ "$m" = bascule ] && { [ -f "$CONF/sans-moniteur" ] && m=on || m=off; }
+  case "$m" in
+    on)  rm -f "$CONF/sans-moniteur" ;;
+    off) touch "$CONF/sans-moniteur"; pkill -u "$(id -u)" -x linxos-moniteur; return 0 ;;
+  esac
+  [ -f "$CONF/sans-moniteur" ] || [ -z "${DISPLAY:-}" ] || ( setsid /usr/bin/linxos-moniteur >/dev/null 2>&1 & )
 }
 
 touche_super() { xq xfce4-keyboard-shortcuts /commands/custom/Super_L string "$1"; }
@@ -609,12 +621,14 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
   session_lite xfce
   sleep 1
   lancer_panneau
+  moniteur relancer          # aux couleurs de la nouvelle interface
 }
 
 case "${1:-}" in
   --actuelle) actuelle ;;
   --outils-expert) outils_expert demande ;;
   --performances) performances "${2:-bascule}" ;;
+  --moniteur) moniteur "${2:-bascule}" ;;
   --en-attente) # appelé à l'ouverture de la session Xfce
     [ -f "$CONF/interface-a-appliquer" ] || exit 0
     c=$(cat "$CONF/interface-a-appliquer"); rm -f "$CONF/interface-a-appliquer"

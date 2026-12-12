@@ -1,6 +1,6 @@
 #!/bin/bash
 # Lynx OS : réglages rapides (Win+A sous Windows 11, centre de contrôle sous macOS).
-# Wi-Fi, Bluetooth, mode avion, éclairage nocturne, ne pas déranger, son, performances.
+# Wi-Fi, Bluetooth, mode avion, éclairage nocturne, ne pas déranger, performances, moniteur, son.
 # Ne tourne que lorsqu'il est ouvert. Un second appui le ferme.
 set -u
 pkill -x rofi 2>/dev/null && exit 0
@@ -14,6 +14,7 @@ avion=0; [ -f "$CONF/mode-avion" ] && avion=1
 nuit=0;  [ -f "$CONF/eclairage-nocturne" ] && nuit=1
 dnd=0;   [ "$(xfconf-query -c xfce4-notifyd -p /do-not-disturb 2>/dev/null)" = true ] && dnd=1
 perf=0;  [ -f "$CONF/performances" ] && perf=1
+mon=1;   [ -f "$CONF/sans-moniteur" ] && mon=0
 v=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null)   # « Volume: 0.40 [MUTED] »
 son=$(awk '{printf "%d%%", $2*100}' <<<"$v")
 muet=$(grep -q MUTED <<<"$v" && echo " (coupé)")
@@ -25,6 +26,7 @@ lignes=(
   "Éclairage nocturne : $(etat $nuit)\0icon\x1fweather-clear-night-symbolic"
   "Ne pas déranger : $(etat $dnd)\0icon\x1fnotifications-disabled-symbolic"
   "Mode performances : $(etat $perf)\0icon\x1fpower-profile-performance-symbolic"
+  "Moniteur sur le bureau : $(etat $mon)\0icon\x1futilities-system-monitor-symbolic"
   "Son : ${son:-?}${muet}  (cliquer pour couper ou rétablir)\0icon\x1faudio-volume-high-symbolic"
   "Paramètres réseau…\0icon\x1fpreferences-system-network-symbolic"
   "Tous les paramètres…\0icon\x1fpreferences-system-symbolic"
@@ -48,8 +50,9 @@ case "$c" in
      for o in $(xrandr --listactivemonitors 2>/dev/null | awk 'NR>1{print $NF}'); do xrandr --output "$o" --gamma "$g"; done ;;
   4) xfconf-query -c xfce4-notifyd -p /do-not-disturb -n -t bool -s "$([ $dnd = 1 ] && echo false || echo true)" ;;
   5) exec /usr/bin/linxos-interface --performances ;;
-  6) wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle ;;
-  7) exec nm-connection-editor ;;
-  8) exec xfce4-settings-manager ;;
+  6) exec /usr/bin/linxos-interface --moniteur "$([ $mon = 1 ] && echo off || echo on)" ;;
+  7) wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle ;;
+  8) exec nm-connection-editor ;;
+  9) exec xfce4-settings-manager ;;
 esac
 exit 0
