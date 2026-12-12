@@ -215,15 +215,21 @@ notifications() { # emplacement : 0 haut-gauche, 1 bas-gauche, 2 haut-droite, 3 
 # Barre de menus globale dans le processus de la barre (greffon « interne ») : sinon Xfce
 # le loge dans une fenêtre à part, centrée dans l'espace libre au lieu d'être collée au logo
 menus_internes() {
-  local d="$HOME/.local/share/xfce4/panel/plugins" f
+  local d="$HOME/.local/share/xfce4/panel/plugins" f so l
   if [ "$1" = on ]; then
     f=$(grep -l "^X-XFCE-Module=appmenu-xfce" /usr/share/xfce4/panel/plugins/*.desktop 2>/dev/null | head -1)
     [ -n "$f" ] || return 0
-    mkdir -p "$d"
+    # La barre cherche la bibliothèque à côté, dans ~/.local/lib/<arch>/xfce4/panel/plugins
+    so=$(ls /usr/lib/*/xfce4/panel/plugins/libappmenu-xfce.so 2>/dev/null | head -1)
+    [ -n "$so" ] || return 0
+    l="$HOME/.local/lib/$(basename "${so%/xfce4/panel/plugins/*}")/xfce4/panel/plugins"
+    mkdir -p "$d" "$l"
+    ln -sf "$so" "$l/"
     sed '/^X-XFCE-Internal=/d' "$f" > "$d/${f##*/}"
     echo "X-XFCE-Internal=TRUE" >> "$d/${f##*/}"
   else
     grep -l "^X-XFCE-Module=appmenu-xfce" "$d"/*.desktop 2>/dev/null | xargs -r rm -f
+    rm -f "$HOME"/.local/lib/*/xfce4/panel/plugins/libappmenu-xfce.so
   fi
 }
 
