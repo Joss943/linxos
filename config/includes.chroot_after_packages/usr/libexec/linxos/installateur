@@ -1,0 +1,246 @@
+#!/bin/bash
+# Lynx OS : installateur graphique léger (yad), lancé au démarrage de la clé USB.
+# Tous les choix sont demandés avant d'écrire quoi que ce soit sur le disque ;
+# le travail lui-même est fait par /usr/libexec/linxos/installer-systeme.
+set -uo pipefail
+IMG=/usr/share/linxos/installateur
+MOTEUR=/usr/libexec/linxos/installer-systeme
+LOGO=/usr/share/icons/hicolor/scalable/apps/linxos-logo.svg
+Y=(yad --center --title="Installer Lynx OS" --window-icon=linxos-logo --borders=20 --fixed)
+PRECEDENT="Précédent!go-previous:2"
+SUIVANT="Suivant!go-next:0"
+QUITTER="Quitter!window-close:1"
+
+esc() { sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' <<<"$1"; }
+erreur() { "${Y[@]}" --width=460 --image=dialog-warning --text="$1" --button="OK:0" >/dev/null; }
+
+quitter() {
+  local c
+  "${Y[@]}" --width=460 --image=dialog-question \
+    --text="<b>Quitter l'installation ?</b>\n\nRien n'a été modifié sur ton ordinateur." \
+    --button="Revenir à l'installation:0" --button="Redémarrer:2" --button="Éteindre:1" >/dev/null
+  c=$?
+  case $c in 1) systemctl poweroff ;; 2) systemctl reboot ;; esac
+}
+
+# ------------------------------------------------------------------ Listes
+LANGUES=(Français English Deutsch Español Italiano Português)
+LOCALES=(fr_FR.UTF-8 en_US.UTF-8 de_DE.UTF-8 es_ES.UTF-8 it_IT.UTF-8 pt_PT.UTF-8)
+CLAVIERS=("Français (AZERTY)" "Français (AZERTY Mac)" "Français (BÉPO)" "Belge" "Suisse romand" \
+          "Canadien français" "Anglais (États-Unis)" "Anglais (Royaume-Uni)" "Allemand" "Espagnol" "Italien" "Portugais")
+XKB=("fr:" "fr:mac" "fr:bepo" "be:" "ch:fr" "ca:" "us:" "gb:" "de:" "es:" "it:" "pt:")
+FUSEAUX=$(timedatectl list-timezones 2>/dev/null || awk '$1=="Z"{print $2}' /usr/share/zoneinfo/tzdata.zi | sort)
+
+combo() { # combo DÉFAUT VALEUR... → « a!^b!c » pour yad
+  local def=$1 v out=""; shift
+  for v in "$@"; do [ "$v" = "$def" ] && v="^$v"; out="$out!$v"; done
+  printf '%s' "${out#!}"
+}
+indice() { local cible=$1 i=0 v; shift; for v in "$@"; do [ "$v" = "$cible" ] && { echo $i; return; }; i=$((i+1)); done; echo 0; }
+
+# Disques où l'on peut installer (pas la clé USB elle-même)
+disques() {
+  local cle ligne NAME SIZE TYPE RO MODEL TRAN contenu
+  cle=$(lsblk -npo PKNAME "$(findmnt -no SOURCE /run/live/medium 2>/dev/null)" 2>/dev/null | head -1)
+  lsblk -dbpnP -o NAME,SIZE,TYPE,RO,TRAN,MODEL | while read -r ligne; do
+    eval "$ligne"
+    [ "$TYPE" = disk ] && [ "$RO" = 0 ] && [ "$NAME" != "$cle" ] || continue
+    case "$NAME" in /dev/zram*|/dev/loop*) continue ;; esac
+    [ "$SIZE" -ge 16000000000 ] || continue
+    contenu=$(lsblk -lnpo FSTYPE "$NAME" | sort -u | tr '\n' ' ')
+    case "$contenu" in
+      *ntfs*) contenu="Windows" ;;
+      *ext4*|*btrfs*|*xfs*) contenu="Linux" ;;
+      *[a-z]*) contenu="Données" ;;
+      *) contenu="Vide" ;;
+    esac
+    printf '%s\n%s\n%s\n%s\n%s\n' FALSE "$NAME" "$(awk -v t="$SIZE" 'BEGIN{printf "%.0f Go", t/1e9}')" \
+      "${MODEL:-Disque} ${TRAN:+($TRAN)}" "$contenu"
+  done
+}
+
+# Plus grande zone libre d'un disque, en octets (0 si aucune table de partitions)
+libre() {
+  parted -s -m "$1" unit B print free 2>/dev/null | awk -F: '$5 ~ /free/ { t=$4; sub(/B$/,"",t); if (t+0 > m) m=t+0 } END { print m+0 }'
+}
+
+# ------------------------------------------------------------------ Étapes
+LANGUE=fr_FR.UTF-8 CLAVIER_NOM="Français (AZERTY)" FUSEAU=Europe/Paris
+DISQUE="" MODE=effacer INTERFACE=expert NOM="" IDENT="" MACHINE="" MDP="" AUTO=FALSE
+
+etape_bienvenue() {
+  "${Y[@]}" --width=560 --image="$LOGO" --image-on-top \
+    --text="<span size='x-large' weight='bold'>Bienvenue dans Lynx OS</span>
+
+Cet assistant installe Lynx OS sur ton ordinateur, sans Internet. Il te demande :
+  • ta langue, ton clavier et ton fuseau horaire ;
+  • le disque où installer Lynx OS ;
+  • l'interface que tu préfères (Expert, Windows 11, macOS ou Lite) ;
+  • ton nom et ton mot de passe : ce sera le seul compte de l'ordinateur.
+
+Rien n'est modifié avant la dernière étape." \
+    --button="$QUITTER" --button="Commencer!go-next:0" >/dev/null
+}
+
+etape_region() {
+  local r l
+  r=$("${Y[@]}" --width=520 --form --image=preferences-desktop-locale \
+    --text="<b>Langue, clavier et heure</b>" \
+    --field="Langue:CB" "$(combo "${LANGUES[$(indice "$LANGUE" "${LOCALES[@]}")]}" "${LANGUES[@]}")" \
+    --field="Clavier:CB" "$(combo "$CLAVIER_NOM" "${CLAVIERS[@]}")" \
+    --field="Fuseau horaire:CBE" "$(combo "$FUSEAU" $FUSEAUX)" \
+    --field="Essaie ton clavier ici" "" \
+    --button="$PRECEDENT" --button="$SUIVANT") || return $?
+  IFS='|' read -r l CLAVIER_NOM FUSEAU _ <<<"$r"
+  LANGUE=${LOCALES[$(indice "$l" "${LANGUES[@]}")]}
+  [ -e "/usr/share/zoneinfo/$FUSEAU" ] || { erreur "Fuseau horaire inconnu : $(esc "$FUSEAU")"; FUSEAU=Europe/Paris; return 3; }
+  # Clavier appliqué tout de suite : le mot de passe sera tapé avec la bonne disposition
+  local x=${XKB[$(indice "$CLAVIER_NOM" "${CLAVIERS[@]}")]}
+  if [ -n "${x#*:}" ]; then setxkbmap "${x%%:*}" -variant "${x#*:}"; else setxkbmap "${x%%:*}"; fi 2>/dev/null || true
+  return 0
+}
+
+etape_disque() {
+  local r liste
+  mapfile -t liste < <(disques)
+  if [ ${#liste[@]} -eq 0 ]; then
+    erreur "<b>Aucun disque utilisable.</b>\n\nIl faut un disque interne d'au moins 16 Go (la clé USB elle-même n'est pas proposée)."
+    return 2
+  fi
+  [ ${#liste[@]} -eq 5 ] && liste[0]=TRUE
+  r=$("${Y[@]}" --width=640 --height=320 --list --radiolist --image=drive-harddisk \
+    --text="<b>Où installer Lynx OS ?</b>" \
+    --column="" --column="Disque" --column="Taille" --column="Modèle" --column="Contenu actuel" \
+    --print-column=2 --separator="" "${liste[@]}" \
+    --button="$PRECEDENT" --button="$SUIVANT") || return $?
+  [ -n "$r" ] || { erreur "Choisis un disque."; return 3; }
+  DISQUE=$r
+  MODE=effacer
+  local l table esp
+  l=$(libre "$DISQUE")
+  table=$(parted -s -m "$DISQUE" print 2>/dev/null | awk -F: 'NR==2{print $6}')
+  esp=$(lsblk -lnpo PARTTYPE "$DISQUE" | grep -ci c12a7328-f81f-11d2-ba4b-00a0c93ec93b)
+  if [ "$l" -ge 16106127360 ] && { { [ "$table" = gpt ] && [ "$esp" -gt 0 ]; } || [ "$table" = msdos ]; }; then
+    r=$("${Y[@]}" --width=640 --height=260 --list --radiolist --image=drive-harddisk \
+      --text="<b>Ce disque a de la place libre : $((l / 1000000000)) Go.</b>" \
+      --column="" --column="ID" --column="Choix" --column="Ce qui se passe" --hide-column=2 --print-column=2 --separator="" \
+      TRUE libre "À côté du système déjà installé" "Lynx OS utilise la place libre ; au démarrage, tu choisis le système" \
+      FALSE effacer "Effacer tout le disque" "Tout ce qui est sur le disque sera supprimé" \
+      --button="$PRECEDENT" --button="$SUIVANT") || return 3
+    MODE=${r:-libre}
+  fi
+  return 0
+}
+
+etape_interface() {
+  local r
+  r=$("${Y[@]}" --width=760 --height=620 --list --radiolist --image=preferences-desktop-theme \
+    --text="<b>Choisis ton interface</b>\nTu pourras en changer à tout moment (menu : « Apparence Lynx »)." \
+    --column="" --column=":IMG" --column="ID" --column="Interface" --column="Pour qui ?" \
+    --hide-column=3 --print-column=3 --separator="" \
+    "$([ "$INTERFACE" = expert ] && echo TRUE || echo FALSE)"  "$IMG/expert.png"  expert  "Expert"      "Barre du haut, vue Activités, dock" \
+    "$([ "$INTERFACE" = windows ] && echo TRUE || echo FALSE)" "$IMG/windows.png" windows "Windows 11"  "Barre des tâches en bas, menu Démarrer" \
+    "$([ "$INTERFACE" = macos ] && echo TRUE || echo FALSE)"   "$IMG/macos.png"   macos   "macOS"       "Barre de menus en haut, dock" \
+    "$([ "$INTERFACE" = lite ] && echo TRUE || echo FALSE)"    "$IMG/lite.png"    lite    "Lite"        "La plus légère : vieux PC, peu de mémoire" \
+    --button="$PRECEDENT" --button="$SUIVANT") || return $?
+  INTERFACE=${r:-$INTERFACE}
+  return 0
+}
+
+ident_de() {
+  printf '%s' "$1" | iconv -f utf-8 -t ascii//TRANSLIT 2>/dev/null | tr 'A-Z' 'a-z' | awk '{print $1}' |
+    tr -cd 'a-z0-9_-' | sed 's/^[^a-z]*//' | cut -c1-32
+}
+
+etape_compte() {
+  local r m2
+  r=$("${Y[@]}" --width=520 --form --image=system-users \
+    --text="<b>Ton compte</b>\nCe sera le seul compte de l'ordinateur ; il peut tout administrer." \
+    --field="Ton nom" "$NOM" \
+    --field="Identifiant (laisser vide : choisi d'après ton nom)" "$IDENT" \
+    --field="Nom de l'ordinateur (laisser vide : automatique)" "$MACHINE" \
+    --field="Mot de passe:H" "" \
+    --field="Retape le mot de passe:H" "" \
+    --field="Ouvrir la session sans demander le mot de passe:CHK" "$AUTO" \
+    --button="$PRECEDENT" --button="$SUIVANT") || return $?
+  IFS='|' read -r NOM IDENT MACHINE MDP m2 AUTO _ <<<"$r"
+  [ -n "$NOM" ] || { erreur "Indique ton nom."; return 3; }
+  [ -n "$IDENT" ] || IDENT=$(ident_de "$NOM")
+  if ! [[ "$IDENT" =~ ^[a-z][a-z0-9_-]{0,31}$ ]] || getent passwd "$IDENT" >/dev/null; then
+    erreur "Identifiant impossible : « $(esc "$IDENT") ».\n\nUtilise des lettres minuscules et des chiffres, sans espace ni accent."
+    IDENT=""; return 3
+  fi
+  [ -n "$MACHINE" ] || MACHINE="$IDENT-pc"
+  if ! [[ "$MACHINE" =~ ^[A-Za-z0-9][A-Za-z0-9-]{0,62}$ ]]; then
+    erreur "Nom de l'ordinateur impossible : lettres, chiffres et tirets seulement."; MACHINE=""; return 3
+  fi
+  [ -n "$MDP" ] || { erreur "Choisis un mot de passe."; return 3; }
+  [ "$MDP" = "$m2" ] || { erreur "Les deux mots de passe sont différents."; MDP=""; return 3; }
+  return 0
+}
+
+etape_resume() {
+  local quoi
+  if [ "$MODE" = effacer ]; then
+    quoi="<span foreground='#d32f2f'><b>Tout le contenu de $DISQUE sera effacé.</b></span>"
+  else
+    quoi="Lynx OS sera installé dans la place libre de $DISQUE ; le système déjà présent est conservé."
+  fi
+  "${Y[@]}" --width=560 --image="$LOGO" \
+    --text="<b>Prêt à installer</b>
+
+Langue : $(esc "${LANGUES[$(indice "$LANGUE" "${LOCALES[@]}")]}")
+Clavier : $(esc "$CLAVIER_NOM")
+Fuseau horaire : $(esc "$FUSEAU")
+Interface : $(esc "$INTERFACE")
+Compte : $(esc "$NOM") ($(esc "$IDENT")) sur « $(esc "$MACHINE") »
+
+$quoi" \
+    --button="$PRECEDENT" --button="Installer!system-software-install:0" >/dev/null
+}
+
+installer() {
+  local mdp rc x
+  mdp=$(mktemp /run/linxos-mdp.XXXXXX); chmod 600 "$mdp"
+  printf '%s\n' "$MDP" > "$mdp"; MDP=""
+  x=${XKB[$(indice "$CLAVIER_NOM" "${CLAVIERS[@]}")]}
+  rc=$(mktemp)
+  { "$MOTEUR" --disque "$DISQUE" --mode "$MODE" --langue "$LANGUE" \
+      --clavier "${x%%:*}" --variante "${x#*:}" --fuseau "$FUSEAU" --interface "$INTERFACE" \
+      --nom "$NOM" --identifiant "$IDENT" --machine "$MACHINE" --mdp-fichier "$mdp" \
+      --auto-connexion "$([ "$AUTO" = TRUE ] && echo 1 || echo 0)"
+    echo $? > "$rc"; echo 100; } |
+    "${Y[@]}" --width=520 --progress --auto-close --no-buttons --no-escape --image="$LOGO" \
+      --text="<b>Installation de Lynx OS…</b>\nCela prend quelques minutes. Ne retire pas la clé USB."
+  rm -f "$mdp"
+  if [ "$(cat "$rc")" != 0 ]; then
+    rm -f "$rc"
+    "${Y[@]}" --width=640 --height=420 --image=dialog-error --text-info \
+      --text="<b>L'installation n'a pas abouti.</b> Ton disque n'est peut-être plus utilisable tel quel.\nDernières lignes du journal (/var/log/linxos-installation.log) :" \
+      --button="OK:0" < <(tail -n 40 /var/log/linxos-installation.log)
+    return 1
+  fi
+  rm -f "$rc"
+  "${Y[@]}" --width=480 --image="$LOGO" \
+    --text="<span size='large' weight='bold'>Lynx OS est installé !</span>\n\nRetire la clé USB, puis redémarre l'ordinateur." \
+    --button="Éteindre:1" --button="Redémarrer!system-reboot:0" >/dev/null
+  case $? in 0) systemctl reboot ;; *) systemctl poweroff ;; esac
+  exit 0
+}
+
+# ------------------------------------------------------------------ Navigation
+ETAPES=(etape_bienvenue etape_region etape_disque etape_interface etape_compte etape_resume)
+i=0
+while :; do
+  "${ETAPES[$i]}"; c=$?
+  case $c in
+    0) i=$((i + 1)) ;;
+    2) [ "$i" -gt 0 ] && i=$((i - 1)) ;;
+    3) ;;                       # même étape (saisie à corriger)
+    *) quitter ;;               # bouton Quitter ou fenêtre fermée
+  esac
+  if [ "$i" -ge ${#ETAPES[@]} ]; then
+    installer || true
+    i=0
+  fi
+done

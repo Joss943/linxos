@@ -1,0 +1,252 @@
+#!/bin/bash
+# Lynx OS : installe le système de la clé USB sur un disque, sans Internet.
+# Appelé par l'installateur graphique (ou par le test automatique) avec tous les choix :
+#   installer-systeme --disque /dev/sda --mode effacer|libre --langue fr_FR.UTF-8 \
+#     --clavier fr --variante "" --fuseau Europe/Paris --interface expert|windows|macos|lite \
+#     --nom "Prénom Nom" --identifiant prenom --machine prenom-pc --mdp-fichier FICHIER \
+#     [--auto-connexion 1] [--source DOSSIER] [--sans-nvram] [--sans-os-prober]
+# Progression sur la sortie standard, au format de yad : « NN » puis « # texte ».
+# Détails dans /var/log/linxos-installation.log.
+set -euo pipefail
+export LC_ALL=C DEBIAN_FRONTEND=noninteractive
+
+SOURCE=/run/live/rootfs/filesystem.squashfs
+MODE=effacer LANGUE=fr_FR.UTF-8 CLAVIER=fr VARIANTE="" FUSEAU=Europe/Paris INTERFACE=expert
+NOM="" IDENT="" MACHINE="" MDPF="" AUTO=0 NVRAM="" OSPROBER=false DISQUE=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --source) SOURCE=$2 ;;          --disque) DISQUE=$2 ;;       --mode) MODE=$2 ;;
+    --langue) LANGUE=$2 ;;          --clavier) CLAVIER=$2 ;;     --variante) VARIANTE=$2 ;;
+    --fuseau) FUSEAU=$2 ;;          --interface) INTERFACE=$2 ;; --nom) NOM=$2 ;;
+    --identifiant) IDENT=$2 ;;      --machine) MACHINE=$2 ;;     --mdp-fichier) MDPF=$2 ;;
+    --auto-connexion) AUTO=$2 ;;
+    --sans-nvram) NVRAM=--no-nvram; shift; continue ;;
+    --sans-os-prober) OSPROBER=true; shift; continue ;;
+    *) echo "Option inconnue : $1" >&2; exit 2 ;;
+  esac
+  shift 2
+done
+[ -b "$DISQUE" ] || { echo "Disque introuvable : $DISQUE" >&2; exit 2; }
+[ -d "$SOURCE/usr" ] || { echo "Système à copier introuvable : $SOURCE" >&2; exit 2; }
+[[ "$IDENT" =~ ^[a-z][a-z0-9_-]{0,31}$ ]] || { echo "Identifiant invalide : $IDENT" >&2; exit 2; }
+[ -s "$MDPF" ] || { echo "Mot de passe manquant" >&2; exit 2; }
+[ -n "$MACHINE" ] || MACHINE="$IDENT-pc"
+case "$INTERFACE" in expert|windows|macos|lite) ;; *) echo "Interface inconnue : $INTERFACE" >&2; exit 2 ;; esac
+
+LOG=/var/log/linxos-installation.log
+T=/run/linxos-cible
+exec 3>&1 >>"$LOG" 2>&1
+set -x
+# Fenêtre de progression fermée : on continue quand même (ne jamais laisser un disque à moitié installé)
+trap '' PIPE
+etape() { { echo "$1"; echo "# $2"; } >&3 2>/dev/null || true; }
+EFI=0; [ -d /sys/firmware/efi ] && EFI=1
+
+demonter() {
+  sync
+  umount -R "$T" 2>/dev/null || umount -lR "$T" 2>/dev/null || true
+}
+echec() {
+  echo "# Erreur pendant l'installation (détails : $LOG)" >&3 2>/dev/null || true
+  demonter
+  exit 1
+}
+trap echec ERR
+
+# Partition n° N d'un disque : sda → sda1, nvme0n1 → nvme0n1p1, loop0 → loop0p1
+partition() { case "$1" in *[0-9]) echo "${1}p$2" ;; *) echo "$1$2" ;; esac; }
+rafraichir() { partprobe "$DISQUE" 2>/dev/null || true; udevadm settle 2>/dev/null || sleep 2; }
+
+# ---------------------------------------------------------------- 1. Disque
+etape 2 "Préparation du disque…"
+demonter
+for p in $(lsblk -lnpo NAME "$DISQUE" | tail -n +2); do umount "$p" 2>/dev/null || true; swapoff "$p" 2>/dev/null || true; done
+ESP="" BIOS_GRUB=0 EFI_GRUB=0 TABLE=gpt
+if [ "$MODE" = effacer ]; then
+  # GPT pour les deux démarrages : BIOS (partition bios_grub) et UEFI (partition EFI)
+  wipefs -af "$DISQUE"
+  parted -s -a optimal "$DISQUE" mklabel gpt \
+    mkpart bios 1MiB 2MiB set 1 bios_grub on \
+    mkpart EFI fat32 2MiB 514MiB set 2 esp on \
+    mkpart "Lynx OS" ext4 514MiB 100%
+  rafraichir
+  ESP=$(partition "$DISQUE" 2); RACINE=$(partition "$DISQUE" 3)
+  wipefs -af "$ESP" "$RACINE"
+  mkfs.vfat -F 32 -n EFI "$ESP"
+  BIOS_GRUB=1 EFI_GRUB=1
+else
+  # À côté d'un autre système : la plus grande zone libre du disque
+  TABLE=$(parted -s -m "$DISQUE" print | awk -F: 'NR==2{print $6}')
+  read -r DEBUT FIN < <(parted -s -m "$DISQUE" unit B print free | awk -F: '$5 ~ /free/ {
+      t=$4; sub(/B$/,"",t); if (t+0 > max) { max=t+0; d=$2; f=$3 } } END { sub(/B$/,"",d); sub(/B$/,"",f); print d, f }')
+  [ -n "${DEBUT:-}" ] || { echo "Pas d'espace libre" ; false; }
+  # Alignement sur 1 Mio
+  DEBUT=$(( (DEBUT + 1048575) / 1048576 * 1048576 )); FIN=$(( FIN / 1048576 * 1048576 - 1 ))
+  [ $(( FIN - DEBUT )) -ge $(( 15 * 1024 * 1024 * 1024 )) ] || { echo "Moins de 15 Go libres"; false; }
+  AVANT=$(lsblk -lnpo NAME "$DISQUE" | tail -n +2 | sort)
+  if [ "$TABLE" = gpt ]; then
+    parted -s -a optimal "$DISQUE" unit B mkpart "Lynx OS" ext4 "${DEBUT}B" "${FIN}B"
+  else
+    parted -s -a optimal "$DISQUE" unit B mkpart primary ext4 "${DEBUT}B" "${FIN}B"
+  fi
+  rafraichir
+  RACINE=$(comm -13 <(echo "$AVANT") <(lsblk -lnpo NAME "$DISQUE" | tail -n +2 | sort) | head -1)
+  [ -b "$RACINE" ] || { echo "Nouvelle partition introuvable"; false; }
+  wipefs -af "$RACINE"
+  if [ "$TABLE" = gpt ]; then
+    ESP=$(lsblk -lnpo NAME,PARTTYPE "$DISQUE" | awk 'tolower($2)=="c12a7328-f81f-11d2-ba4b-00a0c93ec93b"{print $1; exit}')
+    [ -n "$ESP" ] || { echo "Disque GPT sans partition EFI"; false; }
+    EFI_GRUB=1
+  else
+    BIOS_GRUB=1
+  fi
+fi
+mkfs.ext4 -F -q -L lynx "$RACINE"
+mkdir -p "$T"
+mount "$RACINE" "$T"
+if [ -n "$ESP" ]; then mkdir -p "$T/boot/efi"; mount "$ESP" "$T/boot/efi"; fi
+
+# ---------------------------------------------------------------- 2. Copie
+etape 5 "Copie de Lynx OS sur le disque…"
+TOTAL=$(du -sxB1 "$SOURCE" | cut -f1); [ "$TOTAL" -gt 0 ] || TOTAL=1
+DEJA=$(df -B1 --output=used "$T" | tail -1)
+cp -a "$SOURCE/." "$T/" &
+COPIE=$!
+while kill -0 "$COPIE" 2>/dev/null; do
+  u=$(( $(df -B1 --output=used "$T" | tail -1) - DEJA ))
+  p=$(( 5 + 70 * u / TOTAL )); [ "$p" -gt 75 ] && p=75
+  echo "$p" >&3 2>/dev/null || true
+  sleep 2
+done
+wait "$COPIE"
+sync
+
+# ---------------------------------------------------------------- 3. Réglages
+etape 77 "Réglage de la langue, du clavier et de l'heure…"
+for d in dev dev/pts proc sys run; do mkdir -p "$T/$d"; mount --bind "/$d" "$T/$d"; done
+[ -d /sys/firmware/efi/efivars ] && mount --bind /sys/firmware/efi/efivars "$T/sys/firmware/efi/efivars" || true
+dans() { chroot "$T" "$@"; }
+
+# Partitions montées au démarrage
+U=$(blkid -s UUID -o value "$RACINE")
+{
+  echo "# Lynx OS : partitions montées au démarrage"
+  echo "UUID=$U  /  ext4  defaults,noatime,errors=remount-ro  0  1"
+  if [ -n "$ESP" ]; then echo "UUID=$(blkid -s UUID -o value "$ESP")  /boot/efi  vfat  umask=0077  0  1"; fi
+} > "$T/etc/fstab"
+
+# Langue
+grep -q "^# *$LANGUE" "$T/etc/locale.gen" && sed -i "s|^# *\($LANGUE\)|\1|" "$T/etc/locale.gen"
+dans locale-gen
+echo "LANG=$LANGUE" > "$T/etc/default/locale"
+# Clavier (console et session graphique)
+cat > "$T/etc/default/keyboard" <<EOF
+XKBMODEL="pc105"
+XKBLAYOUT="$CLAVIER"
+XKBVARIANT="$VARIANTE"
+XKBOPTIONS=""
+BACKSPACE="guess"
+EOF
+mkdir -p "$T/etc/X11/xorg.conf.d"
+cat > "$T/etc/X11/xorg.conf.d/00-keyboard.conf" <<EOF
+Section "InputClass"
+    Identifier "system-keyboard"
+    MatchIsKeyboard "on"
+    Option "XkbLayout" "$CLAVIER"
+    Option "XkbVariant" "$VARIANTE"
+EndSection
+EOF
+# Heure
+ln -sf "/usr/share/zoneinfo/$FUSEAU" "$T/etc/localtime"
+echo "$FUSEAU" > "$T/etc/timezone"
+# Nom de l'ordinateur et identifiant unique
+echo "$MACHINE" > "$T/etc/hostname"
+printf '127.0.0.1\tlocalhost\n127.0.1.1\t%s\n::1\t\tlocalhost ip6-localhost ip6-loopback\n' "$MACHINE" > "$T/etc/hosts"
+: > "$T/etc/machine-id"
+systemd-machine-id-setup --root="$T" || true
+
+# ---------------------------------------------------------------- 4. Compte
+etape 82 "Création de ton compte…"
+GROUPES=""
+for g in sudo audio video netdev plugdev cdrom dip lpadmin scanner bluetooth users; do
+  dans getent group "$g" >/dev/null && GROUPES="$GROUPES,$g"
+done
+dans useradd -m -s /bin/bash -c "$NOM" -G "${GROUPES#,}" "$IDENT"
+{ printf '%s:' "$IDENT"; head -n1 "$MDPF" | tr -d '\n'; echo; } | dans chpasswd
+rm -f "$MDPF"
+dans passwd -l root >/dev/null || true
+# Interface choisie : appliquée dès la première ouverture de session
+H="$T/home/$IDENT"
+mkdir -p "$H/.config/linxos"
+touch "$H/.config/linxos/interface-ok"
+if [ "$INTERFACE" = lite ]; then
+  echo lite > "$H/.config/linxos/interface"; SESSION=linxos-lite
+else
+  echo "$INTERFACE" > "$H/.config/linxos/interface-a-appliquer"; SESSION=xfce
+fi
+printf '[Desktop]\nSession=%s\n' "$SESSION" > "$H/.dmrc"
+mkdir -p "$T/var/lib/AccountsService/users"
+printf '[User]\nXSession=%s\nSystemAccount=false\n' "$SESSION" > "$T/var/lib/AccountsService/users/$IDENT"
+dans chown -R "$IDENT:$IDENT" "/home/$IDENT"
+if [ "$AUTO" = 1 ]; then
+  mkdir -p "$T/etc/lightdm/lightdm.conf.d"
+  printf '[Seat:*]\nautologin-user=%s\nautologin-user-timeout=0\nautologin-session=%s\n' "$IDENT" "$SESSION" \
+    > "$T/etc/lightdm/lightdm.conf.d/60-linxos-connexion-auto.conf"
+fi
+
+# ---------------------------------------------------------------- 5. Nettoyage de la clé
+etape 86 "Retrait des outils de la clé USB…"
+rm -f "$T/etc/systemd/system/linxos-installation.service" \
+      "$T/etc/systemd/system/graphical.target.wants/linxos-installation.service" \
+      "$T/usr/share/applications/linxos-installateur.desktop" \
+      "$T/usr/libexec/linxos/installateur" "$T/usr/libexec/linxos/session-installation" \
+      "$T/usr/libexec/linxos/installer-systeme"
+rm -rf "$T/etc/systemd/system/lightdm.service.d/linxos-live.conf" "$T/usr/share/linxos/installateur"
+rmdir "$T/etc/systemd/system/lightdm.service.d" 2>/dev/null || true
+A_RETIRER=""
+for p in live-boot live-boot-initramfs-tools live-config live-config-systemd live-tools yad; do
+  dans dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q "ok installed" && A_RETIRER="$A_RETIRER $p"
+done
+[ -n "$A_RETIRER" ] && dans dpkg --purge $A_RETIRER
+rm -rf "$T/etc/live"
+
+# ---------------------------------------------------------------- 6. Démarrage
+etape 90 "Installation du démarrage…"
+[ -n "$(ls "$T"/boot/vmlinuz-* 2>/dev/null)" ] || cp /run/live/medium/live/vmlinuz "$T/boot/vmlinuz-$(ls "$T/lib/modules" | tail -1)"
+for k in $(ls "$T/lib/modules"); do
+  if [ -e "$T/boot/initrd.img-$k" ]; then dans update-initramfs -u -k "$k"; else dans update-initramfs -c -k "$k"; fi
+done
+cat > "$T/etc/default/grub" <<EOF
+# Lynx OS : menu de démarrage (appliqué par grub-mkconfig)
+GRUB_DEFAULT=0
+GRUB_TIMEOUT=$([ "$MODE" = libre ] && echo 5 || echo 1)
+GRUB_TIMEOUT_STYLE=$([ "$MODE" = libre ] && echo menu || echo hidden)
+GRUB_DISTRIBUTOR="Lynx OS"
+GRUB_CMDLINE_LINUX_DEFAULT="quiet splash zswap.enabled=0"
+GRUB_CMDLINE_LINUX=""
+GRUB_DISABLE_OS_PROBER=$OSPROBER
+EOF
+# Menu remis à jour après chaque mise à jour du noyau
+for d in postinst.d postrm.d; do
+  mkdir -p "$T/etc/kernel/$d"
+  printf '#!/bin/sh\n# Lynx OS : menu de démarrage à jour après une mise à jour du noyau\n[ -e /boot/grub/grub.cfg ] && exec grub-mkconfig -o /boot/grub/grub.cfg\nexit 0\n' \
+    > "$T/etc/kernel/$d/zz-linxos-grub"
+  chmod 755 "$T/etc/kernel/$d/zz-linxos-grub"
+done
+[ "$BIOS_GRUB" = 1 ] && dans grub-install --target=i386-pc "$DISQUE"
+if [ "$EFI_GRUB" = 1 ]; then
+  [ "$EFI" = 1 ] || NVRAM=--no-nvram
+  dans grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=lynx \
+    --uefi-secure-boot $NVRAM
+  # Disque effacé : aussi en chemin de secours (PC qui ignorent les entrées EFI)
+  [ "$MODE" = effacer ] && dans grub-install --target=x86_64-efi --efi-directory=/boot/efi \
+    --uefi-secure-boot --removable --no-nvram
+fi
+etape 96 "Recherche des autres systèmes…"
+dans grub-mkconfig -o /boot/grub/grub.cfg
+
+etape 99 "Finalisation…"
+cp "$LOG" "$T/var/log/linxos-installation.log" 2>/dev/null || true
+trap - ERR
+demonter
+etape 100 "Lynx OS est installé."

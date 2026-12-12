@@ -1,17 +1,10 @@
 #!/bin/sh
 # Premier démarrage : choix de l'interface, puis des applications.
-# Sur la clé USB (session live) : d'abord proposer d'installer Lynx OS.
+# Sur la clé USB : l'installateur (pas de session d'essai).
 sleep 3
 if grep -qw "boot=live" /proc/cmdline; then
-  if command -v calamares-install-debian >/dev/null &&      zenity --question --width=460 --title="Bienvenue dans Lynx OS"        --ok-label="Installer Lynx OS" --cancel-label="Essayer d'abord"        --text="Bienvenue dans Lynx OS !
-
-Tu peux l'essayer sans rien changer à ton ordinateur, ou l'installer maintenant : l'installateur te demandera ta langue, ton fuseau horaire, ton clavier, le disque, puis ton nom et ton mot de passe.
-
-L'installateur reste disponible dans le menu : « Installer Lynx OS »."; then
-    exec calamares-install-debian
-  fi
-  # Essai : on peut tester les interfaces (les applications s'installent après l'installation)
-  exec /usr/bin/linxos-interface --premier-demarrage
+  [ -x /usr/libexec/linxos/installateur ] && exec /usr/libexec/linxos/installateur
+  exit 0
 fi
 /usr/bin/linxos-interface --premier-demarrage
 [ -x /usr/bin/linxos-applis ] && exec /usr/bin/linxos-applis --premier-demarrage

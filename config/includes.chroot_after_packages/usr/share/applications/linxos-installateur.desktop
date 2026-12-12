@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Installer Lynx OS
+Comment=Installer Lynx OS sur cet ordinateur
+Exec=/usr/libexec/linxos/installateur
+Icon=linxos-logo
+Categories=System;

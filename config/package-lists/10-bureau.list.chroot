@@ -4,6 +4,7 @@ xserver-xorg-input-libinput
 xserver-xorg-video-all
 x11-xserver-utils
 xinit
+sudo
 dbus-x11
 dbus-user-session
 lightdm

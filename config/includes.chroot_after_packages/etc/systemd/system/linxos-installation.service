@@ -1,0 +1,15 @@
+# Lynx OS (clé USB seulement) : écran de l'installateur, sans compte ni écran de connexion
+[Unit]
+Description=Lynx OS : installateur
+ConditionKernelCommandLine=boot=live
+After=systemd-user-sessions.service plymouth-start.service live-config.service
+Conflicts=getty@tty7.service
+
+[Service]
+Environment=LANG=fr_FR.UTF-8
+ExecStartPre=-/usr/bin/plymouth quit --retain-splash
+ExecStart=/usr/bin/xinit /usr/libexec/linxos/session-installation -- :0 vt7 -nolisten tcp -keeptty
+Restart=on-failure
+
+[Install]
+WantedBy=graphical.target

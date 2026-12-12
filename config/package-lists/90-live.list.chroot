@@ -1,13 +1,11 @@
-# Session live + installateur graphique (BIOS et UEFI, Secure Boot)
+# Clé USB : démarrage live + installateur Lynx léger (yad), BIOS et UEFI, Secure Boot.
+# Aucun compte n'est créé sur la clé (pas de user-setup) ; live-*, yad : retirés à l'installation
 live-boot
 live-config
 live-config-systemd
-# Recommandés par live-config mais indispensables : sans user-setup, le compte
-# de la session live n'est pas créé (écran de connexion au lieu du bureau)
-user-setup
-sudo
-calamares
-calamares-settings-debian
+yad
+parted
+dosfstools
 grub-pc-bin
 grub-efi-amd64-bin
 grub-efi-amd64-signed

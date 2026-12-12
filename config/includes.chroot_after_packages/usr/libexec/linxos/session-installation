@@ -1,0 +1,6 @@
+#!/bin/sh
+# Lynx OS (clé USB) : session graphique de l'installateur. Aucun compte n'est créé :
+# elle tourne en mémoire, avec l'interface Lite, et ouvre l'installateur.
+export HOME=/root XDG_RUNTIME_DIR=/run/user/0 LANG="${LANG:-fr_FR.UTF-8}"
+mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
+exec dbus-run-session -- /usr/bin/linxos-lite-session

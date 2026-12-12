@@ -10,7 +10,10 @@ Jeux, cybersécurité, bureautique, développement, programmes Windows.
 **[Télécharger l'ISO de Lynx OS](https://github.com/Joss943/linxos/releases/latest)** (≈ 2 Go, 64 bits)
 
 Écris-la sur une clé USB avec [Rufus](https://rufus.ie), [Balena Etcher](https://etcher.balena.io) ou GNOME Disques,
-puis démarre le PC sur la clé : tu peux essayer Lynx OS sans rien installer, puis l'installer depuis le bureau.
+puis démarre le PC sur la clé : l'installateur Lynx s'ouvre tout de suite, sans compte ni session d'essai.
+Il demande la langue, le clavier, le fuseau horaire, le disque (en effaçant tout, ou à côté de Windows
+dans la place libre), l'interface (Expert, Windows 11, macOS ou Lite), puis ton nom et ton mot de passe :
+ce sera le seul compte de l'ordinateur. Il copie le système de la clé, sans Internet, en quelques minutes.
 
 ## Quatre interfaces, un seul système
 

@@ -1,4 +1,5 @@
-# Démarre une ISO de Lynx OS dans QEMU : captures d'écran + journal de démarrage.
+# Démarre une ISO de Lynx OS dans QEMU (captures + journal), puis installe Lynx OS
+# sur un disque virtuel avec le moteur de l'installateur et démarre ce disque (BIOS et UEFI).
 # Lancé à la main (gh workflow run test-iso.yml -f version=v0.2) ou par un push
 # sur une branche test/** qui modifie ce fichier.
 name: Tester l'ISO (QEMU)
@@ -16,14 +17,14 @@ on:
 jobs:
   qemu:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Outils
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils ovmf \
-            xorriso squashfs-tools socat imagemagick
+            xorriso squashfs-tools socat imagemagick parted dosfstools
           ls -l /dev/kvm || true
           sudo chmod 666 /dev/kvm || true
       - name: Récupérer l'ISO
@@ -42,7 +43,7 @@ jobs:
           xorriso -osirrox on -indev "$ISO" -extract /live ext/live >/dev/null 2>&1
           ls ext/live
           sudo unsquashfs -q -d root ext/live/filesystem.squashfs \
-            etc/lightdm usr/share/xsessions usr/share/lightdm etc/calamares usr/share/calamares \
+            etc/lightdm usr/share/xsessions usr/share/lightdm etc/systemd/system \
             etc/X11/default-display-manager usr/share/applications etc/live etc/alternatives || true
           {
             echo "== /etc/lightdm"; sudo find root/etc/lightdm -type f -exec sh -c 'echo "--- $1"; grep -v "^#" "$1" | grep -v "^$"' _ {} \;
@@ -50,7 +51,7 @@ jobs:
             echo "== /usr/share/lightdm"; sudo find root/usr/share/lightdm -type f | head -20
             echo "== sessions"; ls root/usr/share/xsessions; sudo cat root/usr/share/xsessions/*.desktop | grep -E "^(Name|Exec)="
             echo "== x-session-manager"; readlink root/etc/alternatives/x-session-manager
-            echo "== calamares"; sudo ls -R root/etc/calamares 2>/dev/null | head -40; ls root/usr/share/applications | grep -i "calamares\|install"
+            echo "== installateur"; sudo ls -l root/etc/systemd/system/graphical.target.wants root/etc/systemd/system/lightdm.service.d
           } > captures/config.txt 2>&1
           cat captures/config.txt
       - name: Démarrer dans QEMU
@@ -59,7 +60,7 @@ jobs:
           KVM=""; [ -w /dev/kvm ] && KVM="-enable-kvm -cpu host"
           qemu-system-x86_64 $KVM -m 3072 -smp 2 -vga std \
             -cdrom "$ISO" -kernel ext/live/vmlinuz -initrd ext/live/initrd.img \
-            -append "boot=live components quiet splash zswap.enabled=0 username=lynx hostname=lynxos locales=fr_FR.UTF-8 keyboard-layouts=fr console=ttyS0 systemd.journald.forward_to_console=1" \
+            -append "boot=live components quiet splash zswap.enabled=0 hostname=lynxos locales=fr_FR.UTF-8 keyboard-layouts=fr console=ttyS0 systemd.journald.forward_to_console=1" \
             -display none -serial file:captures/serie.log \
             -monitor unix:/tmp/qemu.sock,server,nowait &
           capture() { echo "screendump /tmp/$1.ppm" | socat - UNIX-CONNECT:/tmp/qemu.sock >/dev/null; sleep 1; convert "/tmp/$1.ppm" "captures/$1.png"; }
@@ -67,7 +68,53 @@ jobs:
           sleep 60;  capture 2-120s
           sleep 60;  capture 3-180s
           echo quit | socat - UNIX-CONNECT:/tmp/qemu.sock >/dev/null || true
-          grep -aiE "lightdm|autologin|session|calamares|live-config|failed" captures/serie.log | tail -80
+          grep -aiE "lightdm|linxos-installation|xinit|session|live-config|failed" captures/serie.log | tail -80
+      - name: Installer Lynx OS sur un disque virtuel (moteur de l'installateur)
+        run: |
+          set +e
+          sudo mkdir -p /mnt/source
+          sudo mount -o loop,ro ext/live/filesystem.squashfs /mnt/source
+          truncate -s 14G disque.img
+          L=$(sudo losetup -fP --show disque.img)
+          printf 'lynx-test\n' > /tmp/mdp
+          sudo /mnt/source/usr/libexec/linxos/installer-systeme --source /mnt/source --disque "$L" \
+            --mode effacer --langue fr_FR.UTF-8 --clavier fr --fuseau Europe/Paris --interface windows \
+            --nom "Test Lynx" --identifiant test --machine lynx-test --mdp-fichier /tmp/mdp \
+            --auto-connexion 1 --sans-nvram --sans-os-prober | tee captures/installation.txt
+          R=${PIPESTATUS[0]}
+          sudo cp /var/log/linxos-installation.log captures/ || true
+          sudo chmod 644 captures/linxos-installation.log || true
+          # Vérifications sur le disque installé
+          sudo mkdir -p /mnt/source2; sudo mount "${L}p3" /mnt/source2
+          {
+            echo "== comptes (uid >= 1000)"; sudo awk -F: '$3>=1000 && $3<60000' /mnt/source2/etc/passwd
+            echo "== fstab"; cat /mnt/source2/etc/fstab
+            echo "== hostname"; cat /mnt/source2/etc/hostname
+            echo "== interface"; sudo ls -la /mnt/source2/home/test/.config/linxos; sudo cat /mnt/source2/home/test/.dmrc
+            echo "== connexion auto"; sudo cat /mnt/source2/etc/lightdm/lightdm.conf.d/60-linxos-connexion-auto.conf
+            echo "== restes de la clé (doit être vide)"; sudo ls /mnt/source2/usr/libexec/linxos/ | grep -E "installateur|installer-systeme|session-installation" || true
+            sudo ls /mnt/source2/etc/systemd/system/lightdm.service.d 2>/dev/null || true
+            echo "== paquets live (doit être vide)"; sudo chroot /mnt/source2 dpkg -l | grep -E "^ii +(live-|yad)" || true
+            echo "== taille"; df -h /mnt/source2
+            echo "== grub"; sudo grep -E "menuentry |linux " /mnt/source2/boot/grub/grub.cfg | head -6
+          } > captures/disque-installe.txt 2>&1
+          cat captures/disque-installe.txt
+          sudo umount /mnt/source2 /mnt/source
+          sudo losetup -d "$L"
+          exit "$R"
+      - name: Démarrer le disque installé (BIOS puis UEFI)
+        run: |
+          KVM=""; [ -w /dev/kvm ] && KVM="-enable-kvm -cpu host"
+          capture() { echo "screendump /tmp/$1.ppm" | socat - UNIX-CONNECT:/tmp/q.sock >/dev/null; sleep 1; convert "/tmp/$1.ppm" "captures/$1.png"; }
+          for mode in bios uefi; do
+            FW=""; [ "$mode" = uefi ] && { cp /usr/share/OVMF/OVMF_VARS_4M.fd /tmp/vars.fd; FW="-drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=/tmp/vars.fd"; }
+            qemu-system-x86_64 $KVM -m 3072 -smp 2 -vga std $FW -drive file=disque.img,format=raw,snapshot=on \
+              -display none -serial file:captures/installe-$mode.log -monitor unix:/tmp/q.sock,server,nowait &
+            sleep 100; capture "installe-$mode-100s"
+            sleep 50;  capture "installe-$mode-150s"
+            echo quit | socat - UNIX-CONNECT:/tmp/q.sock >/dev/null || true
+            sleep 3
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
