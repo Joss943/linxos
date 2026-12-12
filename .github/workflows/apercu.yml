@@ -87,6 +87,7 @@ jobs:
                   linxos-demarrer & sleep 3; xdotool key alt+1; sleep 3; cap 5c-windows-alimentation; pkill -x rofi; sleep 1
                   linxos-reglages-rapides & sleep 3; cap 5d-windows-reglages-rapides; pkill -x rofi; sleep 1
                   linxos-menu-rapide & sleep 3; cap 5e-windows-menu-rapide; pkill -x rofi; sleep 1
+                  linxos-demarrer --securite & sleep 3; cap 5g-windows-ctrl-alt-suppr; pkill -x rofi; sleep 1
                   thunar /home/lynx & sleep 4; cap 5f-windows-explorateur ;;
                 macos)
                   thunar /home/lynx & sleep 5; cap 6a-macos-fichiers
