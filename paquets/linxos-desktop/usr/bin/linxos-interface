@@ -152,6 +152,22 @@ terminal_couleurs() {
   esac
 }
 
+# Nom du gestionnaire de fichiers selon l'interface (menus, dock, barre de menus)
+nom_fichiers() {
+  local d="$HOME/.local/share/applications" f=/usr/share/applications/thunar.desktop
+  mkdir -p "$d"
+  if [ -n "${1:-}" ] && [ -f "$f" ]; then
+    sed -e '/^Name\[/d' -e "s/^Name=.*/Name=$1/" "$f" > "$d/thunar.desktop"
+  else
+    rm -f "$d/thunar.desktop"
+  fi
+}
+
+# Notifications et Alt+Tab façon Windows ou Mac
+notifications() { # emplacement : 0 haut-gauche, 1 bas-gauche, 2 haut-droite, 3 bas-droite
+  xfconf-query -c xfce4-notifyd -p /notify-location -n -t uint -s "$1" 2>/dev/null || true
+}
+
 # Barre de menus globale (interface macOS) : prise en compte par les applications GTK
 # sans redémarrage. Ailleurs, les menus restent dans les fenêtres.
 menus_globaux() {
@@ -359,6 +375,8 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
       touche_super /usr/bin/linxos-activites
       menus_globaux off
       terminal_couleurs expert
+      nom_fichiers
+      notifications 2
       reglages_expert
       [ -n "${DISPLAY:-}" ] && outils_expert auto ;;
     windows)
@@ -370,6 +388,10 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
       touche_super xfce4-popup-whiskermenu
       menus_globaux off
       terminal_couleurs windows
+      nom_fichiers "Explorateur de fichiers"
+      notifications 3
+      xq xfwm4 /general/cycle_preview bool true
+      xq xfwm4 /general/cycle_tabwin_mode int 0
       reglages_windows ;;
     macos)
       panneau macos
@@ -382,6 +404,10 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
       touche_super /usr/bin/linxos-activites
       menus_globaux on
       terminal_couleurs macos
+      nom_fichiers Fichiers
+      notifications 2
+      xq xfwm4 /general/cycle_preview bool false
+      xq xfwm4 /general/cycle_tabwin_mode int 0
       reglages_macos ;;
     lite)
       echo lite > "$ETAT"

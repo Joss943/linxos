@@ -81,6 +81,7 @@ jobs:
             # Interface macOS Tahoe
             linxos-interface macos >/tmp/macos.log 2>&1; sleep 12
             thunar /home/lynx & sleep 4
+            xwininfo -root -tree | grep -E "Xfce4-panel|Wrapper-2.0" | grep -v "10x10" > /tmp/barre-macos.txt 2>&1
             import -window root captures/6-macos.png
             /tmp/ram.sh "macOS Tahoe"
             echo "== Dock macOS" >> captures/diagnostic.txt; dconf read /net/launchpad/plank/docks/dock1/dock-items >> captures/diagnostic.txt
@@ -94,7 +95,7 @@ jobs:
               echo "== Réglages appliqués (macOS)"; xfconf-query -c xsettings -p /Net/ThemeName; xfconf-query -c xsettings -p /Net/IconThemeName; xfconf-query -c xfwm4 -p /general/theme;
               echo "== Journaux du changement d interface"; cat /tmp/windows.log /tmp/macos.log; echo "== Barre (macOS)"; cat /home/lynx/.cache/linxos-panneau.log; xfconf-query -c xfce4-panel -p /panels/panel-1/plugin-ids 2>&1 | paste -sd" "; ps -u lynx -o pid,ppid,etime,stat,args | grep -E "xfce4-panel|xfconfd" | grep -v grep;
               echo "== Applications de bureautique"; ls /usr/share/applications | grep -iE "abiword|gnumeric|epiphany";
-              echo "== Panneau"; ps -u lynx -o args | grep -E "wrapper|panel|plank" | grep -v grep; } > captures/diagnostic.txt 2>&1
+              echo "== Greffons (macOS)"; cat /tmp/barre-macos.txt; echo "== Panneau"; ps -u lynx -o args | grep -E "wrapper|panel|plank" | grep -v grep; } > captures/diagnostic.txt 2>&1
             xfce4-session-logout --logout --fast 2>/dev/null; sleep 3
             pkill -u lynx -x xfce4-session; pkill -u lynx -x xfwm4; pkill -u lynx -x plank; pkill -u lynx -x picom; pkill -u lynx -x xfdesktop; pkill -u lynx -x xfce4-panel; sleep 3
           '
