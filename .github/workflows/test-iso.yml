@@ -73,7 +73,7 @@ jobs:
           k alt-s;   sleep 5; cap gui-06-interface
           k alt-s;   sleep 5
           k shift-t e s t spc shift-l y n x
-          k alt-p l y n x t e s t
+          k alt-d l y n x t e s t
           k alt-l l y n x t e s t
           sleep 2;   cap gui-07-compte
           k alt-s;   sleep 4; cap gui-08-options

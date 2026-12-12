@@ -27,9 +27,10 @@ for pkg in linxos-base linxos-desktop linxos-tools linxos-interfaces linxos-expe
       # Gestionnaire des tâches / Moniteur d'activité : petit programme C (optimisé taille)
       gcc -Os -s -Wall -Wno-deprecated-declarations -Wl,--as-needed -o "$d/usr/bin/linxos-taches" \
         "$ROOT/paquets/sources/linxos-taches.c" $(pkg-config --cflags --libs gtk+-3.0 x11)
-      # Moniteur du fond d'écran : sans GTK (Xlib + cairo + pango), quelques Mo
+      # Visuels OpenGL de GTK préparés hors de la session (voir linxos-visuels.c)
       gcc -Os -s -Wall -Wl,--as-needed -o "$d/usr/libexec/linxos/visuels" \
         "$ROOT/paquets/sources/linxos-visuels.c" $(pkg-config --cflags --libs gtk+-3.0)
+      # Moniteur du fond d'écran : sans GTK (Xlib + cairo + pango), quelques Mo
       gcc -Os -s -Wall -Wl,--as-needed -o "$d/usr/bin/linxos-moniteur" \
         "$ROOT/paquets/sources/linxos-moniteur.c" $(pkg-config --cflags --libs pangocairo cairo-xlib x11 xext) -lm
       rsvg-convert -w 300 "$d/usr/share/linxos/logo-texte.svg" -o "$d/usr/share/linxos/logo-texte.png"

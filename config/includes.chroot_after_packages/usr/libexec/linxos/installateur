@@ -705,7 +705,7 @@ class Installateur(Gtk.Window):
         self.w_mdp.connect("changed", self.force_mdp)
         # Raccourcis Alt+lettre (aussi utilisés par le test automatique)
         lignes = [("Ton _nom", self.w_nom), ("_Identifiant", self.w_ident), ("Nom de l'_ordinateur", self.w_machine),
-                  ("Mot de _passe", self.w_mdp), ("", self.w_force), ("", self.w_force_txt),
+                  ("Mot _de passe", self.w_mdp), ("", self.w_force), ("", self.w_force_txt),
                   ("Confirme-_le", self.w_mdp2), ("", self.w_voir)]
         for r, (lib, w) in enumerate(lignes):
             lb = Gtk.Label(label=lib, xalign=0, use_underline=True)
