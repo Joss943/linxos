@@ -1,0 +1,16 @@
+name: Diagnostic (temporaire)
+on: workflow_dispatch
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - run: |
+          apt-get update -qq >/dev/null && apt-get install -y -qq --no-install-recommends xfce4-session binutils >/dev/null 2>&1
+          echo "== ldd GL"; ldd /usr/bin/xfce4-session | grep -iE "gl|egl|epoxy|gbm|drm|llvm|gallium|wnck|windowing|layer" || true
+          echo "== symboles GL/EGL importés"; nm -D --undefined-only /usr/bin/xfce4-session | grep -iE "gl|egl|epoxy" || true
+          echo "== chaînes"; strings /usr/bin/xfce4-session | grep -iE "glx|egl|opengl|glxinfo|llvm|renderer" || true
+          echo "== bibliothèques"; ldd /usr/bin/xfce4-session | awk '{print $1}' | tr '\n' ' '
+          for l in $(ldd /usr/bin/xfce4-session | awk '{print $3}' | grep -v '^$'); do
+            nm -D --undefined-only "$l" 2>/dev/null | grep -qiE " (glX|eglGetDisplay|epoxy_)" && echo "GL utilisé par : $l"
+          done
