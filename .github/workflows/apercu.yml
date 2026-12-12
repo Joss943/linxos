@@ -87,15 +87,7 @@ jobs:
             xwininfo -root -tree | grep -E "Xfce4-panel|Wrapper-2.0" | grep -v "10x10" > /tmp/barre-macos.txt 2>&1
             ou() { echo "$1 : $(xwininfo -root -tree | grep Wrapper-2.0 | grep -v 10x10 | grep -v 28x28 | grep -v 29x28 | grep -o "[0-9]*x28+0+0  +[0-9]*" | head -1)" >> /tmp/barre-macos.txt; }
             ou "depart"
-            xfconf-query -c xfce4-panel -p /plugins/plugin-3/expand -s false; sleep 2; ou "sep=false app=false"
-            xfconf-query -c xfce4-panel -p /plugins/plugin-2/expand -s true; sleep 2; ou "sep=false app=true"
-            xfconf-query -c xfce4-panel -p /plugins/plugin-3/expand -s true; sleep 2; ou "sep=true app=true"
-            xfconf-query -c xfce4-panel -p /plugins/plugin-2/expand -s false; sleep 2; ou "sep=true app=false"
-            xfconf-query -c xfce4-panel -p /plugins/plugin-2/compact-mode -s true; sleep 2; ou "compact"
-            xfconf-query -c xfce4-panel -p /plugins/plugin-2/compact-mode -s false; sleep 2
-            xfconf-query -c xfce4-panel -p /panels/panel-1/length -s 50; sleep 2; ou "longueur 50"
-            xfconf-query -c xfce4-panel -p /panels/panel-1/length -s 100; sleep 2
-            env | grep -i "GTK_MODULES\|XDG_CURRENT" >> /tmp/barre-macos.txt
+            echo "== greffon menus : $(ls /home/lynx/.local/share/xfce4/panel/plugins/ 2>&1)" >> /tmp/barre-macos.txt
             import -window root captures/6-macos.png
             /tmp/ram.sh "macOS Tahoe"
             echo "== Dock macOS" >> captures/diagnostic.txt; dconf read /net/launchpad/plank/docks/dock1/dock-items >> captures/diagnostic.txt
