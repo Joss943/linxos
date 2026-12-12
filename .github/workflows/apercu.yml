@@ -78,6 +78,9 @@ jobs:
             xfce4-popup-whiskermenu & sleep 3
             import -window root captures/5-windows-menu.png
             xfce4-popup-whiskermenu; sleep 1
+            linxos-menu-rapide & sleep 3
+            import -window root captures/5b-windows-menu-rapide.png
+            pkill -x rofi; sleep 1
             # Interface macOS Tahoe
             linxos-interface macos >/tmp/macos.log 2>&1; sleep 12
             thunar /home/lynx & sleep 4

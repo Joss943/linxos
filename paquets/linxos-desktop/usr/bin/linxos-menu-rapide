@@ -1,0 +1,21 @@
+#!/bin/sh
+# Lynx OS (interface Windows 11) : menu rapide Win+X
+pkill -x rofi 2>/dev/null && exit 0
+choix=$(printf '%s\n' \
+  "Applications installées" "Gestionnaire des tâches" "Paramètres" "Explorateur de fichiers" \
+  "Terminal" "Rechercher" "Exécuter" "Écrans" "Verrouiller" "Se déconnecter" "Redémarrer" "Arrêter" |
+  rofi -dmenu -i -p "" -theme /usr/share/linxos/rofi/menu-rapide.rasi) || exit 0
+case "$choix" in
+  "Applications installées") exec /usr/bin/linxos-applis ;;
+  "Gestionnaire des tâches") exec xfce4-taskmanager ;;
+  "Paramètres") exec xfce4-settings-manager ;;
+  "Explorateur de fichiers") exec thunar ;;
+  "Terminal") exec xfce4-terminal ;;
+  "Rechercher") exec xfce4-popup-whiskermenu ;;
+  "Exécuter") exec xfce4-appfinder --collapsed ;;
+  "Écrans") exec xfce4-display-settings --minimal ;;
+  "Verrouiller") exec xflock4 ;;
+  "Se déconnecter") exec xfce4-session-logout --logout ;;
+  "Redémarrer") exec xfce4-session-logout --reboot ;;
+  "Arrêter") exec xfce4-session-logout --halt ;;
+esac

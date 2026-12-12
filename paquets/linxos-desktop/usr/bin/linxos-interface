@@ -152,15 +152,59 @@ terminal_couleurs() {
   esac
 }
 
-# Nom du gestionnaire de fichiers selon l'interface (menus, dock, barre de menus)
-nom_fichiers() {
-  local d="$HOME/.local/share/applications" f=/usr/share/applications/thunar.desktop
+# Noms des applications selon l'interface (menus, dock, barre de menus) :
+# copies locales des lanceurs, renommées ; supprimées en changeant d'interface
+NOMS_IDS="thunar xfce-settings-manager xfce4-taskmanager org.xfce.mousepad mousepad org.xfce.ristretto ristretto xfce4-screenshooter org.xfce.screenshooter"
+noms_applis() {
+  local d="$HOME/.local/share/applications" id nom f
   mkdir -p "$d"
-  if [ -n "${1:-}" ] && [ -f "$f" ]; then
-    sed -e '/^Name\[/d' -e "s/^Name=.*/Name=$1/" "$f" > "$d/thunar.desktop"
+  for id in $NOMS_IDS; do [ -f "$d/$id.linxos" ] && rm -f "$d/$id.desktop" "$d/$id.linxos"; done
+  while [ $# -ge 2 ]; do
+    for id in $1; do
+      f="/usr/share/applications/$id.desktop"
+      [ -f "$f" ] || continue
+      sed -e '/^Name\[/d' -e '/^GenericName/d' -e "s/^Name=.*/Name=$2/" "$f" > "$d/$id.desktop"
+      touch "$d/$id.linxos"
+    done
+    shift 2
+  done
+}
+
+# Pavé tactile : défilement naturel (Mac) et toucher pour cliquer (Windows)
+pave_tactile() { # naturel(true|false) toucher(1|0)
+  local nom
+  grep -h '^N: Name=' /proc/bus/input/devices 2>/dev/null | sed 's/^N: Name="//; s/"$//' | grep -i touchpad |
+  while IFS= read -r nom; do
+    nom=$(printf '%s' "$nom" | tr ' ' '_')
+    xq pointers "/$nom/ReverseScrolling" bool "$1"
+    xq pointers "/$nom/Properties/libinput_Tapping_Enabled" int "$2"
+  done
+}
+
+# Historique du presse-papiers (Win+V) : seulement sous Windows
+presse_papiers() {
+  local a="$HOME/.config/autostart/linxos-presse-papiers.desktop"
+  if [ "$1" = on ]; then
+    mkdir -p "${a%/*}"
+    printf '[Desktop Entry]\nType=Application\nName=Presse-papiers\nExec=xfce4-clipman\nNoDisplay=true\n' > "$a"
+    pgrep -u "$USER" -x xfce4-clipman >/dev/null || { [ -n "${DISPLAY:-}" ] && { setsid xfce4-clipman >/dev/null 2>&1 & }; }
   else
-    rm -f "$d/thunar.desktop"
+    rm -f "$a"; pkill -u "$USER" -x xfce4-clipman 2>/dev/null || true
   fi
+}
+
+# Raccourcis propres à une interface : retirés avant d'appliquer la suivante
+nettoyer_raccourcis() {
+  local k
+  for k in "<Super>r" "<Super>i" "<Super>v" "<Super>x" "<Super>p" "<Super><Shift>s" "<Super>Print" "<Super>Tab" \
+           "<Super>comma" "<Super><Shift>3" "<Super><Shift>4" "<Super><Shift>5" "<Super><Alt>Escape" \
+           "<Primary>Up" "<Super>Return" "<Super>l" "<Super>space"; do
+    xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/$k" -r 2>/dev/null || true
+  done
+  for k in "<Super>q" "<Super>w" "<Super>m" "<Super>h" "<Super>Tab" "<Primary>Left" "<Primary>Right" \
+           "<Super>Page_Up" "<Super>Page_Down" "<Super>Down"; do
+    xfconf-query -c xfce4-keyboard-shortcuts -p "/xfwm4/custom/$k" -r 2>/dev/null || true
+  done
 }
 
 # Notifications et Alt+Tab façon Windows ou Mac
@@ -254,6 +298,7 @@ sans_raccourci() { xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom
 
 # Réglages communs (toutes les interfaces Xfce)
 reglages_communs() {
+  nettoyer_raccourcis
   raccourci "<Primary><Alt>t" xfce4-terminal
   raccourci "<Primary><Shift>Escape" xfce4-taskmanager
   raccourci Print "xfce4-screenshooter -f"
@@ -289,7 +334,11 @@ reglages_windows() {
   raccourci_fenetre "<Super>Left" tile_left_key
   raccourci_fenetre "<Super>Right" tile_right_key
   raccourci_fenetre "<Alt>F4" close_window_key
-  sans_raccourci "<Super>space"
+  raccourci "<Super><Shift>s" "xfce4-screenshooter -r -c"
+  raccourci "<Super>Print" "xfce4-screenshooter -f -s $HOME/Images"
+  raccourci "<Super>v" xfce4-clipman-history
+  raccourci "<Super>x" /usr/bin/linxos-menu-rapide
+  raccourci "<Super>p" "xfce4-display-settings --minimal"
 }
 
 # macOS Tahoe : bureau épuré, boutons à gauche, Super = Cmd (Super+Espace = recherche)
@@ -309,6 +358,11 @@ reglages_macos() {
   raccourci "<Super><Shift>3" "xfce4-screenshooter -f"
   raccourci "<Super><Shift>4" "xfce4-screenshooter -r"
   raccourci "<Super><Alt>Escape" xfce4-taskmanager
+  raccourci "<Super><Shift>5" xfce4-screenshooter
+  raccourci "<Primary>Up" "/usr/bin/linxos-activites --fenetres"
+  raccourci_fenetre "<Super>h" hide_window_key
+  raccourci_fenetre "<Primary>Left" left_workspace_key
+  raccourci_fenetre "<Primary>Right" right_workspace_key
   raccourci_fenetre "<Super>q" close_window_key
   raccourci_fenetre "<Super>w" close_window_key
   raccourci_fenetre "<Super>m" hide_window_key
@@ -375,8 +429,10 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
       touche_super /usr/bin/linxos-activites
       menus_globaux off
       terminal_couleurs expert
-      nom_fichiers
+      noms_applis
       notifications 2
+      pave_tactile false 1
+      presse_papiers off
       reglages_expert
       [ -n "${DISPLAY:-}" ] && outils_expert auto ;;
     windows)
@@ -388,7 +444,11 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
       touche_super xfce4-popup-whiskermenu
       menus_globaux off
       terminal_couleurs windows
-      nom_fichiers "Explorateur de fichiers"
+      noms_applis thunar "Explorateur de fichiers" xfce-settings-manager "Paramètres" \
+        xfce4-taskmanager "Gestionnaire des tâches" "org.xfce.mousepad mousepad" "Bloc-notes" \
+        "org.xfce.ristretto ristretto" "Photos" "xfce4-screenshooter org.xfce.screenshooter" "Outil Capture"
+      pave_tactile false 1
+      presse_papiers on
       notifications 3
       xq xfwm4 /general/cycle_preview bool true
       xq xfwm4 /general/cycle_tabwin_mode int 0
@@ -404,7 +464,11 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
       touche_super /usr/bin/linxos-activites
       menus_globaux on
       terminal_couleurs macos
-      nom_fichiers Fichiers
+      noms_applis thunar "Fichiers" xfce-settings-manager "Réglages Système" \
+        xfce4-taskmanager "Moniteur d'activité" "org.xfce.mousepad mousepad" "Éditeur de texte" \
+        "org.xfce.ristretto ristretto" "Aperçu" "xfce4-screenshooter org.xfce.screenshooter" "Capture d'écran"
+      pave_tactile true 0
+      presse_papiers off
       notifications 2
       xq xfwm4 /general/cycle_preview bool false
       xq xfwm4 /general/cycle_tabwin_mode int 0
