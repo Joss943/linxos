@@ -191,7 +191,7 @@ static void echantillonner(void) {
     nb_threads = 0;
     DIR *dir = opendir("/proc");
     struct dirent *e;
-    char chemin[64], buf[1024];
+    char chemin[64], buf[4096];
     while (dir && (e = readdir(dir))) {
         if (!isdigit((unsigned char)e->d_name[0])) continue;
         int pid = atoi(e->d_name);
@@ -218,10 +218,14 @@ static void echantillonner(void) {
         p->ticks_prec = p->ticks ? p->ticks : ut + st;
         p->ticks = ut + st;
         p->cpu = dtot > 0 ? 100.0 * (p->ticks - p->ticks_prec) / dtot : 0;
-        snprintf(chemin, sizeof chemin, "/proc/%d/statm", pid);
-        long res = 0, part = 0;
-        if (lire_fichier(chemin, buf, sizeof buf) && sscanf(buf, "%*ld %ld %ld", &res, &part) == 2)
-            p->mem = (long long)(res - part) * page_taille;
+        /* Mémoire privée (comme la « plage de travail privée » de Windows) : RssAnon + RssShmem */
+        snprintf(chemin, sizeof chemin, "/proc/%d/status", pid);
+        p->mem = 0;
+        if (lire_fichier(chemin, buf, sizeof buf)) {
+            char *m = strstr(buf, "RssAnon:"), *sh = strstr(buf, "RssShmem:");
+            if (m) p->mem = atoll(m + 8) * 1024;
+            if (sh) p->mem += atoll(sh + 9) * 1024;
+        }
         snprintf(chemin, sizeof chemin, "/proc/%d/io", pid);
         p->lu = p->ecrit = -1;
         if (lire_fichier(chemin, buf, sizeof buf)) {
