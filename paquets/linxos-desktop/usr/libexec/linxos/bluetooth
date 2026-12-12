@@ -1,0 +1,5 @@
+#!/bin/sh
+# Lynx OS : l'applet Bluetooth (Python, ~30 Mo) ne démarre que s'il y a un adaptateur.
+pgrep -u "$(id -u)" -f blueman-applet >/dev/null && exit 0
+ls /sys/class/bluetooth 2>/dev/null | grep -q . && exec blueman-applet
+exit 0
