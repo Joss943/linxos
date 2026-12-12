@@ -421,7 +421,7 @@ reglages_windows() {
   raccourci_fenetre "<Super>Right" tile_right_key
   raccourci_fenetre "<Alt>F4" close_window_key
   raccourci "<Super><Shift>s" "xfce4-screenshooter -r -c"
-  raccourci "<Super>v" xfce4-clipman-history
+  raccourci "<Super>v" /usr/bin/linxos-presse-papiers
   raccourci "<Super>x" /usr/bin/linxos-menu-rapide
   raccourci "<Super>p" "xfce4-display-settings --minimal"
   raccourci "<Super>a" /usr/bin/linxos-reglages-rapides
@@ -542,7 +542,8 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
         linxos-taches "Gestionnaire des tâches" "org.xfce.mousepad mousepad" "Bloc-notes" \
         "org.xfce.ristretto ristretto" "Photos" "xfce4-screenshooter org.xfce.screenshooter" "Outil Capture"
       pave_tactile false 1
-      presse_papiers on
+      # Historique (Win+V) : actif seulement si l'utilisateur l'a activé, comme sur Windows
+      [ -f "$CONF/historique-presse-papiers" ] && presse_papiers on || presse_papiers off
       notifications 3
       xq xfwm4 /general/cycle_preview bool true
       xq xfwm4 /general/cycle_tabwin_mode int 0

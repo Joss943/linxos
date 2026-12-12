@@ -1,0 +1,15 @@
+#!/bin/sh
+# Lynx OS (interface Windows 11) : Win+V, historique du presse-papiers.
+# Désactivé par défaut, comme sur Windows : le premier Win+V l'active (~12 Mo),
+# puis il démarre avec la session. Rien ne tourne tant qu'il n'est pas activé.
+if pgrep -u "$(id -u)" -x xfce4-clipman >/dev/null; then
+  exec xfce4-clipman-history
+fi
+CONF="$HOME/.config/linxos"; mkdir -p "$CONF"
+touch "$CONF/historique-presse-papiers"
+a="$HOME/.config/autostart/xfce4-clipman-plugin-autostart.desktop"; mkdir -p "${a%/*}"
+printf '[Desktop Entry]\nType=Application\nName=Presse-papiers\nExec=xfce4-clipman\nNoDisplay=true\n' > "$a"
+setsid xfce4-clipman >/dev/null 2>&1 &
+gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications \
+  --method org.freedesktop.Notifications.Notify Lynx 0 edit-paste "Historique du presse-papiers activé" \
+  "Ce que tu copies est maintenant gardé. Win+V affiche l'historique." '[]' '{}' 5000 >/dev/null 2>&1 || true
