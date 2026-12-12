@@ -241,6 +241,7 @@ static double contenu(cairo_t *cr) {
 }
 
 static void placer(void);
+static int px = -1, py = -1;
 
 static void forme(void) {
     Pixmap pm = XCreatePixmap(d, w, larg, haut, 1);
@@ -283,7 +284,6 @@ static void dessiner(void) {
 }
 
 /* En haut à droite de la zone utile (sous la barre de menus macOS, hors des barres) */
-static int px = -1, py = -1;
 static void placer(void) {
     long x = 0, y = 0, l = DisplayWidth(d, ecran), h = DisplayHeight(d, ecran);
     Atom t; int f; unsigned long n, r; unsigned char *p = NULL;
