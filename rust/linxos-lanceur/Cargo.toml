@@ -1,0 +1,12 @@
+[package]
+name = "linxos-lanceur"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Lynx OS : liste et lance les applications (menu Démarrer), sans shell"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+panic = "abort"

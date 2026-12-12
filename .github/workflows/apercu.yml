@@ -20,6 +20,7 @@ jobs:
           apt-get install -y --no-install-recommends ca-certificates cargo rustc dpkg-dev librsvg2-bin \
             git sassc libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache gcc pkg-config libgtk-3-dev libx11-dev libxext-dev
           # Les paquets Lynx de la branche testée, pas ceux déjà publiés
+          cargo test --offline --manifest-path rust/linxos-lanceur/Cargo.toml
           paquets/build-debs.sh "$(cat paquets/VERSION)~apercu"
           ls -lh dist
           grep -vE '^\s*(#|$)' config/package-lists/10-bureau.list.chroot \
@@ -92,6 +93,12 @@ jobs:
                   linxos-demarrer & sleep 4; cap 5-windows-demarrer
                   xdotool key alt+2; sleep 4; cap 5b-windows-toutes; pkill -x rofi; sleep 1
                   linxos-demarrer & sleep 3; xdotool key alt+1; sleep 3; cap 5c-windows-alimentation; pkill -x rofi; sleep 1
+                  # Recherche puis Entrée : l'application doit se lancer (linxos-lanceur)
+                  linxos-demarrer & sleep 3; xdotool type --delay 80 "terminal"; sleep 1; cap 5j-windows-recherche
+                  xdotool key Return; sleep 4
+                  if pgrep -x xfce4-terminal >/dev/null; then echo "Menu Démarrer : lancement OK" >> captures/ram.txt
+                  else echo "!! Menu Démarrer : lancement KO" >> captures/ram.txt; fi
+                  pkill -x xfce4-terminal; pkill -x rofi; sleep 1
                   linxos-reglages-rapides & sleep 3; cap 5d-windows-reglages-rapides; pkill -x rofi; sleep 1
                   linxos-menu-rapide & sleep 3; cap 5e-windows-menu-rapide; pkill -x rofi; sleep 1
                   linxos-demarrer --securite & sleep 3; cap 5g-windows-ctrl-alt-suppr; pkill -x rofi; sleep 1
@@ -138,6 +145,8 @@ jobs:
           for c in 1-expert 2-expert-activites 4-windows 5-windows-demarrer 5h-windows-gestionnaire-taches 5i-windows-performances 6-macos 6b-macos-spotlight 6e-macos-forcer-quitter 6f-macos-moniteur-activite 7-lite; do
             [ -s "captures/$c.png" ] || { echo "Capture manquante : $c"; exit 1; }
           done
+          cmp -s captures/5-windows-demarrer.png captures/5b-windows-toutes.png && { echo "Alt+2 sans effet dans le menu Démarrer"; exit 1; }
+          grep -q "lancement OK" captures/ram.txt || { echo "Le menu Démarrer ne lance pas les applications"; exit 1; }
           for i in expert windows macos lite; do grep -q "== $i :" captures/ram.txt || { echo "Mesure manquante : $i"; exit 1; }; done
 
       - uses: actions/upload-artifact@v4

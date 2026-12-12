@@ -201,7 +201,7 @@ static double ligne(cairo_t *cr, PangoLayout *l, double y, const char *nom, cons
     return y + 13;
 }
 
-static int composite(void) { return a_cm != None && XGetSelectionOwner(d, a_cm) != None; }
+static int composite(void) { return prof == 32 && a_cm != None && XGetSelectionOwner(d, a_cm) != None; }
 
 static double contenu(cairo_t *cr) {
     PangoLayout *l = pango_cairo_create_layout(cr);
@@ -260,7 +260,7 @@ static void dessiner(void) {
     cairo_t *ct = cairo_create(t);
     int h = (int)contenu(ct);
     cairo_destroy(ct); cairo_surface_destroy(t);
-    if (h != haut) { haut = h; XResizeWindow(d, w, larg, haut); forme(); placer(); }
+    if (h != haut) { haut = h; XResizeWindow(d, w, larg, haut); forme(); px = -1; placer(); }
     cairo_surface_t *s = cairo_xlib_surface_create(d, w, visuel, larg, haut);
     cairo_t *cr = cairo_create(s);
     cairo_push_group(cr);
@@ -294,7 +294,18 @@ static void placer(void) {
     }
     (void)h;
     int nx = (int)(x + l - larg - MARGE), ny = (int)(y + MARGE);
-    if (nx != px || ny != py) { XMoveWindow(d, w, nx, ny); px = nx; py = ny; }
+    if (nx != px || ny != py) {
+        /* Position imposée (sinon le gestionnaire de fenêtres la centrerait) */
+        XSizeHints *sh = XAllocSizeHints();
+        if (sh) {
+            sh->flags = USPosition | PPosition | PMinSize | PMaxSize;
+            sh->x = nx; sh->y = ny;
+            sh->min_width = sh->max_width = larg; sh->min_height = sh->max_height = haut;
+            XSetWMNormalHints(d, w, sh);
+            XFree(sh);
+        }
+        XMoveWindow(d, w, nx, ny); px = nx; py = ny;
+    }
 }
 
 static void propriete(const char *nom, const char **valeurs, int n) {
@@ -329,15 +340,18 @@ int main(void) {
     choisir_style();
 
     /* Fenêtre ARGB (transparence avec un compositeur), sinon visuel par défaut */
-    XVisualInfo modele = {.screen = ecran, .depth = 32, .class = TrueColor}, *vi;
+    XVisualInfo modele = {.screen = ecran, .depth = 32, .class = TrueColor}, *vi = NULL;
     int nv = 0;
     visuel = DefaultVisual(d, ecran); prof = DefaultDepth(d, ecran);
     Colormap cm = DefaultColormap(d, ecran);
-    if ((vi = XGetVisualInfo(d, VisualScreenMask | VisualDepthMask | VisualClassMask, &modele, &nv)) && nv) {
+    /* Lite (Enlightenment) : visuel ordinaire, fond plein (son compositeur gère mal les fenêtres ARGB découpées) */
+    const char *bureau = getenv("XDG_CURRENT_DESKTOP");
+    int argb = !(bureau && strstr(bureau, "Lite"));
+    if (argb && (vi = XGetVisualInfo(d, VisualScreenMask | VisualDepthMask | VisualClassMask, &modele, &nv)) && nv) {
         visuel = vi[0].visual; prof = 32;
         cm = XCreateColormap(d, racine, visuel, AllocNone);
     }
-    if (vi) XFree(vi);
+    if (argb && vi) XFree(vi);
     XSetWindowAttributes at = {.colormap = cm, .border_pixel = 0, .background_pixel = 0,
                                .event_mask = ExposureMask | ButtonPressMask};
     w = XCreateWindow(d, racine, 0, 0, larg, haut, 0, prof, InputOutput, visuel,
@@ -365,7 +379,10 @@ int main(void) {
     mesurer();
     haut = 0;
     dessiner();
+    placer();
     XMapWindow(d, w);
+    XSync(d, False);
+    px = -1;
     placer();
     XFlush(d);
 

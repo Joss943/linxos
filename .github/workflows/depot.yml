@@ -38,7 +38,9 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Tests du lanceur Rust
-        run: cargo test --offline --manifest-path rust/linxos-exe/Cargo.toml
+        run: |
+          cargo test --offline --manifest-path rust/linxos-exe/Cargo.toml
+          cargo test --offline --manifest-path rust/linxos-lanceur/Cargo.toml
 
       - name: Construire les paquets
         run: |

@@ -13,21 +13,9 @@ NOM=$(getent passwd "$USER" | cut -d: -f5 | cut -d, -f1); NOM=${NOM:-$USER}
 NOM=${NOM//\"/}
 AVATAR=avatar-default
 for f in "/var/lib/AccountsService/icons/$USER" "$HOME/.face"; do [ -r "$f" ] && { AVATAR=$f; break; }; done
-CACHE=${XDG_CACHE_HOME:-$HOME/.cache}
 
-# Applications épinglées : en tête de liste (historique de rofi amorcé une fois)
-EPINGLE="org.gnome.Epiphany.desktop thunar.desktop xfce4-terminal.desktop abiword.desktop
-org.gnumeric.gnumeric.desktop mousepad.desktop org.xfce.ristretto.desktop atril.desktop
-mpv.desktop galculator.desktop linxos-applis.desktop xfce-settings-manager.desktop
-linxos-interface.desktop linxos-taches.desktop xfce4-screenshooter.desktop
-org.xfce.mousepad.desktop"
-H="$CACHE/rofi3.druncache"
-if [ ! -s "$H" ]; then
-  mkdir -p "$CACHE"; n=1000
-  for id in $EPINGLE; do
-    [ -f "/usr/share/applications/$id" ] && { echo "$n $id"; n=$((n - 10)); }
-  done > "$H"
-fi
+# Applications : listées et lancées par linxos-lanceur (Rust, sans shell).
+# Épinglées : /usr/share/linxos/epingles (ou ~/.config/linxos/epingles), puis les plus utilisées.
 
 alim() {
   local c
@@ -68,16 +56,15 @@ icon-compte {
 case "${1:-}" in
   --alim) alim; exit 0 ;;
   --securite) securite; exit 0 ;;
-  --toutes)
-    rofi -show drun -modi drun -theme "$T/demarrer-toutes.rasi" -theme-str "$compte" \
-      -show-icons -icon-theme "$ICONES" -drun-display-format "{name}" -disable-history \
-      -kb-cancel "Escape,Super_L" ;;
-  *)
-    rofi -show drun -modi drun -theme "$T/demarrer.rasi" -theme-str "$compte" \
-      -show-icons -icon-theme "$ICONES" -drun-display-format "{name}" \
-      -kb-cancel "Escape,Super_L" ;;
+  --toutes) vue=toutes; theme=demarrer-toutes ;;
+  *) vue=epingles; theme=demarrer ;;
 esac
+# Mode dmenu : les boutons et Alt+1/2/3 renvoient 10/11/12 (impossible en mode drun)
+n=$(linxos-lanceur liste "$vue" |
+  rofi -dmenu -i -p "" -no-custom -format i -show-icons -icon-theme "$ICONES" \
+    -theme "$T/$theme.rasi" -theme-str "$compte" -kb-cancel "Escape,Super_L")
 case $? in
+  0) [[ "$n" =~ ^[0-9]+$ ]] && exec linxos-lanceur lancer "$vue" "$n" ;;
   10) alim ;;                               # bouton d'alimentation (ou Alt+1)
   11) exec "$0" --toutes ;;                 # « Toutes les applications » (Alt+2)
   12) exec "$0" ;;                          # « Retour » (Alt+3)

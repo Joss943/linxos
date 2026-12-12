@@ -10,9 +10,10 @@ OUT="$ROOT/dist"; WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 rm -rf "$OUT"; mkdir -p "$OUT"
 
-# Outil Rust
-CARGO_TARGET_DIR="$WORK/cargo" cargo build --offline --release \
-  --manifest-path "$ROOT/rust/linxos-exe/Cargo.toml"
+# Outils Rust (bibliothèque standard seulement, sans code non sûr)
+for r in linxos-exe linxos-lanceur; do
+  CARGO_TARGET_DIR="$WORK/cargo" cargo build --offline --release --manifest-path "$ROOT/rust/$r/Cargo.toml"
+done
 
 for pkg in linxos-base linxos-desktop linxos-tools linxos-interfaces linxos-expert; do
   d="$WORK/$pkg"
@@ -22,6 +23,7 @@ for pkg in linxos-base linxos-desktop linxos-tools linxos-interfaces linxos-expe
       for f in "$d"/usr/share/backgrounds/linxos/*.svg; do
         rsvg-convert -w 1920 -h 1080 "$f" -o "${f%.svg}.png"
       done
+      install -Dm755 "$WORK/cargo/release/linxos-lanceur" "$d/usr/bin/linxos-lanceur"
       # Gestionnaire des tâches / Moniteur d'activité : petit programme C (optimisé taille)
       gcc -Os -s -Wall -Wno-deprecated-declarations -Wl,--as-needed -o "$d/usr/bin/linxos-taches" \
         "$ROOT/paquets/sources/linxos-taches.c" $(pkg-config --cflags --libs gtk+-3.0 x11)
