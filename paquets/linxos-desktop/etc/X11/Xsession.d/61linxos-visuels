@@ -1,0 +1,3 @@
+# Lynx OS : visuels OpenGL de GTK préparés par un processus éphémère, pour que
+# le premier programme de la session ne garde pas le pilote OpenGL (~30 Mo).
+[ -x /usr/libexec/linxos/visuels ] && /usr/libexec/linxos/visuels >/dev/null 2>&1 || true

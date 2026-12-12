@@ -87,6 +87,8 @@ jobs:
                 [ -n "$P" ] && echo "linxos-taches ouvert ($1) : $(awk "/^Pss:/{print int(\$2/1024)}" /proc/$P/smaps_rollup) Mo PSS" >> captures/ram.txt
                 cap "$2"
               }
+              . /etc/X11/Xsession.d/61linxos-visuels
+              xprop -root GDK_VISUALS >> captures/diagnostic.txt 2>&1
               startxfce4 >/tmp/xfce2-$I.log 2>&1 &
               sleep 45
               case $I in expert) cap 1-expert ;; windows) cap 4-windows ;; macos) cap 6-macos ;; esac
@@ -122,6 +124,7 @@ jobs:
               esac
               { echo "== $I"; cat /home/lynx/.cache/linxos-panneau.log 2>/dev/null; ps -u lynx -o args | grep -E "wrapper|panel|plank|power" | grep -v grep
                 xfconf-query -c xfce4-panel -l -v 2>/dev/null | grep -E "plugin-ids|/plugins/plugin-[0-9]+ "; } >> captures/diagnostic.txt 2>&1
+              echo "== $I : processus qui gardent libLLVM : $(grep -l libLLVM /proc/[0-9]*/maps 2>/dev/null | cut -d/ -f3 | xargs -r -n1 sh -c "cat /proc/\$0/comm" | tr "\n" " ")" >> captures/diagnostic.txt
               # xfce4-session : mémoire privée ou partagée ?
               for n in xfce4-session xfdesktop nm-applet tumblerd; do
                 p=$(pgrep -n -u lynx -x $n); [ -n "$p" ] || continue
