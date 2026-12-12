@@ -1,5 +1,7 @@
 name: Diagnostic (temporaire)
-on: workflow_dispatch
+on:
+  push:
+    paths: [".github/workflows/diag.yml"]
 jobs:
   d:
     runs-on: ubuntu-latest
