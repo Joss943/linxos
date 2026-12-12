@@ -1,10 +1,13 @@
 #!/bin/bash
 # Lynx OS : installe le système de la clé USB sur un disque, sans Internet.
 # Appelé par l'installateur graphique (ou par le test automatique) avec tous les choix :
-#   installer-systeme --disque /dev/sda --mode effacer|libre --langue fr_FR.UTF-8 \
+#   installer-systeme --disque /dev/sda --mode effacer|libre|partition --langue fr_FR.UTF-8 \
 #     --clavier fr --variante "" --fuseau Europe/Paris --interface expert|windows|macos|lite \
 #     --nom "Prénom Nom" --identifiant prenom --machine prenom-pc --mdp-fichier FICHIER \
-#     [--auto-connexion 1] [--source DOSSIER] [--sans-nvram] [--sans-os-prober]
+#     [--partition /dev/sda3] [--chiffrement] [--auto-connexion 1] [--maj-auto 0|1] \
+#     [--performances 0|1] [--source DOSSIER] [--sans-nvram] [--sans-os-prober]
+# --chiffrement (mode effacer) : système chiffré (LUKS2), déverrouillé au démarrage
+# avec le mot de passe du compte ; /boot reste en clair pour le menu de démarrage.
 # Progression sur la sortie standard, au format de yad : « NN » puis « # texte ».
 # Détails dans /var/log/linxos-installation.log.
 set -euo pipefail
@@ -13,13 +16,16 @@ export LC_ALL=C DEBIAN_FRONTEND=noninteractive
 SOURCE=/run/live/rootfs/filesystem.squashfs
 MODE=effacer LANGUE=fr_FR.UTF-8 CLAVIER=fr VARIANTE="" FUSEAU=Europe/Paris INTERFACE=expert
 NOM="" IDENT="" MACHINE="" MDPF="" AUTO=0 NVRAM="" OSPROBER=false DISQUE=""
+PARTITION="" CHIFFRER=0 MAJ=1 PERF=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --source) SOURCE=$2 ;;          --disque) DISQUE=$2 ;;       --mode) MODE=$2 ;;
     --langue) LANGUE=$2 ;;          --clavier) CLAVIER=$2 ;;     --variante) VARIANTE=$2 ;;
     --fuseau) FUSEAU=$2 ;;          --interface) INTERFACE=$2 ;; --nom) NOM=$2 ;;
     --identifiant) IDENT=$2 ;;      --machine) MACHINE=$2 ;;     --mdp-fichier) MDPF=$2 ;;
-    --auto-connexion) AUTO=$2 ;;
+    --auto-connexion) AUTO=$2 ;;    --partition) PARTITION=$2 ;;
+    --maj-auto) MAJ=$2 ;;           --performances) PERF=$2 ;;
+    --chiffrement) CHIFFRER=1; shift; continue ;;
     --sans-nvram) NVRAM=--no-nvram; shift; continue ;;
     --sans-os-prober) OSPROBER=true; shift; continue ;;
     *) echo "Option inconnue : $1" >&2; exit 2 ;;
@@ -32,6 +38,14 @@ done
 [ -s "$MDPF" ] || { echo "Mot de passe manquant" >&2; exit 2; }
 [ -n "$MACHINE" ] || MACHINE="$IDENT-pc"
 case "$INTERFACE" in expert|windows|macos|lite) ;; *) echo "Interface inconnue : $INTERFACE" >&2; exit 2 ;; esac
+case "$MODE" in effacer|libre) ;; partition)
+  [ -b "$PARTITION" ] && lsblk -lnpo NAME "$DISQUE" | tail -n +2 | grep -qx "$PARTITION" \
+    || { echo "Partition invalide : $PARTITION" >&2; exit 2; } ;;
+  *) echo "Mode inconnu : $MODE" >&2; exit 2 ;; esac
+[ "$CHIFFRER" = 0 ] || [ "$MODE" = effacer ] || { echo "Chiffrement : seulement en effaçant le disque" >&2; exit 2; }
+# Mot de passe lu une fois (le fichier est effacé dès que possible)
+MDP=$(head -n1 "$MDPF" | tr -d '\n'); rm -f "$MDPF"
+[ "$CHIFFRER" = 0 ] || [ ${#MDP} -ge 8 ] || { echo "Mot de passe trop court pour le chiffrement" >&2; exit 2; }
 
 LOG=/var/log/linxos-installation.log
 T=/run/linxos-cible
@@ -45,6 +59,7 @@ EFI=0; [ -d /sys/firmware/efi ] && EFI=1
 demonter() {
   sync
   umount -R "$T" 2>/dev/null || umount -lR "$T" 2>/dev/null || true
+  [ -e /dev/mapper/lynx_crypt ] && cryptsetup close lynx_crypt 2>/dev/null || true
 }
 echec() {
   echo "# Erreur pendant l'installation (détails : $LOG)" >&3 2>/dev/null || true
@@ -61,8 +76,26 @@ rafraichir() { partprobe "$DISQUE" 2>/dev/null || true; udevadm settle 2>/dev/nu
 etape 2 "Préparation du disque…"
 demonter
 for p in $(lsblk -lnpo NAME "$DISQUE" | tail -n +2); do umount "$p" 2>/dev/null || true; swapoff "$p" 2>/dev/null || true; done
-ESP="" BIOS_GRUB=0 EFI_GRUB=0 TABLE=gpt
-if [ "$MODE" = effacer ]; then
+ESP="" BIOS_GRUB=0 EFI_GRUB=0 TABLE=gpt BOOT="" LUKS=""
+if [ "$MODE" = effacer ] && [ "$CHIFFRER" = 1 ]; then
+  # Chiffré : bios_grub, EFI, /boot en clair (1 Gio), puis le système chiffré
+  wipefs -af "$DISQUE"
+  parted -s -a optimal "$DISQUE" mklabel gpt \
+    mkpart bios 1MiB 2MiB set 1 bios_grub on \
+    mkpart EFI fat32 2MiB 514MiB set 2 esp on \
+    mkpart boot ext4 514MiB 1538MiB \
+    mkpart lynx 1538MiB 100%
+  rafraichir
+  ESP=$(partition "$DISQUE" 2); BOOT=$(partition "$DISQUE" 3); LUKS=$(partition "$DISQUE" 4)
+  wipefs -af "$ESP" "$BOOT" "$LUKS"
+  mkfs.vfat -F 32 -n EFI "$ESP"
+  mkfs.ext4 -F -q -L boot "$BOOT"
+  etape 3 "Chiffrement du disque…"
+  printf '%s' "$MDP" | cryptsetup luksFormat --type luks2 --batch-mode --label lynx --key-file=- "$LUKS"
+  printf '%s' "$MDP" | cryptsetup open --key-file=- "$LUKS" lynx_crypt
+  RACINE=/dev/mapper/lynx_crypt
+  BIOS_GRUB=1 EFI_GRUB=1
+elif [ "$MODE" = effacer ]; then
   # GPT pour les deux démarrages : BIOS (partition bios_grub) et UEFI (partition EFI)
   wipefs -af "$DISQUE"
   parted -s -a optimal "$DISQUE" mklabel gpt \
@@ -74,6 +107,19 @@ if [ "$MODE" = effacer ]; then
   wipefs -af "$ESP" "$RACINE"
   mkfs.vfat -F 32 -n EFI "$ESP"
   BIOS_GRUB=1 EFI_GRUB=1
+elif [ "$MODE" = partition ]; then
+  # Une partition existante remplacée ; les autres restent intactes
+  TABLE=$(parted -s -m "$DISQUE" print | awk -F: 'NR==2{print $6}')
+  RACINE=$PARTITION
+  wipefs -af "$RACINE"
+  if [ "$TABLE" = gpt ]; then
+    ESP=$(lsblk -lnpo NAME,PARTTYPE "$DISQUE" | awk 'tolower($2)=="c12a7328-f81f-11d2-ba4b-00a0c93ec93b"{print $1; exit}')
+    if [ -n "$ESP" ]; then EFI_GRUB=1; fi
+    lsblk -lnpo PARTTYPE "$DISQUE" | grep -qi 21686148-6449-6e6f-744e-656564454649 && BIOS_GRUB=1
+    [ "$EFI_GRUB" = 1 ] || [ "$BIOS_GRUB" = 1 ] || { echo "Disque GPT sans partition EFI ni bios_grub"; false; }
+  else
+    BIOS_GRUB=1
+  fi
 else
   # À côté d'un autre système : la plus grande zone libre du disque
   TABLE=$(parted -s -m "$DISQUE" print | awk -F: 'NR==2{print $6}')
@@ -104,6 +150,7 @@ fi
 mkfs.ext4 -F -q -L lynx "$RACINE"
 mkdir -p "$T"
 mount "$RACINE" "$T"
+if [ -n "$BOOT" ]; then mkdir -p "$T/boot"; mount "$BOOT" "$T/boot"; fi
 if [ -n "$ESP" ]; then mkdir -p "$T/boot/efi"; mount "$ESP" "$T/boot/efi"; fi
 
 # ---------------------------------------------------------------- 2. Copie
@@ -131,9 +178,16 @@ dans() { chroot "$T" "$@"; }
 U=$(blkid -s UUID -o value "$RACINE")
 {
   echo "# Lynx OS : partitions montées au démarrage"
-  echo "UUID=$U  /  ext4  defaults,noatime,errors=remount-ro  0  1"
+  if [ -n "$LUKS" ]; then echo "/dev/mapper/lynx_crypt  /  ext4  defaults,noatime,errors=remount-ro  0  1"
+  else echo "UUID=$U  /  ext4  defaults,noatime,errors=remount-ro  0  1"; fi
+  if [ -n "$BOOT" ]; then echo "UUID=$(blkid -s UUID -o value "$BOOT")  /boot  ext4  defaults,noatime  0  2"; fi
   if [ -n "$ESP" ]; then echo "UUID=$(blkid -s UUID -o value "$ESP")  /boot/efi  vfat  umask=0077  0  1"; fi
 } > "$T/etc/fstab"
+if [ -n "$LUKS" ]; then
+  echo "lynx_crypt UUID=$(blkid -s UUID -o value "$LUKS") none luks,discard,initramfs" > "$T/etc/crypttab"
+  mkdir -p "$T/etc/cryptsetup-initramfs"
+  echo "CRYPTSETUP=y" >> "$T/etc/cryptsetup-initramfs/conf-hook"
+fi
 
 # Langue
 grep -q "^# *$LANGUE" "$T/etc/locale.gen" && sed -i "s|^# *\($LANGUE\)|\1|" "$T/etc/locale.gen"
@@ -172,8 +226,8 @@ for g in sudo audio video netdev plugdev cdrom dip lpadmin scanner bluetooth use
   dans getent group "$g" >/dev/null && GROUPES="$GROUPES,$g"
 done
 dans useradd -m -s /bin/bash -c "$NOM" -G "${GROUPES#,}" "$IDENT"
-{ printf '%s:' "$IDENT"; head -n1 "$MDPF" | tr -d '\n'; echo; } | dans chpasswd
-rm -f "$MDPF"
+printf '%s:%s\n' "$IDENT" "$MDP" | dans chpasswd
+MDP=""
 dans passwd -l root >/dev/null || true
 # Interface choisie : appliquée dès la première ouverture de session
 H="$T/home/$IDENT"
@@ -185,6 +239,11 @@ else
   echo "$INTERFACE" > "$H/.config/linxos/interface-a-appliquer"; SESSION=xfce
 fi
 printf '[Desktop]\nSession=%s\n' "$SESSION" > "$H/.dmrc"
+# Mode performances choisi à l'installation (effets coupés dès la première session)
+[ "$PERF" = 1 ] && touch "$H/.config/linxos/performances" "$H/.config/linxos/sans-effets"
+# Correctifs de sécurité automatiques : désactivés seulement si demandé
+[ "$MAJ" = 1 ] || printf '// Lynx OS : correctifs automatiques désactivés à l'"'"'installation\nAPT::Periodic::Unattended-Upgrade "0";\n' \
+  > "$T/etc/apt/apt.conf.d/53-linxos-choix"
 mkdir -p "$T/var/lib/AccountsService/users"
 printf '[User]\nXSession=%s\nSystemAccount=false\n' "$SESSION" > "$T/var/lib/AccountsService/users/$IDENT"
 dans chown -R "$IDENT:$IDENT" "/home/$IDENT"
@@ -208,6 +267,8 @@ for p in live-boot live-boot-initramfs-tools live-config live-config-systemd liv
   dans dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q "ok installed" && A_RETIRER="$A_RETIRER $p"
 done
 [ -n "$A_RETIRER" ] && dans dpkg --purge $A_RETIRER
+# Outils de chiffrement : gardés seulement si le disque est chiffré
+[ -n "$LUKS" ] || dans dpkg --purge cryptsetup-initramfs cryptsetup 2>/dev/null || true
 rm -rf "$T/etc/live"
 
 # ---------------------------------------------------------------- 6. Démarrage

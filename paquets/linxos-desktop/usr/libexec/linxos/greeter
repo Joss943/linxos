@@ -1,0 +1,377 @@
+#!/usr/bin/python3
+# Lynx OS : écran de connexion (greeter LightDM), aussi utilisé pour déverrouiller.
+# Heure en grand, avatar rond, nom, mot de passe ; fond d'écran de l'utilisateur, flouté.
+# Ne tourne que pendant la connexion. En cas d'échec au démarrage, l'écran de
+# connexion GTK de LightDM prend le relais (lightdm-gtk-greeter).
+import os
+import sys
+
+
+def secours(raison):
+    sys.stderr.write(f"linxos-greeter : {raison} ; écran de secours\n")
+    for g in ("/usr/sbin/lightdm-gtk-greeter", "/usr/bin/lightdm-gtk-greeter"):
+        if os.access(g, os.X_OK):
+            os.execv(g, [g])
+    sys.exit(1)
+
+
+try:
+    import gi
+    gi.require_version("Gtk", "3.0")
+    gi.require_version("LightDM", "1")
+    gi.require_version("GdkPixbuf", "2.0")
+    from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, LightDM
+    import cairo
+except Exception as e:  # bibliothèques absentes
+    secours(f"import impossible ({e})")
+
+FOND = "/usr/share/backgrounds/linxos/linxos.png"
+SESSIONS = {"xfce": "Lynx (interface choisie)", "linxos-lite": "Lynx Lite (la plus légère)"}
+JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre",
+        "octobre", "novembre", "décembre"]
+
+CSS = b"""
+* { font-family: Inter, sans-serif; }
+.voile { background-color: rgba(8, 10, 16, 0.38); }
+.heure { color: #ffffff; font-size: 84px; font-weight: 300; }
+.date { color: rgba(255,255,255,0.92); font-size: 19px; }
+.nom { color: #ffffff; font-size: 24px; font-weight: 600; }
+.message { color: #ffd2cc; font-size: 13px; }
+.indice { color: rgba(255,255,255,0.75); font-size: 12px; }
+entry.mdp { background: rgba(255,255,255,0.16); color: #ffffff; border: 1px solid rgba(255,255,255,0.35);
+            border-radius: 20px; padding: 8px 16px; min-height: 22px; caret-color: #ffffff; box-shadow: none; }
+entry.mdp:focus { border-color: rgba(255,255,255,0.8); background: rgba(255,255,255,0.22); }
+entry.mdp image { color: #ffffff; }
+button.rond { background: rgba(255,255,255,0.16); color: #ffffff; border: none; border-radius: 20px;
+              min-width: 38px; min-height: 38px; padding: 0; box-shadow: none; }
+button.rond:hover { background: rgba(255,255,255,0.30); }
+button.coin { background: none; border: none; box-shadow: none; color: #ffffff; padding: 8px; border-radius: 8px; }
+button.coin:hover { background: rgba(255,255,255,0.16); }
+button.utilisateur { background: none; border: none; box-shadow: none; color: #ffffff; padding: 6px 12px;
+                     border-radius: 8px; }
+button.utilisateur:hover, button.utilisateur.actif { background: rgba(255,255,255,0.18); }
+menu, .menu { background: rgba(30,32,40,0.96); color: #ffffff; border-radius: 8px; }
+menuitem:hover { background: rgba(255,255,255,0.14); }
+"""
+
+
+def flou(pb, l, h):
+    """Fond d'écran rempli puis flouté (réduction puis agrandissement : rapide)."""
+    s = max(l / pb.get_width(), h / pb.get_height())
+    pb = pb.scale_simple(int(pb.get_width() * s) + 1, int(pb.get_height() * s) + 1, GdkPixbuf.InterpType.BILINEAR)
+    pb = pb.new_subpixbuf((pb.get_width() - l) // 2, (pb.get_height() - h) // 2, l, h)
+    petit = pb.scale_simple(max(l // 24, 1), max(h // 24, 1), GdkPixbuf.InterpType.BILINEAR)
+    return petit.scale_simple(l, h, GdkPixbuf.InterpType.BILINEAR)
+
+
+class Avatar(Gtk.DrawingArea):
+    """Image ronde, ou initiales sur un disque de couleur."""
+
+    def __init__(self, taille=112):
+        super().__init__()
+        self.t = taille
+        self.set_size_request(taille, taille)
+        self.pb, self.texte = None, "?"
+        self.connect("draw", self.dessiner)
+
+    def regler(self, chemin, nom):
+        self.pb = None
+        if chemin and os.path.isfile(chemin):
+            try:
+                self.pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(chemin, self.t, self.t, False)
+            except Exception:
+                self.pb = None
+        mots = [m for m in nom.replace("-", " ").split() if m]
+        self.texte = "".join(m[0] for m in mots[:2]).upper() or "?"
+        self.queue_draw()
+
+    def dessiner(self, _w, cr):
+        t = self.t
+        cr.arc(t / 2, t / 2, t / 2, 0, 6.2832)
+        if self.pb:
+            cr.save()
+            cr.clip()
+            Gdk.cairo_set_source_pixbuf(cr, self.pb, 0, 0)
+            cr.paint()
+            cr.restore()
+        else:
+            cr.set_source_rgba(0.15, 0.39, 0.92, 0.95)
+            cr.fill()
+            cr.set_source_rgb(1, 1, 1)
+            cr.select_font_face("Inter", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
+            cr.set_font_size(t * 0.38)
+            e = cr.text_extents(self.texte)
+            cr.move_to(t / 2 - e.width / 2 - e.x_bearing, t / 2 - e.height / 2 - e.y_bearing)
+            cr.show_text(self.texte)
+        cr.arc(t / 2, t / 2, t / 2 - 1, 0, 6.2832)
+        cr.set_source_rgba(1, 1, 1, 0.55)
+        cr.set_line_width(2)
+        cr.stroke()
+
+
+class Ecran(Gtk.Window):
+    def __init__(self, greeter):
+        super().__init__()
+        self.g = greeter
+        self.user = None
+        self.mdp_attente = None
+        self.session = None
+        ecran = Gdk.Screen.get_default()
+        moniteur = Gdk.Display.get_default().get_primary_monitor() or Gdk.Display.get_default().get_monitor(0)
+        geo = moniteur.get_geometry()
+        self.l, self.h = geo.width, geo.height
+        self.move(geo.x, geo.y)
+        self.set_default_size(self.l, self.h)
+        self.set_decorated(False)
+        self.fullscreen()
+        root = ecran.get_root_window()
+        root.set_cursor(Gdk.Cursor.new_for_display(Gdk.Display.get_default(), Gdk.CursorType.LEFT_PTR))
+
+        prov = Gtk.CssProvider()
+        prov.load_from_data(CSS)
+        Gtk.StyleContext.add_provider_for_screen(ecran, prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+        sup = Gtk.Overlay()
+        self.add(sup)
+        self.fond = Gtk.Image()
+        sup.add(self.fond)
+        voile = Gtk.EventBox()
+        voile.get_style_context().add_class("voile")
+        sup.add_overlay(voile)
+
+        # Centre : heure, date, avatar, nom, mot de passe
+        centre = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, halign=Gtk.Align.CENTER,
+                         valign=Gtk.Align.CENTER)
+        self.w_heure = self.cl(Gtk.Label(), "heure")
+        self.w_date = self.cl(Gtk.Label(), "date")
+        centre.pack_start(self.w_heure, False, False, 0)
+        centre.pack_start(self.w_date, False, False, 0)
+        centre.pack_start(Gtk.Box(), False, False, 22)
+        self.w_avatar = Avatar()
+        self.w_avatar.set_halign(Gtk.Align.CENTER)
+        centre.pack_start(self.w_avatar, False, False, 0)
+        self.w_nom = self.cl(Gtk.Label(), "nom")
+        centre.pack_start(self.w_nom, False, False, 6)
+        self.w_ident = Gtk.Entry(placeholder_text="Identifiant", width_chars=24)
+        self.cl(self.w_ident, "mdp")
+        self.w_ident.connect("activate", lambda *_: self.choisir_nom(self.w_ident.get_text().strip()))
+        centre.pack_start(self.w_ident, False, False, 0)
+        ligne = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER)
+        self.w_mdp = Gtk.Entry(visibility=False, placeholder_text="Mot de passe", width_chars=24)
+        self.w_mdp.set_input_purpose(Gtk.InputPurpose.PASSWORD)
+        self.cl(self.w_mdp, "mdp")
+        self.w_mdp.connect("activate", lambda *_: self.valider())
+        self.w_mdp.connect("key-release-event", lambda *_: self.maj_verr())
+        b_ok = self.cl(Gtk.Button.new_from_icon_name("go-next-symbolic", Gtk.IconSize.BUTTON), "rond")
+        b_ok.connect("clicked", lambda *_: self.valider())
+        ligne.pack_start(self.w_mdp, False, False, 0)
+        ligne.pack_start(b_ok, False, False, 0)
+        centre.pack_start(ligne, False, False, 0)
+        self.w_msg = self.cl(Gtk.Label(), "message")
+        centre.pack_start(self.w_msg, False, False, 2)
+        self.w_verr = self.cl(Gtk.Label(label=""), "indice")
+        centre.pack_start(self.w_verr, False, False, 0)
+        sup.add_overlay(centre)
+
+        # Bas à gauche : autres comptes ; bas à droite : session, alimentation
+        self.w_comptes = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, halign=Gtk.Align.START,
+                                 valign=Gtk.Align.END, margin=24)
+        sup.add_overlay(self.w_comptes)
+        coin = Gtk.Box(spacing=6, halign=Gtk.Align.END, valign=Gtk.Align.END, margin=24)
+        self.b_session = self.bouton_coin("preferences-desktop-display-symbolic", "Session", self.menu_session())
+        coin.pack_start(self.b_session, False, False, 0)
+        coin.pack_start(self.bouton_coin("system-shutdown-symbolic", "Alimentation", self.menu_alim()), False, False, 0)
+        sup.add_overlay(coin)
+
+        self.preparer_comptes()
+        self.maj_heure()
+        GLib.timeout_add_seconds(1, self.maj_heure)
+        self.show_all()
+        self.w_ident.hide()
+
+    def cl(self, w, *c):
+        for x in c:
+            w.get_style_context().add_class(x)
+        return w
+
+    def bouton_coin(self, icone, info, menu):
+        b = Gtk.MenuButton(popup=menu)
+        b.add(Gtk.Image.new_from_icon_name(icone, Gtk.IconSize.LARGE_TOOLBAR))
+        b.set_tooltip_text(info)
+        b.set_direction(Gtk.ArrowType.UP)
+        return self.cl(b, "coin")
+
+    def menu_alim(self):
+        m = Gtk.Menu()
+        for texte, peut, faire in (("Mettre en veille", LightDM.get_can_suspend, LightDM.suspend),
+                                   ("Redémarrer", LightDM.get_can_restart, LightDM.restart),
+                                   ("Éteindre", LightDM.get_can_shutdown, LightDM.shutdown)):
+            i = Gtk.MenuItem(label=texte)
+            i.set_sensitive(bool(peut()))
+            i.connect("activate", lambda *_, f=faire: self.essayer(f))
+            m.append(i)
+        m.show_all()
+        return m
+
+    def menu_session(self):
+        m = Gtk.Menu()
+        groupe = None
+        self.items_session = {}
+        for s in LightDM.get_sessions():
+            k = s.get_key()
+            i = Gtk.RadioMenuItem(group=groupe, label=SESSIONS.get(k, s.get_name()))
+            groupe = groupe or i
+            i.connect("toggled", lambda w, k=k: w.get_active() and setattr(self, "session", k))
+            self.items_session[k] = i
+            m.append(i)
+        m.show_all()
+        return m
+
+    def essayer(self, f):
+        try:
+            f()
+        except Exception as e:
+            self.w_msg.set_text(str(e))
+
+    def maj_heure(self):
+        n = GLib.DateTime.new_now_local()
+        self.w_heure.set_text(n.format("%H:%M"))
+        self.w_date.set_text(f"{JOURS[n.get_day_of_week() - 1].capitalize()} {n.get_day_of_month()} "
+                             f"{MOIS[n.get_month() - 1]}")
+        return True
+
+    def maj_verr(self):
+        km = Gdk.Keymap.get_for_display(Gdk.Display.get_default())
+        self.w_verr.set_text("Verrouillage des majuscules activé" if km.get_caps_lock_state() else "")
+
+    def maj_fond(self, chemin):
+        for c in (chemin, FOND):
+            if c and os.path.isfile(c):
+                try:
+                    self.fond.set_from_pixbuf(flou(GdkPixbuf.Pixbuf.new_from_file(c), self.l, self.h))
+                    return
+                except Exception:
+                    continue
+
+    # ---------------------------------------------------------------- comptes
+    def preparer_comptes(self):
+        users = [u for u in LightDM.UserList.get_instance().get_users()]
+        choix = self.g.get_select_user_hint() or (users[0].get_name() if len(users) == 1 else None)
+        if not choix:
+            for u in users:
+                if u.get_logged_in():
+                    choix = u.get_name()
+                    break
+        if len(users) > 1:
+            for u in users:
+                b = self.cl(Gtk.Button(label=u.get_display_name()), "utilisateur")
+                b.connect("clicked", lambda *_, n=u.get_name(): self.choisir_nom(n))
+                self.w_comptes.pack_start(b, False, False, 0)
+        if choix or users:
+            GLib.idle_add(self.choisir_nom, choix or users[0].get_name())
+        else:
+            self.maj_fond(None)
+            self.w_nom.set_text("Connexion")
+            self.w_avatar.regler(None, "")
+            GLib.idle_add(self.demander_ident)
+
+    def demander_ident(self):
+        self.w_ident.show()
+        self.w_ident.grab_focus()
+        return False
+
+    def choisir_nom(self, nom):
+        if not nom:
+            return False
+        u = LightDM.UserList.get_instance().get_user_by_name(nom)
+        self.user = nom
+        affiche = u.get_display_name() if u else nom
+        self.w_nom.set_text(affiche)
+        self.w_avatar.regler(u.get_image() if u else None, affiche)
+        self.maj_fond(u.get_background() if u else None)
+        sess = (u.get_session() if u else None) or self.g.get_default_session_hint() or "xfce"
+        if sess in self.items_session:
+            self.items_session[sess].set_active(True)
+        self.session = sess
+        for b in self.w_comptes.get_children():
+            (b.get_style_context().add_class if b.get_label() == affiche else
+             b.get_style_context().remove_class)("actif")
+        if self.g.get_in_authentication():
+            self.g.cancel_authentication()
+        self.mdp_attente = None
+        self.w_msg.set_text("")
+        self.g.authenticate(nom)
+        self.w_mdp.set_text("")
+        self.w_mdp.set_sensitive(True)
+        self.w_mdp.grab_focus()
+        return False
+
+    # ---------------------------------------------------------------- authentification
+    def valider(self):
+        if not self.user:
+            return self.choisir_nom(self.w_ident.get_text().strip())
+        self.mdp_attente = self.w_mdp.get_text()
+        self.w_mdp.set_sensitive(False)
+        if not self.g.get_in_authentication():
+            self.g.authenticate(self.user)
+        elif self.attend_secret:
+            self.repondre()
+
+    def repondre(self):
+        if self.mdp_attente is not None:
+            m, self.mdp_attente = self.mdp_attente, None
+            self.attend_secret = False
+            self.g.respond(m)
+
+    attend_secret = False
+
+    def invite(self, _g, texte, type_):
+        if type_ == LightDM.PromptType.SECRET:
+            self.attend_secret = True
+            self.repondre()
+        else:  # question non secrète : l'identifiant
+            self.g.respond(self.user or "")
+
+    def message(self, _g, texte, type_):
+        self.w_msg.set_text(texte)
+
+    def fin_auth(self, _g):
+        if self.g.get_is_authenticated():
+            try:
+                self.g.start_session_sync(self.session)
+            except Exception:
+                self.w_msg.set_text("La session n'a pas pu démarrer.")
+                self.choisir_nom(self.user)
+        else:
+            self.w_msg.set_text("Mot de passe incorrect. Réessaie.")
+            self.w_mdp.set_sensitive(True)
+            self.w_mdp.set_text("")
+            self.w_mdp.grab_focus()
+            self.g.authenticate(self.user)
+
+
+def main():
+    g = LightDM.Greeter()
+    try:
+        g.connect_to_daemon_sync()
+    except Exception as e:
+        secours(f"LightDM injoignable ({e})")
+    # Fond simple sur tous les écrans, le temps que la fenêtre apparaisse
+    try:
+        root = Gdk.get_default_root_window()
+        root.set_background_rgba(Gdk.RGBA(0.08, 0.09, 0.12, 1))
+    except Exception:
+        pass
+    w = Ecran(g)
+    g.connect("show-prompt", w.invite)
+    g.connect("show-message", w.message)
+    g.connect("authentication-complete", w.fin_auth)
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as e:
+        secours(f"erreur au démarrage ({e})")

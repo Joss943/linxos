@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Lynx
+Comment=Écran de connexion de Lynx OS
+Exec=/usr/libexec/linxos/greeter

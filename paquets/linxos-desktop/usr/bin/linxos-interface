@@ -281,6 +281,10 @@ session_lite() { # session proposée par défaut à la prochaine connexion
 fond_ecran() {
   local img=/usr/share/backgrounds/linxos/$1.png prop m ws
   [ -f "$img" ] || img=/usr/share/backgrounds/linxos/linxos.png
+  # Même fond (flouté) sur l'écran de connexion
+  dbus-send --system --print-reply --dest=org.freedesktop.Accounts \
+    "/org/freedesktop/Accounts/User$(id -u)" org.freedesktop.Accounts.User.SetBackgroundFile \
+    "string:$img" >/dev/null 2>&1 || true
   # Une seule image en mémoire pour tous les espaces de travail
   xq xfce4-desktop /backdrop/single-workspace-mode bool true
   xq xfce4-desktop /backdrop/single-workspace-number int 0

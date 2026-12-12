@@ -1,246 +1,937 @@
-#!/bin/bash
-# Lynx OS : installateur graphique léger (yad), lancé au démarrage de la clé USB.
+#!/usr/bin/python3
+# Lynx OS : installateur graphique, en une seule fenêtre (GTK 3, déjà présent sur la clé).
 # Tous les choix sont demandés avant d'écrire quoi que ce soit sur le disque ;
 # le travail lui-même est fait par /usr/libexec/linxos/installer-systeme.
-set -uo pipefail
-IMG=/usr/share/linxos/installateur
-MOTEUR=/usr/libexec/linxos/installer-systeme
-LOGO=/usr/share/icons/hicolor/scalable/apps/linxos-logo.svg
-Y=(yad --center --title="Installer Lynx OS" --window-icon=linxos-logo --borders=20 --fixed)
-PRECEDENT="Précédent!go-previous:2"
-SUIVANT="Suivant!go-next:0"
-QUITTER="Quitter!window-close:1"
+# LINXOS_INSTALLATEUR_ESSAI=1 : parcourt les pages sans rien installer (développement).
+import json
+import os
+import re
+import subprocess
+import threading
+import time
+import unicodedata
 
-esc() { sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' <<<"$1"; }
-erreur() { "${Y[@]}" --width=460 --image=dialog-warning --text="$1" --button="OK:0" >/dev/null; }
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, Pango  # noqa: E402
 
-quitter() {
-  local c
-  "${Y[@]}" --width=460 --image=dialog-question \
-    --text="<b>Quitter l'installation ?</b>\n\nRien n'a été modifié sur ton ordinateur." \
-    --button="Revenir à l'installation:0" --button="Redémarrer:2" --button="Éteindre:1" >/dev/null
-  c=$?
-  case $c in 1) systemctl poweroff ;; 2) systemctl reboot ;; esac
-}
+MOTEUR = "/usr/libexec/linxos/installer-systeme"
+JOURNAL = "/var/log/linxos-installation.log"
+IMG = "/usr/share/linxos/installateur"
+LOGO = "/usr/share/icons/hicolor/scalable/apps/linxos-logo.svg"
+ESSAI = os.environ.get("LINXOS_INSTALLATEUR_ESSAI") == "1"
+GO = 1000 ** 3
+MIN_OCTETS = 16 * GO
 
-# ------------------------------------------------------------------ Listes
-LANGUES=(Français English Deutsch Español Italiano Português)
-LOCALES=(fr_FR.UTF-8 en_US.UTF-8 de_DE.UTF-8 es_ES.UTF-8 it_IT.UTF-8 pt_PT.UTF-8)
-CLAVIERS=("Français (AZERTY)" "Français (AZERTY Mac)" "Français (BÉPO)" "Belge" "Suisse romand" \
-          "Canadien français" "Anglais (États-Unis)" "Anglais (Royaume-Uni)" "Allemand" "Espagnol" "Italien" "Portugais")
-XKB=("fr:" "fr:mac" "fr:bepo" "be:" "ch:fr" "ca:" "us:" "gb:" "de:" "es:" "it:" "pt:")
-FUSEAUX=$(timedatectl list-timezones 2>/dev/null || awk '$1=="Z"{print $2}' /usr/share/zoneinfo/tzdata.zi | sort)
+# Langue du système installé : (nom, locale, clavier xkb, fuseau proposé)
+LANGUES = [
+    ("Français (France)", "fr_FR.UTF-8", "fr", "Europe/Paris"),
+    ("Français (Belgique)", "fr_BE.UTF-8", "be", "Europe/Brussels"),
+    ("Français (Suisse)", "fr_CH.UTF-8", "ch:fr", "Europe/Zurich"),
+    ("Français (Canada)", "fr_CA.UTF-8", "ca", "America/Toronto"),
+    ("English (United States)", "en_US.UTF-8", "us", "America/New_York"),
+    ("English (United Kingdom)", "en_GB.UTF-8", "gb", "Europe/London"),
+    ("Deutsch", "de_DE.UTF-8", "de", "Europe/Berlin"),
+    ("Español", "es_ES.UTF-8", "es", "Europe/Madrid"),
+    ("Italiano", "it_IT.UTF-8", "it", "Europe/Rome"),
+    ("Português (Portugal)", "pt_PT.UTF-8", "pt", "Europe/Lisbon"),
+    ("Português (Brasil)", "pt_BR.UTF-8", "br", "America/Sao_Paulo"),
+    ("Nederlands", "nl_NL.UTF-8", "nl", "Europe/Amsterdam"),
+    ("Polski", "pl_PL.UTF-8", "pl", "Europe/Warsaw"),
+    ("Română", "ro_RO.UTF-8", "ro", "Europe/Bucharest"),
+    ("Türkçe", "tr_TR.UTF-8", "tr", "Europe/Istanbul"),
+]
+CLAVIERS = [
+    ("Français (AZERTY)", "fr:"), ("Français (AZERTY Mac)", "fr:mac"), ("Français (BÉPO)", "fr:bepo"),
+    ("Français (AZERTY AFNOR)", "fr:afnor"), ("Belge", "be:"), ("Suisse romand", "ch:fr"),
+    ("Canadien français", "ca:"), ("Anglais (États-Unis)", "us:"), ("Anglais (international, accents)", "us:intl"),
+    ("Anglais (Royaume-Uni)", "gb:"), ("Allemand", "de:"), ("Espagnol", "es:"), ("Italien", "it:"),
+    ("Portugais", "pt:"), ("Brésilien", "br:"), ("Néerlandais", "nl:"), ("Polonais", "pl:"),
+    ("Roumain", "ro:"), ("Turc", "tr:"),
+]
+INTERFACES = [
+    ("windows", "Windows 11", "Barre des tâches en bas, menu Démarrer, raccourcis Windows"),
+    ("macos", "macOS", "Barre de menus en haut, dock, Spotlight"),
+    ("expert", "Expert", "Barre du haut, vue Activités, espaces de travail"),
+    ("lite", "Lite", "La plus légère : vieux PC, peu de mémoire"),
+]
+DIAPOS = [
+    ("preferences-desktop-theme", "Quatre interfaces, un seul système",
+     "Windows 11, macOS, Expert ou Lite : tu peux en changer à tout moment depuis « Apparence Lynx »."),
+    ("utilities-system-monitor", "Léger, même sur un vieux PC",
+     "Le menu Démarrer, la recherche et les réglages rapides ne tournent que lorsqu'ils sont ouverts.\n"
+     "Le mode performances coupe les effets d'un clic."),
+    ("security-high", "Sûr par défaut",
+     "Pare-feu actif, correctifs de sécurité installés automatiquement, aucun compte inutile."),
+    ("system-software-install", "Tes applications en un clic",
+     "Au premier démarrage, choisis navigateur, bureautique, jeux ou outils de création."),
+    ("input-keyboard", "Les raccourcis que tu connais",
+     "Win+E, Win+V, Win+Maj+S sous Windows ; Cmd+Espace, Cmd+Q sous macOS."),
+]
 
-combo() { # combo DÉFAUT VALEUR... → « a!^b!c » pour yad
-  local def=$1 v out=""; shift
-  for v in "$@"; do [ "$v" = "$def" ] && v="^$v"; out="$out!$v"; done
-  printf '%s' "${out#!}"
-}
-indice() { local cible=$1 i=0 v; shift; for v in "$@"; do [ "$v" = "$cible" ] && { echo $i; return; }; i=$((i+1)); done; echo 0; }
+CSS = b"""
+window.lynx { background: #f6f7f9; }
+.lateral { background: #14161c; color: #c9ccd6; padding: 28px 18px; }
+.lateral .marque { color: #ffffff; font-size: 17px; font-weight: 700; }
+.etape { padding: 7px 10px; border-radius: 8px; color: #8c90a0; }
+.etape.faite { color: #c9ccd6; }
+.etape.courante { background: rgba(255,255,255,0.09); color: #ffffff; font-weight: 600; }
+.lateral button.quitter { color: #8c90a0; background: none; border: none; box-shadow: none; }
+.lateral button.quitter:hover { color: #ffffff; }
+.contenu { padding: 34px 40px 18px 40px; }
+.titre { font-size: 22px; font-weight: 700; color: #15171c; }
+.sous-titre { color: #5b5f6d; }
+.bas { padding: 14px 40px 22px 40px; }
+button.suivant { background: #2563eb; color: #ffffff; border: none; border-radius: 8px;
+                 padding: 8px 26px; font-weight: 600; box-shadow: none; }
+button.suivant:hover { background: #1d4ed8; }
+button.suivant:disabled { background: #9db6ee; color: #eef2fb; }
+button.danger { background: #d92d20; }
+button.danger:hover { background: #b42318; }
+button.precedent { border-radius: 8px; padding: 8px 20px; }
+.carte { background: #ffffff; border: 1px solid #dfe2e8; border-radius: 10px; padding: 12px; }
+.carte:checked, .carte:active { border: 2px solid #2563eb; background: #f0f5ff; }
+.carte label.nom { font-weight: 600; font-size: 14px; }
+.discret { color: #6b7080; font-size: 12px; }
+.erreur { color: #c62828; }
+.avert { color: #b54708; }
+.ok { color: #1f7a3a; }
+list.liste { background: #ffffff; border: 1px solid #dfe2e8; border-radius: 8px; }
+list.liste row { padding: 8px 12px; }
+.diapo-titre { font-size: 18px; font-weight: 700; color: #15171c; }
+progressbar trough { min-height: 8px; border-radius: 4px; }
+progressbar progress { min-height: 8px; border-radius: 4px; background: #2563eb; }
+"""
 
-# Disques où l'on peut installer (pas la clé USB elle-même)
-disques() {
-  local cle ligne NAME SIZE TYPE RO MODEL TRAN contenu
-  cle=$(lsblk -npo PKNAME "$(findmnt -no SOURCE /run/live/medium 2>/dev/null)" 2>/dev/null | head -1)
-  lsblk -dbpnP -o NAME,SIZE,TYPE,RO,TRAN,MODEL | while read -r ligne; do
-    eval "$ligne"
-    [ "$TYPE" = disk ] && [ "$RO" = 0 ] && [ "$NAME" != "$cle" ] || continue
-    case "$NAME" in /dev/zram*|/dev/loop*) continue ;; esac
-    [ "$SIZE" -ge 16000000000 ] || continue
-    contenu=$(lsblk -lnpo FSTYPE "$NAME" | sort -u | tr '\n' ' ')
-    case "$contenu" in
-      *ntfs*) contenu="Windows" ;;
-      *ext4*|*btrfs*|*xfs*) contenu="Linux" ;;
-      *[a-z]*) contenu="Données" ;;
-      *) contenu="Vide" ;;
-    esac
-    printf '%s\n%s\n%s\n%s\n%s\n' FALSE "$NAME" "$(awk -v t="$SIZE" 'BEGIN{printf "%.0f Go", t/1e9}')" \
-      "${MODEL:-Disque} ${TRAN:+($TRAN)}" "$contenu"
-  done
-}
 
-# Plus grande zone libre d'un disque, en octets (0 si aucune table de partitions)
-libre() {
-  parted -s -m "$1" unit B print free 2>/dev/null | awk -F: '$5 ~ /free/ { t=$4; sub(/B$/,"",t); if (t+0 > m) m=t+0 } END { print m+0 }'
-}
+def run(cmd, **kw):
+    """Commande → sortie texte ('' si elle échoue)."""
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=20, **kw).stdout
+    except Exception:
+        return ""
 
-# ------------------------------------------------------------------ Étapes
-LANGUE=fr_FR.UTF-8 CLAVIER_NOM="Français (AZERTY)" FUSEAU=Europe/Paris
-DISQUE="" MODE=effacer INTERFACE=expert NOM="" IDENT="" MACHINE="" MDP="" AUTO=FALSE
 
-etape_bienvenue() {
-  "${Y[@]}" --width=560 --image="$LOGO" --image-on-top \
-    --text="<span size='x-large' weight='bold'>Bienvenue dans Lynx OS</span>
+def taille(o):
+    return f"{o / GO:.0f} Go" if o >= 10 * GO else f"{o / GO:.1f} Go"
 
-Cet assistant installe Lynx OS sur ton ordinateur, sans Internet. Il te demande :
-  • ta langue, ton clavier et ton fuseau horaire ;
-  • le disque où installer Lynx OS ;
-  • l'interface que tu préfères (Expert, Windows 11, macOS ou Lite) ;
-  • ton nom et ton mot de passe : ce sera le seul compte de l'ordinateur.
 
-Rien n'est modifié avant la dernière étape." \
-    --button="$QUITTER" --button="Commencer!go-next:0" >/dev/null
-}
+def esc(t):
+    return GLib.markup_escape_text(t)
 
-etape_region() {
-  local r l
-  r=$("${Y[@]}" --width=520 --form --image=preferences-desktop-locale \
-    --text="<b>Langue, clavier et heure</b>" \
-    --field="Langue:CB" "$(combo "${LANGUES[$(indice "$LANGUE" "${LOCALES[@]}")]}" "${LANGUES[@]}")" \
-    --field="Clavier:CB" "$(combo "$CLAVIER_NOM" "${CLAVIERS[@]}")" \
-    --field="Fuseau horaire:CBE" "$(combo "$FUSEAU" $FUSEAUX)" \
-    --field="Essaie ton clavier ici" "" \
-    --button="$PRECEDENT" --button="$SUIVANT") || return $?
-  IFS='|' read -r l CLAVIER_NOM FUSEAU _ <<<"$r"
-  LANGUE=${LOCALES[$(indice "$l" "${LANGUES[@]}")]}
-  [ -e "/usr/share/zoneinfo/$FUSEAU" ] || { erreur "Fuseau horaire inconnu : $(esc "$FUSEAU")"; FUSEAU=Europe/Paris; return 3; }
-  # Clavier appliqué tout de suite : le mot de passe sera tapé avec la bonne disposition
-  local x=${XKB[$(indice "$CLAVIER_NOM" "${CLAVIERS[@]}")]}
-  if [ -n "${x#*:}" ]; then setxkbmap "${x%%:*}" -variant "${x#*:}"; else setxkbmap "${x%%:*}"; fi 2>/dev/null || true
-  return 0
-}
 
-etape_disque() {
-  local r liste
-  mapfile -t liste < <(disques)
-  if [ ${#liste[@]} -eq 0 ]; then
-    erreur "<b>Aucun disque utilisable.</b>\n\nIl faut un disque interne d'au moins 16 Go (la clé USB elle-même n'est pas proposée)."
-    return 2
-  fi
-  [ ${#liste[@]} -eq 5 ] && liste[0]=TRUE
-  r=$("${Y[@]}" --width=640 --height=320 --list --radiolist --image=drive-harddisk \
-    --text="<b>Où installer Lynx OS ?</b>" \
-    --column="" --column="Disque" --column="Taille" --column="Modèle" --column="Contenu actuel" \
-    --print-column=2 --separator="" "${liste[@]}" \
-    --button="$PRECEDENT" --button="$SUIVANT") || return $?
-  [ -n "$r" ] || { erreur "Choisis un disque."; return 3; }
-  DISQUE=$r
-  MODE=effacer
-  local l table esp
-  l=$(libre "$DISQUE")
-  table=$(parted -s -m "$DISQUE" print 2>/dev/null | awk -F: 'NR==2{print $6}')
-  esp=$(lsblk -lnpo PARTTYPE "$DISQUE" | grep -ci c12a7328-f81f-11d2-ba4b-00a0c93ec93b)
-  if [ "$l" -ge 16106127360 ] && { { [ "$table" = gpt ] && [ "$esp" -gt 0 ]; } || [ "$table" = msdos ]; }; then
-    r=$("${Y[@]}" --width=640 --height=260 --list --radiolist --image=drive-harddisk \
-      --text="<b>Ce disque a de la place libre : $((l / 1000000000)) Go.</b>" \
-      --column="" --column="ID" --column="Choix" --column="Ce qui se passe" --hide-column=2 --print-column=2 --separator="" \
-      TRUE libre "À côté du système déjà installé" "Lynx OS utilise la place libre ; au démarrage, tu choisis le système" \
-      FALSE effacer "Effacer tout le disque" "Tout ce qui est sur le disque sera supprimé" \
-      --button="$PRECEDENT" --button="$SUIVANT") || return 3
-    MODE=${r:-libre}
-  fi
-  return 0
-}
+def ident_de(nom):
+    t = unicodedata.normalize("NFKD", nom).encode("ascii", "ignore").decode().lower()
+    t = (t.split() or [""])[0]
+    t = re.sub(r"[^a-z0-9_-]", "", t)
+    t = re.sub(r"^[^a-z]+", "", t)
+    return t[:32]
 
-etape_interface() {
-  local r
-  r=$("${Y[@]}" --width=760 --height=620 --list --radiolist --image=preferences-desktop-theme \
-    --text="<b>Choisis ton interface</b>\nTu pourras en changer à tout moment (menu : « Apparence Lynx »)." \
-    --column="" --column=":IMG" --column="ID" --column="Interface" --column="Pour qui ?" \
-    --hide-column=3 --print-column=3 --separator="" \
-    "$([ "$INTERFACE" = expert ] && echo TRUE || echo FALSE)"  "$IMG/expert.png"  expert  "Expert"      "Barre du haut, vue Activités, dock" \
-    "$([ "$INTERFACE" = windows ] && echo TRUE || echo FALSE)" "$IMG/windows.png" windows "Windows 11"  "Barre des tâches en bas, menu Démarrer" \
-    "$([ "$INTERFACE" = macos ] && echo TRUE || echo FALSE)"   "$IMG/macos.png"   macos   "macOS"       "Barre de menus en haut, dock" \
-    "$([ "$INTERFACE" = lite ] && echo TRUE || echo FALSE)"    "$IMG/lite.png"    lite    "Lite"        "La plus légère : vieux PC, peu de mémoire" \
-    --button="$PRECEDENT" --button="$SUIVANT") || return $?
-  INTERFACE=${r:-$INTERFACE}
-  return 0
-}
 
-ident_de() {
-  printf '%s' "$1" | iconv -f utf-8 -t ascii//TRANSLIT 2>/dev/null | tr 'A-Z' 'a-z' | awk '{print $1}' |
-    tr -cd 'a-z0-9_-' | sed 's/^[^a-z]*//' | cut -c1-32
-}
+def memoire_go():
+    try:
+        with open("/proc/meminfo") as f:
+            return int(f.readline().split()[1]) / 1024 / 1024
+    except Exception:
+        return 4
 
-etape_compte() {
-  local r m2
-  r=$("${Y[@]}" --width=520 --form --image=system-users \
-    --text="<b>Ton compte</b>\nCe sera le seul compte de l'ordinateur ; il peut tout administrer." \
-    --field="Ton nom" "$NOM" \
-    --field="Identifiant (laisser vide : choisi d'après ton nom)" "$IDENT" \
-    --field="Nom de l'ordinateur (laisser vide : automatique)" "$MACHINE" \
-    --field="Mot de passe:H" "" \
-    --field="Retape le mot de passe:H" "" \
-    --field="Ouvrir la session sans demander le mot de passe:CHK" "$AUTO" \
-    --button="$PRECEDENT" --button="$SUIVANT") || return $?
-  IFS='|' read -r NOM IDENT MACHINE MDP m2 AUTO _ <<<"$r"
-  [ -n "$NOM" ] || { erreur "Indique ton nom."; return 3; }
-  [ -n "$IDENT" ] || IDENT=$(ident_de "$NOM")
-  if ! [[ "$IDENT" =~ ^[a-z][a-z0-9_-]{0,31}$ ]] || getent passwd "$IDENT" >/dev/null; then
-    erreur "Identifiant impossible : « $(esc "$IDENT") ».\n\nUtilise des lettres minuscules et des chiffres, sans espace ni accent."
-    IDENT=""; return 3
-  fi
-  [ -n "$MACHINE" ] || MACHINE="$IDENT-pc"
-  if ! [[ "$MACHINE" =~ ^[A-Za-z0-9][A-Za-z0-9-]{0,62}$ ]]; then
-    erreur "Nom de l'ordinateur impossible : lettres, chiffres et tirets seulement."; MACHINE=""; return 3
-  fi
-  [ -n "$MDP" ] || { erreur "Choisis un mot de passe."; return 3; }
-  [ "$MDP" = "$m2" ] || { erreur "Les deux mots de passe sont différents."; MDP=""; return 3; }
-  return 0
-}
 
-etape_resume() {
-  local quoi
-  if [ "$MODE" = effacer ]; then
-    quoi="<span foreground='#d32f2f'><b>Tout le contenu de $DISQUE sera effacé.</b></span>"
-  else
-    quoi="Lynx OS sera installé dans la place libre de $DISQUE ; le système déjà présent est conservé."
-  fi
-  "${Y[@]}" --width=560 --image="$LOGO" \
-    --text="<b>Prêt à installer</b>
+def disques():
+    """Disques internes utilisables (pas la clé USB de démarrage)."""
+    cle = run(["findmnt", "-no", "SOURCE", "/run/live/medium"]).strip()
+    cle = run(["lsblk", "-npo", "PKNAME", cle]).split("\n")[0].strip() if cle else ""
+    try:
+        data = json.loads(run(["lsblk", "-J", "-b", "-p", "-o",
+                               "NAME,SIZE,TYPE,RO,TRAN,MODEL,FSTYPE,PARTTYPE,LABEL,MOUNTPOINT"]))
+    except Exception:
+        return []
+    res = []
+    for d in data.get("blockdevices", []):
+        if d.get("type") != "disk" or d.get("ro") in (True, "1", 1) or d["name"] == cle:
+            continue
+        if re.match(r"/dev/(zram|loop|sr)", d["name"]) or int(d.get("size") or 0) < MIN_OCTETS:
+            continue
+        parts = d.get("children") or []
+        fs = {p.get("fstype") or "" for p in parts}
+        if "ntfs" in fs or "BitLocker" in fs:
+            contenu = "Windows"
+        elif fs & {"ext4", "btrfs", "xfs"}:
+            contenu = "Linux"
+        elif any(fs):
+            contenu = "Données"
+        else:
+            contenu = "Vide"
+        res.append({"chemin": d["name"], "taille": int(d["size"]), "modele": (d.get("model") or "Disque").strip(),
+                    "tran": d.get("tran") or "", "contenu": contenu, "parts": parts})
+    return res
 
-Langue : $(esc "${LANGUES[$(indice "$LANGUE" "${LOCALES[@]}")]}")
-Clavier : $(esc "$CLAVIER_NOM")
-Fuseau horaire : $(esc "$FUSEAU")
-Interface : $(esc "$INTERFACE")
-Compte : $(esc "$NOM") ($(esc "$IDENT")) sur « $(esc "$MACHINE") »
 
-$quoi" \
-    --button="$PRECEDENT" --button="Installer!system-software-install:0" >/dev/null
-}
+def place_libre(disque):
+    """Plus grande zone libre (octets), type de table, présence d'une partition EFI."""
+    sortie = run(["parted", "-s", "-m", disque, "unit", "B", "print", "free"])
+    table, maxi = "", 0
+    for i, l in enumerate(sortie.splitlines()):
+        c = l.rstrip(";").split(":")
+        if i == 1 and len(c) > 5:
+            table = c[5]
+        if len(c) >= 5 and c[4] == "free":
+            maxi = max(maxi, int(c[3].rstrip("B") or 0))
+    esp = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" in run(["lsblk", "-lnpo", "PARTTYPE", disque]).lower()
+    return maxi, table, esp
 
-installer() {
-  local mdp rc x
-  mdp=$(mktemp /run/linxos-mdp.XXXXXX); chmod 600 "$mdp"
-  printf '%s\n' "$MDP" > "$mdp"; MDP=""
-  x=${XKB[$(indice "$CLAVIER_NOM" "${CLAVIERS[@]}")]}
-  rc=$(mktemp)
-  { "$MOTEUR" --disque "$DISQUE" --mode "$MODE" --langue "$LANGUE" \
-      --clavier "${x%%:*}" --variante "${x#*:}" --fuseau "$FUSEAU" --interface "$INTERFACE" \
-      --nom "$NOM" --identifiant "$IDENT" --machine "$MACHINE" --mdp-fichier "$mdp" \
-      --auto-connexion "$([ "$AUTO" = TRUE ] && echo 1 || echo 0)"
-    echo $? > "$rc"; echo 100; } |
-    "${Y[@]}" --width=520 --progress --auto-close --no-buttons --no-escape --image="$LOGO" \
-      --text="<b>Installation de Lynx OS…</b>\nCela prend quelques minutes. Ne retire pas la clé USB."
-  rm -f "$mdp"
-  if [ "$(cat "$rc")" != 0 ]; then
-    rm -f "$rc"
-    "${Y[@]}" --width=640 --height=420 --image=dialog-error --text-info \
-      --text="<b>L'installation n'a pas abouti.</b> Ton disque n'est peut-être plus utilisable tel quel.\nDernières lignes du journal (/var/log/linxos-installation.log) :" \
-      --button="OK:0" < <(tail -n 40 /var/log/linxos-installation.log)
-    return 1
-  fi
-  rm -f "$rc"
-  "${Y[@]}" --width=480 --image="$LOGO" \
-    --text="<span size='large' weight='bold'>Lynx OS est installé !</span>\n\nRetire la clé USB, puis redémarre l'ordinateur." \
-    --button="Éteindre:1" --button="Redémarrer!system-reboot:0" >/dev/null
-  case $? in 0) systemctl reboot ;; *) systemctl poweroff ;; esac
-  exit 0
-}
 
-# ------------------------------------------------------------------ Navigation
-ETAPES=(etape_bienvenue etape_region etape_disque etape_interface etape_compte etape_resume)
-i=0
-while :; do
-  "${ETAPES[$i]}"; c=$?
-  case $c in
-    0) i=$((i + 1)) ;;
-    2) [ "$i" -gt 0 ] && i=$((i - 1)) ;;
-    3) ;;                       # même étape (saisie à corriger)
-    *) quitter ;;               # bouton Quitter ou fenêtre fermée
-  esac
-  if [ "$i" -ge ${#ETAPES[@]} ]; then
-    installer || true
-    i=0
-  fi
-done
+class Installateur(Gtk.Window):
+    def __init__(self):
+        super().__init__(title="Installer Lynx OS")
+        self.get_style_context().add_class("lynx")
+        self.set_default_size(980, 660)
+        self.set_position(Gtk.WindowPosition.CENTER)
+        self.set_icon_name("linxos-logo")
+        self.connect("delete-event", self.fermer)
+        prov = Gtk.CssProvider()
+        prov.load_from_data(CSS)
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov,
+                                                 Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        self.ram = memoire_go()
+        # Choix (valeurs par défaut)
+        self.c = {"langue": 0, "clavier": 0, "fuseau": "Europe/Paris", "disque": None, "mode": "effacer",
+                  "partition": "", "chiffrer": False, "interface": "lite" if self.ram < 3 else "windows",
+                  "nom": "", "ident": "", "machine": "", "mdp": "", "auto": False,
+                  "maj": True, "perf": self.ram < 4}
+        self.installation = False
+
+        racine = Gtk.Box()
+        self.add(racine)
+        # Colonne de gauche : logo et étapes
+        lat = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        lat.get_style_context().add_class("lateral")
+        lat.set_size_request(230, -1)
+        haut = Gtk.Box(spacing=10)
+        try:
+            haut.pack_start(Gtk.Image.new_from_pixbuf(
+                GdkPixbuf.Pixbuf.new_from_file_at_size(LOGO, 34, 34)), False, False, 0)
+        except Exception:
+            pass
+        m = Gtk.Label(label="Lynx OS", xalign=0)
+        m.get_style_context().add_class("marque")
+        haut.pack_start(m, False, False, 0)
+        lat.pack_start(haut, False, False, 0)
+        lat.pack_start(Gtk.Box(), False, False, 14)
+        racine.pack_start(lat, False, False, 0)
+
+        droite = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        racine.pack_start(droite, True, True, 0)
+        self.pile = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=150)
+        droite.pack_start(self.pile, True, True, 0)
+        bas = Gtk.Box(spacing=10)
+        bas.get_style_context().add_class("bas")
+        self.msg = Gtk.Label(xalign=0, wrap=True)
+        self.msg.get_style_context().add_class("erreur")
+        bas.pack_start(self.msg, True, True, 0)
+        self.b_prec = Gtk.Button(label="_Précédent", use_underline=True)
+        self.b_prec.get_style_context().add_class("precedent")
+        self.b_prec.connect("clicked", lambda *_: self.aller(self.i - 1))
+        self.b_suiv = Gtk.Button(label="_Suivant", use_underline=True)
+        self.b_suiv.get_style_context().add_class("suivant")
+        self.b_suiv.set_can_default(True)
+        self.b_suiv.connect("clicked", lambda *_: self.suivant())
+        bas.pack_end(self.b_suiv, False, False, 0)
+        bas.pack_end(self.b_prec, False, False, 0)
+        droite.pack_end(bas, False, False, 0)
+
+        self.pages = [
+            ("Bienvenue", self.p_bienvenue, None),
+            ("Langue et clavier", self.p_clavier, self.v_clavier),
+            ("Réseau", self.p_reseau, None),
+            ("Fuseau horaire", self.p_fuseau, None),
+            ("Disque", self.p_disque, self.v_disque),
+            ("Interface", self.p_interface, None),
+            ("Ton compte", self.p_compte, self.v_compte),
+            ("Options", self.p_options, None),
+            ("Résumé", self.p_resume, None),
+            ("Installation", self.p_installation, None),
+        ]
+        self.libelles = []
+        for nom, cons, _ in self.pages:
+            lb = Gtk.Label(label=nom, xalign=0)
+            lb.get_style_context().add_class("etape")
+            lat.pack_start(lb, False, False, 0)
+            self.libelles.append(lb)
+            self.pile.add_named(cons(), nom)
+        b_q = Gtk.Button(label="Quitter l'installation")
+        b_q.get_style_context().add_class("quitter")
+        b_q.set_halign(Gtk.Align.START)
+        b_q.connect("clicked", lambda *_: self.fermer())
+        lat.pack_end(b_q, False, False, 0)
+        self.b_quitter = b_q
+        self.i = 0
+        self.show_all()
+        self.b_suiv.grab_default()
+        self.aller(0)
+
+    # ------------------------------------------------------------ outils de mise en page
+    def page(self, titre, sous_titre=""):
+        b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+        b.get_style_context().add_class("contenu")
+        t = Gtk.Label(label=titre, xalign=0, wrap=True)
+        t.get_style_context().add_class("titre")
+        b.pack_start(t, False, False, 0)
+        if sous_titre:
+            s = Gtk.Label(label=sous_titre, xalign=0, wrap=True)
+            s.get_style_context().add_class("sous-titre")
+            b.pack_start(s, False, False, 0)
+        return b
+
+    def classe(self, w, *cl):
+        for c in cl:
+            w.get_style_context().add_class(c)
+        return w
+
+    def liste(self, hauteur=240):
+        lb = Gtk.ListBox()
+        lb.get_style_context().add_class("liste")
+        sw = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        sw.set_size_request(-1, hauteur)
+        sw.add(lb)
+        return lb, sw
+
+    def ligne(self, texte, detail="", icone=None):
+        r = Gtk.ListBoxRow()
+        b = Gtk.Box(spacing=12)
+        if icone:
+            b.pack_start(Gtk.Image.new_from_icon_name(icone, Gtk.IconSize.LARGE_TOOLBAR), False, False, 0)
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        v.pack_start(Gtk.Label(label=texte, xalign=0), False, False, 0)
+        if detail:
+            v.pack_start(self.classe(Gtk.Label(label=detail, xalign=0), "discret"), False, False, 0)
+        b.pack_start(v, True, True, 0)
+        r.add(b)
+        return r
+
+    # ------------------------------------------------------------ navigation
+    def aller(self, i):
+        if i < 0 or i >= len(self.pages):
+            return
+        self.i = i
+        nom = self.pages[i][0]
+        prep = getattr(self, "prep_" + nom.split()[0].lower().replace("é", "e"), None)
+        if prep:
+            prep()
+        self.pile.set_visible_child_name(nom)
+        self.msg.set_text("")
+        for j, lb in enumerate(self.libelles):
+            sc = lb.get_style_context()
+            for c in ("courante", "faite"):
+                sc.remove_class(c)
+            if j == i:
+                sc.add_class("courante")
+            elif j < i:
+                sc.add_class("faite")
+        self.b_prec.set_visible(0 < i < len(self.pages) - 1)
+        sc = self.b_suiv.get_style_context()
+        sc.remove_class("danger")
+        if nom == "Bienvenue":
+            self.b_suiv.set_label("_Commencer")
+        elif nom == "Résumé":
+            self.b_suiv.set_label("_Installer maintenant")
+            if self.c["mode"] != "libre":
+                sc.add_class("danger")
+        else:
+            self.b_suiv.set_label("_Suivant")
+        self.b_suiv.set_visible(nom != "Installation")
+        self.b_suiv.set_sensitive(True)
+
+    def erreur(self, texte):
+        self.msg.set_text(texte)
+        return False
+
+    def suivant(self):
+        val = self.pages[self.i][2]
+        if val and not val():
+            return
+        if self.pages[self.i][0] == "Résumé":
+            self.aller(self.i + 1)
+            self.lancer()
+            return
+        self.aller(self.i + 1)
+
+    def fermer(self, *_):
+        if self.installation:
+            return True
+        d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION,
+                              text="Quitter l'installation ?")
+        d.format_secondary_text("Rien n'a été modifié sur ton ordinateur.")
+        d.add_buttons("Éteindre", 1, "Redémarrer", 2, "Revenir à l'installation", 0)
+        d.set_default_response(0)
+        r = d.run()
+        d.destroy()
+        if r == 1:
+            subprocess.Popen(["systemctl", "poweroff"])
+        elif r == 2:
+            subprocess.Popen(["systemctl", "reboot"])
+        return True
+
+    # ------------------------------------------------------------ 1. Bienvenue
+    def p_bienvenue(self):
+        b = self.page("Bienvenue dans Lynx OS",
+                      "Cet assistant installe Lynx OS sur ton ordinateur, sans Internet. "
+                      "Rien n'est modifié avant que tu cliques sur « Installer maintenant ».")
+        g = Gtk.Grid(column_spacing=14, row_spacing=12, margin_top=10)
+        points = [("preferences-desktop-locale", "Ta langue, ton clavier et ton fuseau horaire"),
+                  ("drive-harddisk", "Le disque : tout effacer, ou à côté de Windows"),
+                  ("preferences-desktop-theme", "Ton interface : Windows 11, macOS, Expert ou Lite"),
+                  ("system-users", "Ton compte : ce sera le seul de l'ordinateur"),
+                  ("emblem-ok-symbolic", "Environ 10 minutes, puis tu redémarres")]
+        for n, (ic, t) in enumerate(points):
+            g.attach(Gtk.Image.new_from_icon_name(ic, Gtk.IconSize.DND), 0, n, 1, 1)
+            g.attach(Gtk.Label(label=t, xalign=0), 1, n, 1, 1)
+        b.pack_start(g, False, False, 0)
+        info = Gtk.Label(xalign=0, wrap=True, margin_top=16)
+        info.set_markup(f"<span size='small' foreground='#6b7080'>Mémoire de cet ordinateur : "
+                        f"{self.ram:.1f} Go. Branche-le sur secteur si c'est un portable.</span>")
+        b.pack_start(info, False, False, 0)
+        return b
+
+    # ------------------------------------------------------------ 2. Langue et clavier
+    def p_clavier(self):
+        b = self.page("Langue et clavier",
+                      "La langue du système installé, et la disposition de ton clavier.")
+        g = Gtk.Grid(column_spacing=16, row_spacing=12)
+        self.w_langue = Gtk.ComboBoxText()
+        for n, *_ in LANGUES:
+            self.w_langue.append_text(n)
+        self.w_langue.set_active(0)
+        self.w_langue.connect("changed", self.langue_changee)
+        self.w_clavier = Gtk.ComboBoxText()
+        for n, _ in CLAVIERS:
+            self.w_clavier.append_text(n)
+        self.w_clavier.set_active(0)
+        self.w_clavier.connect("changed", lambda *_: self.appliquer_clavier())
+        self.w_essai = Gtk.Entry(placeholder_text="Essaie ton clavier ici : é è à ç @ € …", activates_default=True)
+        for r, (lib, w) in enumerate([("Langue", self.w_langue), ("Clavier", self.w_clavier),
+                                      ("Essai", self.w_essai)]):
+            g.attach(Gtk.Label(label=lib, xalign=0), 0, r, 1, 1)
+            w.set_hexpand(True)
+            g.attach(w, 1, r, 1, 1)
+        b.pack_start(g, False, False, 0)
+        return b
+
+    def langue_changee(self, *_):
+        _, _, xkb, tz = LANGUES[self.w_langue.get_active()]
+        cible = xkb if ":" in xkb else xkb + ":"
+        for j, (_, x) in enumerate(CLAVIERS):
+            if x == cible:
+                self.w_clavier.set_active(j)
+                break
+        self.c["fuseau"] = tz
+
+    def appliquer_clavier(self):
+        x = CLAVIERS[self.w_clavier.get_active()][1]
+        disp, var = x.split(":")
+        run(["setxkbmap", disp] + (["-variant", var] if var else []))
+
+    def v_clavier(self):
+        self.c["langue"] = self.w_langue.get_active()
+        self.c["clavier"] = self.w_clavier.get_active()
+        self.appliquer_clavier()
+        return True
+
+    # ------------------------------------------------------------ 3. Réseau (facultatif)
+    def p_reseau(self):
+        b = self.page("Connexion à Internet (facultatif)",
+                      "L'installation se fait sans Internet. Une connexion permet seulement de régler "
+                      "l'heure et de télécharger les applications au premier démarrage.")
+        self.w_etat_reseau = Gtk.Label(xalign=0)
+        b.pack_start(self.w_etat_reseau, False, False, 0)
+        self.w_wifi, sw = self.liste(220)
+        b.pack_start(sw, False, False, 0)
+        h = Gtk.Box(spacing=10)
+        self.w_wifi_mdp = Gtk.Entry(placeholder_text="Mot de passe du Wi-Fi", visibility=False, hexpand=True)
+        self.w_wifi_mdp.set_input_purpose(Gtk.InputPurpose.PASSWORD)
+        bc = Gtk.Button(label="Se connecter")
+        bc.connect("clicked", lambda *_: self.connecter_wifi())
+        br = Gtk.Button.new_from_icon_name("view-refresh-symbolic", Gtk.IconSize.BUTTON)
+        br.set_tooltip_text("Actualiser")
+        br.connect("clicked", lambda *_: self.prep_reseau())
+        h.pack_start(self.w_wifi_mdp, True, True, 0)
+        h.pack_start(bc, False, False, 0)
+        h.pack_start(br, False, False, 0)
+        b.pack_start(h, False, False, 0)
+        return b
+
+    def prep_reseau(self):
+        for r in self.w_wifi.get_children():
+            self.w_wifi.remove(r)
+        etat = run(["nmcli", "-t", "-f", "STATE", "general"]).strip()
+        if etat.startswith("connected") or etat.startswith("connecté"):
+            self.w_etat_reseau.set_markup("<span foreground='#1f7a3a'>✓ Connecté à Internet.</span>")
+        else:
+            self.w_etat_reseau.set_markup("Pas de connexion. Tu peux choisir un Wi-Fi, ou continuer sans.")
+        vus = set()
+        for l in run(["nmcli", "-t", "-f", "SSID,SIGNAL,SECURITY", "dev", "wifi", "list"]).splitlines():
+            c = re.split(r"(?<!\\):", l)
+            if len(c) < 3 or not c[0] or c[0] in vus:
+                continue
+            vus.add(c[0])
+            ssid = c[0].replace("\\:", ":")
+            r = self.ligne(ssid, f"Signal {c[1]} %" + (" · protégé" if c[2] else " · ouvert"),
+                           "network-wireless-signal-good-symbolic")
+            r.ssid = ssid
+            self.w_wifi.add(r)
+        if not vus:
+            self.w_wifi.add(self.ligne("Aucun réseau Wi-Fi trouvé", "Un câble réseau fonctionne aussi."))
+        self.w_wifi.show_all()
+
+    def connecter_wifi(self):
+        r = self.w_wifi.get_selected_row()
+        if not r or not hasattr(r, "ssid"):
+            self.erreur("Choisis un réseau Wi-Fi dans la liste.")
+            return
+        self.w_etat_reseau.set_text(f"Connexion à « {r.ssid} »…")
+        cmd = ["nmcli", "dev", "wifi", "connect", r.ssid]
+        if self.w_wifi_mdp.get_text():
+            cmd += ["password", self.w_wifi_mdp.get_text()]
+
+        def fil():
+            ok = subprocess.run(cmd, capture_output=True).returncode == 0
+            GLib.idle_add(lambda: (self.prep_reseau() if ok else self.w_etat_reseau.set_markup(
+                "<span foreground='#c62828'>Connexion impossible : vérifie le mot de passe.</span>")) and False)
+        threading.Thread(target=fil, daemon=True).start()
+
+    # ------------------------------------------------------------ 4. Fuseau horaire
+    def p_fuseau(self):
+        b = self.page("Fuseau horaire", "Pour afficher la bonne heure.")
+        self.fuseaux = sorted(l for l in run(["timedatectl", "list-timezones"]).split() if "/" in l)
+        if not self.fuseaux:
+            self.fuseaux = ["Europe/Paris"]
+        self.w_tz_cherche = Gtk.SearchEntry(placeholder_text="Rechercher une ville (ex. Paris, Montréal, Dakar)")
+        self.w_tz_cherche.connect("search-changed", lambda *_: self.w_tz.invalidate_filter())
+        b.pack_start(self.w_tz_cherche, False, False, 0)
+        self.w_tz, sw = self.liste(300)
+        for z in self.fuseaux:
+            reg, _, ville = z.partition("/")
+            r = self.ligne(ville.replace("_", " ").replace("/", " – "), reg)
+            r.tz = z
+            self.w_tz.add(r)
+        self.w_tz.set_filter_func(self.filtre_tz)
+        self.w_tz.connect("row-selected", self.tz_choisi)
+        b.pack_start(sw, True, True, 0)
+        self.w_heure = self.classe(Gtk.Label(xalign=0), "discret")
+        b.pack_start(self.w_heure, False, False, 0)
+        GLib.timeout_add_seconds(10, self.maj_heure)
+        return b
+
+    def filtre_tz(self, r):
+        q = unicodedata.normalize("NFKD", self.w_tz_cherche.get_text().lower()).encode("ascii", "ignore").decode()
+        return not q or q in r.tz.lower().replace("_", " ")
+
+    def prep_fuseau(self):
+        for r in self.w_tz.get_children():
+            if r.tz == self.c["fuseau"]:
+                self.w_tz.select_row(r)
+                GLib.idle_add(lambda: r.grab_focus() and False)
+                break
+        self.maj_heure()
+
+    def tz_choisi(self, _lb, r):
+        if r:
+            self.c["fuseau"] = r.tz
+            self.maj_heure()
+
+    def maj_heure(self):
+        h = run(["date", "+%H:%M"], env={"TZ": self.c["fuseau"]}).strip()
+        self.w_heure.set_text(f"{self.c['fuseau']} : il est {h}.")
+        return True
+
+    # ------------------------------------------------------------ 5. Disque
+    def p_disque(self):
+        b = self.page("Où installer Lynx OS ?")
+        self.w_disques, sw = self.liste(150)
+        self.w_disques.connect("row-selected", lambda *_: self.maj_choix_disque())
+        b.pack_start(sw, False, False, 0)
+        self.w_modes = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        self.r_effacer = Gtk.RadioButton(label="Effacer le disque et installer Lynx OS")
+        self.r_libre = Gtk.RadioButton(group=self.r_effacer)
+        self.r_part = Gtk.RadioButton(group=self.r_effacer, label="Remplacer une partition (avancé)")
+        self.w_part = Gtk.ComboBoxText(margin_start=26)
+        self.w_chiffrer = Gtk.CheckButton(label="Chiffrer le disque : ton mot de passe sera demandé au démarrage",
+                                          margin_start=26)
+        self.w_note_disque = Gtk.Label(xalign=0, wrap=True)
+        for w in (self.r_effacer, self.w_chiffrer, self.r_libre, self.r_part, self.w_part, self.w_note_disque):
+            self.w_modes.pack_start(w, False, False, 0)
+        for r in (self.r_effacer, self.r_libre, self.r_part):
+            r.connect("toggled", lambda *_: self.maj_note_disque())
+        self.w_part.connect("changed", lambda *_: self.maj_note_disque())
+        b.pack_start(self.w_modes, False, False, 0)
+        return b
+
+    def prep_disque(self):
+        if getattr(self, "liste_disques", None) is not None:
+            return
+        self.liste_disques = disques()
+        for d in self.liste_disques:
+            ic = "drive-harddisk-solidstate" if d["tran"] == "nvme" else "drive-harddisk"
+            r = self.ligne(f"{d['modele']}  —  {taille(d['taille'])}",
+                           f"{d['chemin']} · contenu actuel : {d['contenu']}", ic)
+            r.d = d
+            self.w_disques.add(r)
+        if not self.liste_disques:
+            self.w_disques.add(self.ligne("Aucun disque utilisable",
+                                          "Il faut un disque interne d'au moins 16 Go (la clé USB n'est pas proposée)."))
+        self.w_disques.show_all()
+        premier = self.w_disques.get_row_at_index(0)
+        if premier and hasattr(premier, "d"):
+            self.w_disques.select_row(premier)
+
+    def maj_choix_disque(self):
+        r = self.w_disques.get_selected_row()
+        if not r or not hasattr(r, "d"):
+            return
+        d = r.d
+        libre, table, esp = place_libre(d["chemin"])
+        self.libre = libre
+        ok_libre = libre >= MIN_OCTETS and (table == "msdos" or (table == "gpt" and esp))
+        autre = "Windows" if d["contenu"] == "Windows" else "du système déjà installé"
+        self.r_libre.set_label(f"Installer à côté {('de ' + autre) if autre == 'Windows' else autre} "
+                               f"(place libre : {taille(libre)})")
+        self.r_libre.set_sensitive(ok_libre)
+        self.w_part.remove_all()
+        self.parts = []
+        for p in d["parts"]:
+            if int(p.get("size") or 0) < MIN_OCTETS or (p.get("parttype") or "").lower().startswith("c12a7328"):
+                continue
+            self.parts.append(p["name"])
+            self.w_part.append_text(f"{p['name']}  —  {taille(int(p['size']))}  ·  {p.get('fstype') or 'vide'}"
+                                    + (f"  ·  « {p['label']} »" if p.get("label") else ""))
+        self.r_part.set_sensitive(bool(self.parts))
+        if self.parts:
+            self.w_part.set_active(0)
+        (self.r_libre if ok_libre and d["contenu"] == "Windows" else self.r_effacer).set_active(True)
+        self.maj_note_disque()
+
+    def maj_note_disque(self):
+        r = self.w_disques.get_selected_row()
+        d = r.d if r and hasattr(r, "d") else None
+        self.w_part.set_sensitive(self.r_part.get_active())
+        self.w_chiffrer.set_sensitive(self.r_effacer.get_active())
+        if not d:
+            return
+        if self.r_effacer.get_active():
+            t = (f"<span foreground='#c62828'><b>Tout ce qui est sur ce disque sera supprimé</b></span>"
+                 f" ({esc(d['contenu'].lower())}).")
+        elif self.r_libre.get_active():
+            t = ("Lynx OS utilise seulement la place libre ; le système déjà présent est conservé. "
+                 "Au démarrage, un menu te laisse choisir le système.")
+        else:
+            t = "<span foreground='#b54708'>La partition choisie sera effacée ; les autres sont conservées.</span>"
+        self.w_note_disque.set_markup(t)
+
+    def v_disque(self):
+        r = self.w_disques.get_selected_row()
+        if not r or not hasattr(r, "d"):
+            return self.erreur("Choisis un disque.")
+        self.c["disque"] = r.d
+        self.c["mode"] = "effacer" if self.r_effacer.get_active() else (
+            "libre" if self.r_libre.get_active() else "partition")
+        if self.c["mode"] == "partition":
+            i = self.w_part.get_active()
+            if i < 0:
+                return self.erreur("Choisis la partition à remplacer.")
+            self.c["partition"] = self.parts[i]
+        self.c["chiffrer"] = self.c["mode"] == "effacer" and self.w_chiffrer.get_active()
+        return True
+
+    # ------------------------------------------------------------ 6. Interface
+    def p_interface(self):
+        b = self.page("Choisis ton interface",
+                      "Tu pourras en changer à tout moment (menu : « Apparence Lynx »).")
+        g = Gtk.Grid(column_spacing=14, row_spacing=14, column_homogeneous=True)
+        prem = None
+        self.w_interfaces = {}
+        for n, (cle, nom, desc) in enumerate(INTERFACES):
+            r = Gtk.RadioButton(group=prem)
+            prem = prem or r
+            r.set_mode(False)
+            self.classe(r, "carte")
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            try:
+                v.pack_start(Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(
+                    f"{IMG}/{cle}.png", 300, 150, True)), False, False, 0)
+            except Exception:
+                v.pack_start(Gtk.Image.new_from_icon_name("preferences-desktop-theme", Gtk.IconSize.DIALOG),
+                             False, False, 0)
+            t = Gtk.Label(label=nom, xalign=0)
+            self.classe(t, "nom")
+            v.pack_start(t, False, False, 0)
+            dl = Gtk.Label(label=desc, xalign=0, wrap=True)
+            dl.set_max_width_chars(36)
+            v.pack_start(self.classe(dl, "discret"), False, False, 0)
+            r.add(v)
+            r.connect("toggled", lambda w, k=cle: w.get_active() and self.c.update(interface=k))
+            self.w_interfaces[cle] = r
+            g.attach(r, n % 2, n // 2, 1, 1)
+        b.pack_start(g, False, False, 0)
+        conseil = "Lite est conseillée : cet ordinateur a peu de mémoire." if self.ram < 3 else \
+            "Toutes les interfaces fonctionnent bien sur cet ordinateur."
+        b.pack_start(self.classe(Gtk.Label(label=conseil, xalign=0), "discret"), False, False, 0)
+        return b
+
+    def prep_interface(self):
+        self.w_interfaces[self.c["interface"]].set_active(True)
+
+    # ------------------------------------------------------------ 7. Compte
+    def p_compte(self):
+        b = self.page("Ton compte", "Ce sera le seul compte de l'ordinateur ; il peut tout administrer.")
+        g = Gtk.Grid(column_spacing=16, row_spacing=10)
+        self.w_nom = Gtk.Entry(placeholder_text="Prénom Nom", activates_default=True)
+        self.w_ident = Gtk.Entry(placeholder_text="choisi d'après ton nom", activates_default=True)
+        self.w_machine = Gtk.Entry(placeholder_text="automatique", activates_default=True)
+        self.w_mdp = Gtk.Entry(visibility=False, activates_default=True)
+        self.w_mdp2 = Gtk.Entry(visibility=False, activates_default=True)
+        for e in (self.w_mdp, self.w_mdp2):
+            e.set_input_purpose(Gtk.InputPurpose.PASSWORD)
+        self.w_force = Gtk.LevelBar(min_value=0, max_value=4, mode=Gtk.LevelBarMode.DISCRETE)
+        self.w_force_txt = self.classe(Gtk.Label(xalign=0), "discret")
+        self.w_voir = Gtk.CheckButton(label="Afficher le mot de passe")
+        self.w_voir.connect("toggled", lambda w: [e.set_visibility(w.get_active()) for e in (self.w_mdp, self.w_mdp2)])
+        self.ident_manuel = False
+        self.w_nom.connect("changed", self.nom_change)
+        self.w_ident.connect("changed", lambda *_: self.w_ident.has_focus() and setattr(self, "ident_manuel", True))
+        self.w_mdp.connect("changed", self.force_mdp)
+        # Raccourcis Alt+lettre (aussi utilisés par le test automatique)
+        lignes = [("Ton _nom", self.w_nom), ("_Identifiant", self.w_ident), ("Nom de l'_ordinateur", self.w_machine),
+                  ("Mot de _passe", self.w_mdp), ("", self.w_force), ("", self.w_force_txt),
+                  ("Confirme-_le", self.w_mdp2), ("", self.w_voir)]
+        for r, (lib, w) in enumerate(lignes):
+            lb = Gtk.Label(label=lib, xalign=0, use_underline=True)
+            lb.set_mnemonic_widget(w)
+            g.attach(lb, 0, r, 1, 1)
+            w.set_hexpand(True)
+            g.attach(w, 1, r, 1, 1)
+        b.pack_start(g, False, False, 0)
+        self.r_demander = Gtk.RadioButton(label="Demander mon mot de passe à la connexion (conseillé)")
+        self.r_auto = Gtk.RadioButton(group=self.r_demander, label="Me connecter automatiquement")
+        b.pack_start(self.r_demander, False, False, 0)
+        b.pack_start(self.r_auto, False, False, 0)
+        self.w_note_chiffre = self.classe(Gtk.Label(xalign=0, wrap=True), "discret")
+        b.pack_start(self.w_note_chiffre, False, False, 0)
+        return b
+
+    def prep_ton(self):
+        self.w_note_chiffre.set_text("Le disque est chiffré : ce mot de passe le déverrouillera aussi au démarrage."
+                                     if self.c["chiffrer"] else "")
+        self.r_auto.set_sensitive(not self.c["chiffrer"])
+        GLib.idle_add(lambda: self.w_nom.grab_focus() and False)
+
+    def nom_change(self, *_):
+        if not self.ident_manuel:
+            i = ident_de(self.w_nom.get_text())
+            self.w_ident.set_text(i)
+            self.w_machine.set_placeholder_text(f"{i}-pc" if i else "automatique")
+
+    def force_mdp(self, *_):
+        m = self.w_mdp.get_text()
+        f = sum([len(m) >= 8, len(m) >= 12, bool(re.search(r"[A-Z]", m) and re.search(r"[a-z]", m)),
+                 bool(re.search(r"[0-9]", m)) or bool(re.search(r"[^A-Za-z0-9]", m))]) if m else 0
+        self.w_force.set_value(f)
+        self.w_force_txt.set_text(["", "Faible", "Moyen", "Bon", "Excellent"][f] if m else
+                                  "8 caractères ou plus, avec des chiffres ou des symboles.")
+
+    def v_compte(self):
+        nom = self.w_nom.get_text().strip()
+        ident = self.w_ident.get_text().strip() or ident_de(nom)
+        machine = self.w_machine.get_text().strip() or (ident + "-pc")
+        mdp, mdp2 = self.w_mdp.get_text(), self.w_mdp2.get_text()
+        if not nom:
+            return self.erreur("Indique ton nom.")
+        if not re.fullmatch(r"[a-z][a-z0-9_-]{0,31}", ident) or ident in ("root", "admin") \
+                or run(["getent", "passwd", ident]).strip():
+            return self.erreur(f"Identifiant impossible : « {ident} ». Lettres minuscules et chiffres, "
+                               "sans espace ni accent.")
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,62}", machine):
+            return self.erreur("Nom de l'ordinateur : lettres, chiffres et tirets seulement.")
+        if not mdp:
+            return self.erreur("Choisis un mot de passe.")
+        if self.c["chiffrer"] and len(mdp) < 8:
+            return self.erreur("Disque chiffré : le mot de passe doit faire au moins 8 caractères.")
+        if mdp != mdp2:
+            return self.erreur("Les deux mots de passe sont différents.")
+        self.c.update(nom=nom, ident=ident, machine=machine, mdp=mdp,
+                      auto=self.r_auto.get_active() and not self.c["chiffrer"])
+        return True
+
+    # ------------------------------------------------------------ 8. Options
+    def p_options(self):
+        b = self.page("Options", "Tout peut être changé plus tard.")
+        self.w_maj = Gtk.CheckButton(label="Installer automatiquement les correctifs de sécurité (conseillé)")
+        self.w_perf = Gtk.CheckButton(label="Mode performances : sans transparence, ombres ni animations")
+        self.w_maj.set_active(True)
+        self.w_perf.set_active(self.c["perf"])
+        b.pack_start(self.w_maj, False, False, 0)
+        b.pack_start(self.classe(Gtk.Label(label="Uniquement les correctifs de sécurité, sans redémarrage forcé.",
+                                           xalign=0, margin_start=26), "discret"), False, False, 0)
+        b.pack_start(self.w_perf, False, False, 0)
+        b.pack_start(self.classe(Gtk.Label(
+            label=("Conseillé sur cet ordinateur (moins de 4 Go de mémoire)." if self.ram < 4 else
+                   "Utile sur un vieil ordinateur ou une petite carte graphique."),
+            xalign=0, margin_start=26), "discret"), False, False, 0)
+        return b
+
+    # ------------------------------------------------------------ 9. Résumé
+    def p_resume(self):
+        b = self.page("Prêt à installer", "Vérifie tes choix. Rien n'a encore été modifié.")
+        self.w_resume = Gtk.Grid(column_spacing=24, row_spacing=8)
+        b.pack_start(self.w_resume, False, False, 0)
+        self.w_resume_avert = Gtk.Label(xalign=0, wrap=True, margin_top=10)
+        b.pack_start(self.w_resume_avert, False, False, 0)
+        return b
+
+    def prep_resume(self):
+        self.c["maj"] = self.w_maj.get_active()
+        self.c["perf"] = self.w_perf.get_active()
+        for w in self.w_resume.get_children():
+            self.w_resume.remove(w)
+        d = self.c["disque"]
+        ou = {"effacer": f"{d['modele']} ({d['chemin']}, {taille(d['taille'])}) : effacé entièrement",
+              "libre": f"{d['modele']} ({d['chemin']}) : à côté du système présent",
+              "partition": f"Partition {self.c['partition']} : effacée et remplacée"}[self.c["mode"]]
+        lignes = [("Langue", LANGUES[self.c["langue"]][0]), ("Clavier", CLAVIERS[self.c["clavier"]][0]),
+                  ("Fuseau horaire", self.c["fuseau"]), ("Disque", ou),
+                  ("Chiffrement", "oui (mot de passe au démarrage)" if self.c["chiffrer"] else "non"),
+                  ("Interface", dict((k, n) for k, n, _ in INTERFACES)[self.c["interface"]]),
+                  ("Compte", f"{self.c['nom']} ({self.c['ident']}) sur « {self.c['machine']} »"),
+                  ("Connexion", "automatique" if self.c["auto"] else "avec mot de passe"),
+                  ("Options", ", ".join([x for x, o in (("correctifs automatiques", self.c["maj"]),
+                                                       ("mode performances", self.c["perf"])) if o]) or "aucune")]
+        for r, (k, v) in enumerate(lignes):
+            self.w_resume.attach(self.classe(Gtk.Label(label=k, xalign=0), "discret"), 0, r, 1, 1)
+            self.w_resume.attach(Gtk.Label(label=v, xalign=0, wrap=True), 1, r, 1, 1)
+        self.w_resume.show_all()
+        if self.c["mode"] == "libre":
+            self.w_resume_avert.set_markup("Le système déjà présent est conservé.")
+        else:
+            self.w_resume_avert.set_markup(
+                "<span foreground='#c62828'><b>Attention : " +
+                ("tout le contenu du disque sera effacé" if self.c["mode"] == "effacer" else
+                 "la partition choisie sera effacée") + ".</b> Sauvegarde d'abord tes fichiers.</span>")
+
+    # ------------------------------------------------------------ 10. Installation
+    def p_installation(self):
+        b = self.page("Installation de Lynx OS…", "Cela prend quelques minutes. Ne retire pas la clé USB.")
+        self.w_diapos = Gtk.Stack(transition_type=Gtk.StackTransitionType.SLIDE_LEFT, transition_duration=400,
+                                  vexpand=True)
+        for n, (ic, t, txt) in enumerate(DIAPOS):
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, valign=Gtk.Align.CENTER)
+            v.pack_start(Gtk.Image.new_from_icon_name(ic, Gtk.IconSize.DIALOG), False, False, 0)
+            v.pack_start(self.classe(Gtk.Label(label=t), "diapo-titre"), False, False, 0)
+            l = Gtk.Label(label=txt, wrap=True, justify=Gtk.Justification.CENTER)
+            l.set_max_width_chars(60)
+            v.pack_start(l, False, False, 0)
+            self.w_diapos.add_named(v, str(n))
+        b.pack_start(self.w_diapos, True, True, 0)
+        self.w_barre = Gtk.ProgressBar()
+        self.w_etape = self.classe(Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END), "discret")
+        b.pack_start(self.w_etape, False, False, 0)
+        b.pack_start(self.w_barre, False, False, 0)
+        self.w_fin = Gtk.Box(spacing=10, halign=Gtk.Align.END)
+        b.pack_start(self.w_fin, False, False, 0)
+        return b
+
+    def diapo_suivante(self):
+        if not self.installation:
+            return False
+        n = (int(self.w_diapos.get_visible_child_name()) + 1) % len(DIAPOS)
+        self.w_diapos.set_visible_child_name(str(n))
+        return True
+
+    def lancer(self):
+        self.installation = True
+        self.b_quitter.set_sensitive(False)
+        self.b_prec.hide()
+        GLib.timeout_add_seconds(8, self.diapo_suivante)
+        c = self.c
+        fd, mdpf = None, None
+        if not ESSAI:
+            mdpf = f"/run/linxos-mdp.{os.getpid()}"
+            fd = os.open(mdpf, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            os.write(fd, (c["mdp"] + "\n").encode())
+            os.close(fd)
+        c["mdp"] = ""
+        disp, var = CLAVIERS[c["clavier"]][1].split(":")
+        cmd = [MOTEUR, "--disque", c["disque"]["chemin"], "--mode", c["mode"],
+               "--langue", LANGUES[c["langue"]][1], "--clavier", disp, "--variante", var,
+               "--fuseau", c["fuseau"], "--interface", c["interface"], "--nom", c["nom"],
+               "--identifiant", c["ident"], "--machine", c["machine"], "--mdp-fichier", mdpf or "/dev/null",
+               "--auto-connexion", "1" if c["auto"] else "0",
+               "--maj-auto", "1" if c["maj"] else "0", "--performances", "1" if c["perf"] else "0"]
+        if c["mode"] == "partition":
+            cmd += ["--partition", c["partition"]]
+        if c["chiffrer"]:
+            cmd += ["--chiffrement"]
+        if ESSAI:
+            cmd = ["sh", "-c", "for p in 5 20 40 60 80 95 100; do echo $p; echo \"# Essai : $p %\"; sleep 1; done"]
+
+        def fil():
+            try:
+                p = subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True, bufsize=1)
+                for l in p.stdout:
+                    l = l.strip()
+                    if l.startswith("#"):
+                        GLib.idle_add(self.w_etape.set_text, l[1:].strip())
+                    elif l.isdigit():
+                        GLib.idle_add(self.w_barre.set_fraction, min(int(l), 100) / 100)
+                rc = p.wait()
+            except Exception:
+                rc = 1
+            if mdpf and os.path.exists(mdpf):
+                os.remove(mdpf)
+            GLib.idle_add(self.termine, rc)
+        threading.Thread(target=fil, daemon=True).start()
+
+    def termine(self, rc):
+        self.installation = False
+        try:  # trace dans le journal du noyau (suivie par le test automatique)
+            with open("/dev/kmsg", "w") as k:
+                k.write(f"linxos-installateur: installation terminee rc={rc}\n")
+        except Exception:
+            pass
+        b = self.pile.get_visible_child()
+        titre = b.get_children()[0]
+        sous = b.get_children()[1]
+        self.w_diapos.hide()
+        if rc == 0:
+            titre.set_text("Lynx OS est installé !")
+            sous.set_text("Retire la clé USB, puis redémarre l'ordinateur.")
+            self.w_barre.set_fraction(1)
+            self.w_etape.set_text("Terminé.")
+            self.libelles[-1].get_style_context().add_class("faite")
+        else:
+            titre.set_text("L'installation n'a pas abouti")
+            sous.set_text(f"Ton disque n'est peut-être plus utilisable tel quel. Détails : {JOURNAL}")
+            tv = Gtk.TextView(editable=False, monospace=True)
+            try:
+                with open(JOURNAL, errors="replace") as f:
+                    tv.get_buffer().set_text("".join(f.readlines()[-40:]))
+            except Exception:
+                pass
+            sw = Gtk.ScrolledWindow(vexpand=True)
+            sw.add(tv)
+            b.pack_start(sw, True, True, 0)
+            b.reorder_child(sw, 2)
+            sw.show_all()
+        be = Gtk.Button(label="Éteindre")
+        be.connect("clicked", lambda *_: subprocess.Popen(["systemctl", "poweroff"]))
+        br = self.classe(Gtk.Button(label="Redémarrer maintenant"), "suivant")
+        br.connect("clicked", lambda *_: subprocess.Popen(["systemctl", "reboot"]))
+        self.w_fin.pack_start(be, False, False, 0)
+        self.w_fin.pack_start(br, False, False, 0)
+        self.w_fin.show_all()
+        br.grab_focus()
+        self.b_quitter.set_sensitive(True)
+        return False
+
+
+if __name__ == "__main__":
+    Installateur()
+    Gtk.main()

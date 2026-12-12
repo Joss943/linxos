@@ -1,9 +1,14 @@
-# Clé USB : démarrage live + installateur Lynx léger (yad), BIOS et UEFI, Secure Boot.
-# Aucun compte n'est créé sur la clé (pas de user-setup) ; live-*, yad : retirés à l'installation
+# Clé USB : démarrage live + installateur Lynx léger (GTK 3 + Python, déjà utilisés par
+# blueman), BIOS et UEFI, Secure Boot, chiffrement facultatif.
+# Aucun compte n'est créé sur la clé (pas de user-setup) ; live-* retirés à l'installation,
+# cryptsetup aussi si le disque n'est pas chiffré
 live-boot
 live-config
 live-config-systemd
-yad
+python3-gi
+gir1.2-gtk-3.0
+cryptsetup
+cryptsetup-initramfs
 parted
 dosfstools
 grub-pc-bin
