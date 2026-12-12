@@ -18,6 +18,11 @@ if [ "$1" = configure ] || [ "$1" = triggered ]; then
       ln -sf "$WALL" "$f"
     done
   fi
+  # Moniteur de volumes « comptes en ligne GNOME » inutile ici : jamais lancé (~1 Mo)
+  M=/usr/share/gvfs/remote-volume-monitors/goa.monitor
+  if [ -f "$M" ] && [ ! -e "$M.linxos-orig" ]; then
+    dpkg-divert --package linxos-desktop --rename --divert "$M.linxos-orig" --add "$M"
+  fi
   # Greffons de la barre chargés dans la barre elle-même plutôt que dans un
   # processus à part (« wrapper ») : environ 10 Mo de mémoire en moins chacun.
   # Le fichier d'origine est mis de côté (.linxos-orig) et recopié à chaque mise

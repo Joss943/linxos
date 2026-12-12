@@ -33,7 +33,7 @@ fi
 
 # Le strict nécessaire, une fois la barre prête (réseau ; premier démarrage)
 ( sleep 4
-  pgrep -u "$USER" -x nm-applet >/dev/null || nm-applet >/dev/null 2>&1 &
+  /usr/libexec/linxos/reseau >/dev/null 2>&1 &
   /usr/libexec/linxos/bienvenue >/dev/null 2>&1 &
   ( sleep 6; exec /usr/bin/linxos-moniteur ) >/dev/null 2>&1 &
 ) &

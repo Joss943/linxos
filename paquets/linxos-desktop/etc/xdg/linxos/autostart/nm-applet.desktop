@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Applet réseau
+Comment=Lynx : remplacé par linxos-reseau (lancé seulement s'il y a du Wi-Fi ou un VPN)
+Exec=true
+Hidden=true

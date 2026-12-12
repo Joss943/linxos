@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Notifications
+Comment=Lynx : lancé à la première notification (activation D-Bus), pas à l'ouverture de session
+Exec=true
+Hidden=true

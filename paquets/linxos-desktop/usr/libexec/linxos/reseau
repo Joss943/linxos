@@ -1,0 +1,11 @@
+#!/bin/sh
+# Lynx OS : l'applet réseau (~19 Mo) ne sert qu'au Wi-Fi (liste, mots de passe)
+# et aux VPN. Sur un PC en câble seulement, elle n'est pas lancée : le réseau
+# marche sans elle (NetworkManager), et les réglages rapides restent disponibles.
+pgrep -u "$(id -u)" -x nm-applet >/dev/null && exit 0
+for d in /sys/class/net/*; do
+  [ -d "$d/wireless" ] || [ -e "$d/phy80211" ] && exec nm-applet
+done
+ls /etc/NetworkManager/system-connections/ 2>/dev/null | grep -q . &&
+  nmcli -t -f TYPE connection show 2>/dev/null | grep -qE '^(vpn|wireguard)$' && exec nm-applet
+exit 0

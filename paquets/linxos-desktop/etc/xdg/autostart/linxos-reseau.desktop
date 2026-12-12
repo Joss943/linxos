@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Réseau (Wi-Fi)
+Comment=Icône réseau seulement si l'ordinateur a du Wi-Fi ou un VPN configuré
+Exec=/usr/libexec/linxos/reseau
+OnlyShowIn=XFCE;
+NoDisplay=true
