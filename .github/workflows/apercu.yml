@@ -65,7 +65,12 @@ jobs:
           XP=$!
           sleep 3
           # Tout arrêter sauf le serveur graphique entre deux sessions
-          fin() { for p in $(pgrep -u lynx); do [ $p = $XP ] || [ $p = $$ ] || kill $p 2>/dev/null; done; sleep 3; }
+          fin() {
+            for sig in TERM KILL; do
+              for p in $(pgrep -u lynx); do [ $p = $XP ] || [ $p = $$ ] || kill -$sig $p 2>/dev/null; done; sleep 3
+            done
+            echo "restes après fin : $(pgrep -u lynx | grep -vx "$XP" | grep -vx "$$" | wc -l)" >> captures/diagnostic.txt
+          }
           cap() { import -window root "captures/$1.png"; }
           for I in expert windows macos; do
             # 1. Choisir l'interface, puis fermer la session
@@ -119,7 +124,7 @@ jobs:
                 xfconf-query -c xfce4-panel -l -v 2>/dev/null | grep -E "plugin-ids|/plugins/plugin-[0-9]+ "; } >> captures/diagnostic.txt 2>&1
               # xfce4-session : mémoire privée ou partagée ?
               for n in xfce4-session xfdesktop nm-applet tumblerd; do
-                p=$(pgrep -u lynx -x $n | head -1); [ -n "$p" ] || continue
+                p=$(pgrep -n -u lynx -x $n); [ -n "$p" ] || continue
                 echo "== $n ($I) : $(pgrep -u lynx -xc $n) processus ; plus grosses zones (PSS Ko)"
                 awk "/^[0-9a-f]+-/{z=\$6} /^Pss:/{t[z]+=\$2} END{for(k in t) print t[k], k}" /proc/$p/smaps 2>&1 | sort -rn | head -6
               done >> captures/diagnostic.txt 2>&1
