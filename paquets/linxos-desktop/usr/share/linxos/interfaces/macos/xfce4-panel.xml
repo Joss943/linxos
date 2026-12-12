@@ -45,7 +45,7 @@
       <property name="compact-mode" type="bool" value="false"/>
       <property name="expand" type="bool" value="false"/>
     </property>
-    <!-- La barre de menus occupe l'espace libre : ses menus restent collés au logo -->
+    <!-- Le séparateur occupe l'espace libre : les menus restent collés au logo -->
     <property name="plugin-3" type="string" value="separator">
       <property name="expand" type="bool" value="true"/>
       <property name="style" type="uint" value="0"/>
