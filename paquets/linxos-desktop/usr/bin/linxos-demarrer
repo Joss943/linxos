@@ -58,7 +58,13 @@ securite() {
   esac
 }
 
-compte="textbox-compte { content: \"$NOM\"; } icon-compte { filename: \"$AVATAR\"; }"
+# Une seule valeur entre guillemets par ligne (sinon rofi les lit mal)
+compte="textbox-compte {
+  content: \"$NOM\";
+}
+icon-compte {
+  filename: \"$AVATAR\";
+}"
 case "${1:-}" in
   --alim) alim; exit 0 ;;
   --securite) securite; exit 0 ;;

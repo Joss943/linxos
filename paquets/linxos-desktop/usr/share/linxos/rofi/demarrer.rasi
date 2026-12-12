@@ -29,9 +29,15 @@ icone-loupe { expand: false; filename: "system-search-symbolic"; size: 16px; ver
 entry { placeholder: "Rechercher des applications, des paramètres et des documents"; placeholder-color: @discret; vertical-align: 0.5; cursor: text; }
 
 titre { orientation: horizontal; children: [ textbox-epingle, button-toutes ]; expand: false; }
-textbox-epingle { content: "Épinglé"; font: "Inter Semi-Bold 11"; vertical-align: 0.5; }
+textbox-epingle {
+    content: "Épinglé";
+    font: "Inter Semi-Bold 11";
+    vertical-align: 0.5;
+}
 button-toutes {
-    content: "Toutes les applications  ›"; expand: false; action: "kb-custom-2";
+    content: "Toutes les applications  ›";
+    expand: false;
+    action: "kb-custom-2";
     background-color: #ffffffb3; border: 1px; border-color: #0000001a; border-radius: 4px;
     padding: 4px 10px; cursor: pointer;
 }
@@ -52,4 +58,11 @@ bas {
 }
 icon-compte { expand: false; filename: "avatar-default"; size: 30px; vertical-align: 0.5; }
 textbox-compte { content: ""; vertical-align: 0.5; }
-icon-alim { expand: false; filename: "system-shutdown-symbolic"; size: 18px; vertical-align: 0.5; action: "kb-custom-1"; cursor: pointer; }
+icon-alim {
+    expand: false;
+    filename: "system-shutdown-symbolic";
+    size: 18px;
+    vertical-align: 0.5;
+    action: "kb-custom-1";
+    cursor: pointer;
+}
