@@ -65,7 +65,6 @@ console-setup
 epiphany-browser
 flatpak
 # Apparence Lynx Desktop
-plank
 dconf-cli
 dconf-gsettings-backend
 fonts-inter

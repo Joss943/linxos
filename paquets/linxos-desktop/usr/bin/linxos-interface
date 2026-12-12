@@ -94,49 +94,10 @@ greffons_ok() {
   return 0
 }
 
-# Éléments du dock : identifiants .desktop, « corbeille » pour la corbeille
-elements_dock() {
-  local d="$HOME/.config/plank/dock1/launchers" i nom liste=""
-  mkdir -p "$d"
-  for i in "$@"; do
-    if [ "$i" = corbeille ]; then
-      nom=corbeille.dockitem
-      printf '[PlankDockItemPreferences]\nLauncher=docklet://trash\n' > "$d/$nom"
-    else
-      nom="${i%.desktop}.dockitem"
-      [ "$i" = org.gnome.Epiphany.desktop ] && nom=navigateur.dockitem
-      printf '[PlankDockItemPreferences]\nLauncher=file:///usr/share/applications/%s\n' "$i" > "$d/$nom"
-    fi
-    liste="$liste${liste:+, }'$nom'"
-  done
-  dconf write /net/launchpad/plank/docks/dock1/dock-items "[$liste]"
-}
+# Dock : intégré à la barre Xfce (greffon docklike) sous macOS et Expert.
+# Plank (Lynx OS 0.3) est arrêté s'il tourne encore.
+dock() { pkill -u "$USER" -x plank 2>/dev/null; return 0; }
 
-dock() { # dock on|off [thème] [zoom] [éléments…]
-  # Plank réenregistre sa liste en quittant : attendre qu'il soit fermé avant d'écrire
-  pkill -u "$USER" -x plank 2>/dev/null
-  local n=0
-  while pgrep -u "$USER" -x plank >/dev/null && [ $n -lt 50 ]; do sleep 0.1; n=$((n+1)); done
-  pkill -9 -u "$USER" -x plank 2>/dev/null
-  if [ "$1" = on ]; then
-    rm -f "$CONF/sans-dock"
-    [ $# -gt 3 ] && elements_dock "${@:4}"
-    dconf write /net/launchpad/plank/docks/dock1/theme "'$2'"
-    if [ -f "$CONF/performances" ]; then dconf write /net/launchpad/plank/docks/dock1/zoom-enabled false
-    else dconf write /net/launchpad/plank/docks/dock1/zoom-enabled "$3"; fi
-    # macOS : dock fin comme sur Mac (icônes de 38 px, grossies au survol)
-    if [ "$2" = LinX-Tahoe ]; then
-      dconf write /net/launchpad/plank/docks/dock1/icon-size 38
-      dconf write /net/launchpad/plank/docks/dock1/zoom-percent 150
-    else
-      dconf write /net/launchpad/plank/docks/dock1/icon-size 48
-      dconf write /net/launchpad/plank/docks/dock1/zoom-percent 135
-    fi
-    [ -n "${DISPLAY:-}" ] && { setsid plank >/dev/null 2>&1 & }
-  else
-    touch "$CONF/sans-dock"
-  fi
-}
 
 apparence() { # gtk xfwm icones boutons-xfwm boutons-gtk
   xq xsettings /Net/ThemeName string "$1"
@@ -260,11 +221,9 @@ performances() { # on|off|bascule
     touch "$CONF/performances" "$CONF/sans-effets"
     pkill -u "$USER" -x picom 2>/dev/null || true
     xq xsettings /Gtk/EnableAnimations bool false
-    dconf write /net/launchpad/plank/docks/dock1/zoom-enabled false 2>/dev/null || true
   else
     rm -f "$CONF/performances" "$CONF/sans-effets"
     xfconf-query -c xsettings -p /Gtk/EnableAnimations -r 2>/dev/null || true
-    [ "$(actuelle)" = macos ] && dconf write /net/launchpad/plank/docks/dock1/zoom-enabled true 2>/dev/null
     [ -n "${DISPLAY:-}" ] && { setsid /usr/bin/linxos-compositeur >/dev/null 2>&1 & }
   fi
   notifier "Mode performances" \
@@ -560,8 +519,7 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
       apparence "$(theme_gtk Orchis-Dark)" "$(theme_xfwm Orchis-Dark)" "$(theme_icones Conflux Colloid-Dark)" \
         "|HMC" ":minimize,maximize,close"
       xq xfwm4 /general/title_alignment string center
-      dock on LinX false org.gnome.Epiphany.desktop thunar.desktop xfce4-terminal.desktop \
-        mousepad.desktop linxos-applis.desktop xfce-settings-manager.desktop
+      dock
       touche_super /usr/bin/linxos-activites
       menus_globaux off
       terminal_couleurs expert
@@ -576,7 +534,7 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
       apparence "$(theme_gtk Fluent-round-Light Fluent-Light)" "$(theme_xfwm Fluent-round-Light Fluent-Light)" \
         "$(theme_icones Win11 Fluent Fluent-light)" "O|HMC" "menu:minimize,maximize,close"
       xq xfwm4 /general/title_alignment string left
-      dock off
+      dock
       touche_super /usr/bin/linxos-demarrer
       menus_globaux off
       terminal_couleurs windows
@@ -594,9 +552,7 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
       apparence "$(theme_gtk MacTahoe-Light-solid MacTahoe-Light)" "$(theme_xfwm MacTahoe-Light-solid MacTahoe-Light)" \
         "$(theme_icones MacTahoe MacTahoe-light)" "CHM|" "close,minimize,maximize:"
       xq xfwm4 /general/title_alignment string center
-      dock on LinX-Tahoe true thunar.desktop linxos-launchpad.desktop org.gnome.Epiphany.desktop \
-        xfce4-terminal.desktop abiword.desktop org.gnumeric.gnumeric.desktop linxos-applis.desktop \
-        xfce-settings-manager.desktop corbeille
+      dock
       touche_super /usr/bin/linxos-activites
       menus_globaux on
       terminal_couleurs macos

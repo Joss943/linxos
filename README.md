@@ -142,4 +142,4 @@ les PC déjà installés continuent de recevoir les mises à jour.
 ## Licence
 
 Lynx OS est distribué sous licence **GNU GPL v3.0 ou ultérieure** : voir [LICENSE](LICENSE).
-Les logiciels inclus (Debian, Xfce, Enlightenment, Orchis, Fluent, MacTahoe, Win11, Conflux, Colloid, Inter, Plank, picom, Wine…) gardent leur propre licence.
+Les logiciels inclus (Debian, Xfce, Enlightenment, Orchis, Fluent, MacTahoe, Win11, Conflux, Colloid, Inter, picom, Wine…) gardent leur propre licence.

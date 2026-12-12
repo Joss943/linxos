@@ -2,7 +2,15 @@
 # Lynx Desktop : réglages appliqués une fois par utilisateur.
 # Interface choisie depuis la session Lite : appliquée maintenant
 /usr/bin/linxos-interface --en-attente
-MARK="$HOME/.config/linxos/session-v3"
+# Lynx OS 0.4 : dock intégré à la barre (Plank retiré) : interface macOS/Expert réappliquée une fois
+if [ -f "$HOME/.config/linxos/session-v3" ] || [ -d "$HOME/.config/plank" ]; then
+  if [ ! -f "$HOME/.config/linxos/session-v4" ]; then
+    touch "$HOME/.config/linxos/session-v4"
+    I=$(cat "$HOME/.config/linxos/interface" 2>/dev/null)
+    case "$I" in macos|expert) ( sleep 8; /usr/bin/linxos-interface "$I" ) >/dev/null 2>&1 & ;; esac
+  fi
+fi
+MARK="$HOME/.config/linxos/session-v4"
 [ -f "$MARK" ] && exit 0
 # Touche Super = vue « Activités », comme sur GNOME (pour un nouveau compte)
 [ -f "$HOME/.config/linxos/session-v2" ] || xfconf-query -c xfce4-keyboard-shortcuts -p /commands/custom/Super_L \

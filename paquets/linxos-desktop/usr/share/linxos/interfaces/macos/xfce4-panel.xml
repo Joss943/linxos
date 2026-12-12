@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Lynx OS, interface « macOS Tahoe » : fine barre de menus en haut, dock en bas (Plank) -->
+<!-- Lynx OS, interface « macOS Tahoe » : fine barre de menus en haut, dock en bas (greffon docklike) -->
 <channel name="xfce4-panel" version="1.0">
   <property name="configver" type="int" value="2"/>
   <!-- Deux barres qui prennent juste la place de leur contenu, comme la barre
@@ -8,6 +8,7 @@
   <property name="panels" type="array">
     <value type="int" value="1"/>
     <value type="int" value="2"/>
+    <value type="int" value="3"/>
     <property name="dark-mode" type="bool" value="true"/>
     <property name="panel-1" type="empty">
       <property name="position" type="string" value="p=6;x=0;y=0"/>
@@ -45,6 +46,24 @@
         <value type="int" value="7"/>
         <value type="int" value="9"/>
         <value type="int" value="8"/>
+      </property>
+    </property>
+    <!-- Dock : une barre Xfce de plus (greffon docklike), au lieu de Plank + bamfdaemon (~28 Mo de moins) -->
+    <property name="panel-3" type="empty">
+      <property name="position" type="string" value="p=10;x=0;y=0"/>
+      <property name="position-locked" type="bool" value="true"/>
+      <property name="size" type="uint" value="58"/>
+      <property name="icon-size" type="uint" value="42"/>
+      <property name="length" type="double" value="1"/>
+      <property name="length-adjust" type="bool" value="true"/>
+      <property name="background-style" type="uint" value="1"/>
+      <property name="background-rgba" type="array">
+        <value type="double" value="1"/><value type="double" value="1"/><value type="double" value="1"/><value type="double" value="0.3"/>
+      </property>
+      <property name="plugin-ids" type="array">
+        <value type="int" value="10"/>
+        <value type="int" value="11"/>
+        <value type="int" value="12"/>
       </property>
     </property>
   </property>
@@ -92,6 +111,16 @@
       <property name="digital-layout" type="uint" value="3"/>
       <property name="digital-time-format" type="string" value="%a %d %b  %H:%M"/>
       <property name="digital-time-font" type="string" value="Inter Semi-Bold 10"/>
+    </property>
+    <property name="plugin-10" type="string" value="docklike"/>
+    <property name="plugin-11" type="string" value="separator">
+      <property name="style" type="uint" value="1"/>
+    </property>
+    <property name="plugin-12" type="string" value="launcher">
+      <property name="items" type="array">
+        <value type="string" value="corbeille.desktop"/>
+      </property>
+      <property name="show-tooltips" type="bool" value="true"/>
     </property>
   </property>
 </channel>

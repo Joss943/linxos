@@ -1,6 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Dock Lynx
-Exec=/usr/libexec/linxos/dock
-OnlyShowIn=XFCE;
-X-GNOME-Autostart-enabled=true

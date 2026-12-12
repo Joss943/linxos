@@ -4,6 +4,7 @@
   <property name="configver" type="int" value="2"/>
   <property name="panels" type="array">
     <value type="int" value="1"/>
+    <value type="int" value="3"/>
     <property name="dark-mode" type="bool" value="true"/>
     <!-- Barre du haut -->
     <property name="panel-1" type="empty">
@@ -26,6 +27,24 @@
         <value type="int" value="6"/>
         <value type="int" value="7"/>
         <value type="int" value="8"/>
+      </property>
+    </property>
+    <!-- Dock : une barre Xfce de plus (greffon docklike), au lieu de Plank + bamfdaemon (~28 Mo de moins) -->
+    <property name="panel-3" type="empty">
+      <property name="position" type="string" value="p=10;x=0;y=0"/>
+      <property name="position-locked" type="bool" value="true"/>
+      <property name="size" type="uint" value="60"/>
+      <property name="icon-size" type="uint" value="44"/>
+      <property name="length" type="double" value="1"/>
+      <property name="length-adjust" type="bool" value="true"/>
+      <property name="background-style" type="uint" value="1"/>
+      <property name="background-rgba" type="array">
+        <value type="double" value="0.08"/><value type="double" value="0.08"/><value type="double" value="0.1"/><value type="double" value="0.75"/>
+      </property>
+      <property name="plugin-ids" type="array">
+        <value type="int" value="10"/>
+        <value type="int" value="11"/>
+        <value type="int" value="12"/>
       </property>
     </property>
   </property>
@@ -54,5 +73,15 @@
     </property>
     <property name="plugin-7" type="string" value="power-manager-plugin"/>
     <property name="plugin-8" type="string" value="genmon"/>
+    <property name="plugin-10" type="string" value="docklike"/>
+    <property name="plugin-11" type="string" value="separator">
+      <property name="style" type="uint" value="1"/>
+    </property>
+    <property name="plugin-12" type="string" value="launcher">
+      <property name="items" type="array">
+        <value type="string" value="corbeille.desktop"/>
+      </property>
+      <property name="show-tooltips" type="bool" value="true"/>
+    </property>
   </property>
 </channel>

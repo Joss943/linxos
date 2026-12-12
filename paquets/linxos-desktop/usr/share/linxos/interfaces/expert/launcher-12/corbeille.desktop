@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Corbeille
+Name[en]=Trash
+Exec=thunar trash:///
+Icon=user-trash
