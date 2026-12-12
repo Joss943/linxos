@@ -103,6 +103,7 @@ jobs:
             echo "== taille"; df -h /mnt/g
           } > captures/disque-gui.txt 2>&1
           cat captures/disque-gui.txt
+          sudo sh tests/injecter-sonde.sh /mnt/g   # sonde de mémoire (test seulement)
           sudo umount /mnt/g; sudo losetup -d "$L"
       - name: Démarrer le disque installé, écran de connexion puis session (UEFI et BIOS)
         run: |
@@ -116,7 +117,7 @@ jobs:
             sleep 90; cap "gui-$mode-connexion"
             [ "$mode" = uefi ] && { k shift-t ret; sleep 5; cap "gui-$mode-connexion-faute"; }
             k l y n x t e s t ret
-            sleep 60; cap "gui-$mode-session"
+            sleep 80; cap "gui-$mode-session"
             echo quit | socat - UNIX-CONNECT:/tmp/q.sock >/dev/null || true
             sleep 3
           done
@@ -140,6 +141,7 @@ jobs:
               echo "== options"; cat /mnt/c/etc/apt/apt.conf.d/53-linxos-choix; sudo ls /mnt/c/home/camille/.config/linxos
               echo "== cryptsetup installé"; sudo chroot /mnt/c dpkg -l cryptsetup-initramfs | tail -1; } > captures/disque-chiffre.txt 2>&1
             cat captures/disque-chiffre.txt
+            sudo sh tests/injecter-sonde.sh /mnt/c
             sudo umount /mnt/c; sudo cryptsetup close verif; }
           sudo losetup -d "$L"; sudo umount /mnt/source
           [ "$R" = 0 ] || exit 1
@@ -152,8 +154,15 @@ jobs:
           k l y n x t e s t ret
           sleep 75; cap chiffre-2-connexion
           k l y n x t e s t ret
-          sleep 60; cap chiffre-3-session-macos
+          sleep 80; cap chiffre-3-session-macos
           echo quit | socat - UNIX-CONNECT:/tmp/q.sock >/dev/null || true
+      - name: Consommation globale de la mémoire (système installé, QEMU 3 Go)
+        if: always()
+        run: |
+          for f in captures/gui-uefi.log captures/gui-bios.log captures/chiffre.log; do
+            [ -f "$f" ] || continue
+            echo "##### $f"; sed -n '/=== MESURE/,/=== FIN/p' "$f" | tr -d '\r'
+          done | tee captures/memoire-globale.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

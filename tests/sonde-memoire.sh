@@ -1,0 +1,23 @@
+#!/bin/sh
+# Test QEMU seulement (jamais dans l'ISO) : consommation globale de la mémoire,
+# écrite sur le port série, à l'écran de connexion puis dans la session ouverte.
+mesure() {
+  {
+    echo "=== MESURE $1"
+    free -m
+    for p in /proc/[0-9]*; do
+      n=$(cat "$p/comm" 2>/dev/null) || continue
+      s=$(awk '/^Pss:/{print $2}' "$p/smaps_rollup" 2>/dev/null)
+      [ -n "$s" ] && echo "$s $n"
+    done > /run/sonde.txt
+    echo "--- programmes (PSS, Mo)"
+    awk '{t[$2]+=$1} END{for(k in t) printf "%6d %s\n", t[k]/1024, k}' /run/sonde.txt | sort -rn | head -30
+    awk '{T+=$1} END{printf "TOTAL programmes : %d Mo\n", T/1024}' /run/sonde.txt
+    echo "=== FIN"
+  } > /dev/ttyS0 2>&1
+}
+sleep 75
+mesure "ecran de connexion"
+until pgrep -x xfce4-panel >/dev/null || pgrep -x enlightenment >/dev/null; do sleep 5; done
+sleep 45
+mesure "session ouverte"
