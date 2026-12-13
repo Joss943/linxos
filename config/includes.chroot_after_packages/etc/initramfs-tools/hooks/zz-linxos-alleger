@@ -8,6 +8,12 @@ PREREQ=""
 prereqs() { echo "$PREREQ"; }
 case "$1" in prereqs) prereqs; exit 0 ;; esac
 [ -n "${DESTDIR:-}" ] && [ -d "$DESTDIR" ] || exit 0
+# Le crochet de plymouth met les pilotes graphiques en file d'attente ; mkinitramfs ne
+# les copie (avec leurs micrologiciels) qu'après tous les crochets : on les retire de la file.
+if [ -n "${__MODULES_TO_ADD:-}" ] && [ -f "$__MODULES_TO_ADD" ]; then
+  grep -vxE 'amdgpu|radeon|nouveau|i915|xe|gma500_gfx|ast|mgag200' "$__MODULES_TO_ADD" > "$__MODULES_TO_ADD.l" || true
+  cat "$__MODULES_TO_ADD.l" > "$__MODULES_TO_ADD"; rm -f "$__MODULES_TO_ADD.l"
+fi
 for d in usr/lib lib; do
   F="$DESTDIR/$d/firmware"
   [ -d "$F" ] && rm -rf "$F/amdgpu" "$F/nvidia" "$F/radeon" "$F/i915" "$F/xe" "$F/intel/ice" \
