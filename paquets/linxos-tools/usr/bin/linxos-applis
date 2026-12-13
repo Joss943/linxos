@@ -3,7 +3,7 @@
 # depuis Flathub au premier lancement : rien dans l'ISO, applications isolées du
 # système (Flatpak), sans mot de passe, mises à jour par Flathub.
 #   linxos-applis                     ouvre le magasin (l'installe d'abord si besoin)
-#   linxos-applis --premier-demarrage propose le magasin une seule fois
+#   linxos-applis --premier-demarrage pilote NVIDIA, Windows à côté, puis une notification
 set -uo pipefail
 BAZAAR=io.github.kolunmi.Bazaar
 MARK="$HOME/.config/linxos/bienvenue-ok"
@@ -26,17 +26,18 @@ if [ "${1:-}" = "--premier-demarrage" ]; then
       --text="Windows est aussi installé sur cet ordinateur.\n\nRécupérer tes documents, photos, musique, favoris et ton fond d'écran ? Windows ne sera pas modifié.\n\n(Plus tard : « Transfert depuis Windows » dans le menu.)" \
       && /usr/bin/linxos-migration
   fi
-  zenity --question --width=440 --title="Bienvenue dans Lynx OS" --ok-label="Ouvrir le magasin" --cancel-label="Plus tard" \
-    --text="Lynx OS reste léger : aucune application en plus n'est imposée.\n\nLe magasin d'applications permet d'installer navigateurs, jeux, bureautique, logiciels créatifs… Il est toujours dans le menu." \
-    || exit 0
+  # Pas de fenêtre (une fenêtre GTK 4 coûte ~100 Mo) : une notification, le magasin est dans le menu
+  gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications \
+    --method org.freedesktop.Notifications.Notify "Lynx OS" 0 system-software-install "Bienvenue dans Lynx OS" \
+    "Navigateurs, jeux, bureautique… : ouvre le « Magasin d'applications » depuis le menu." "[]" "{}" 8000 \
+    >/dev/null 2>&1 || true
+  exit 0
 fi
 
 if ! flatpak info "$BAZAAR" >/dev/null 2>&1; then
-  if [ "${1:-}" != "--premier-demarrage" ]; then
-    zenity --question --width=440 --title="$TITRE" --ok-label="Installer" --cancel-label="Annuler" \
-      --text="Le magasin d'applications (Bazaar, logiciel libre) va être téléchargé depuis Flathub.\n\nLa première fois, environ 400 Mo sont téléchargés : la base commune à beaucoup d'applications. Ensuite, chaque application est plus rapide à installer." \
-      || exit 0
-  fi
+  zenity --question --width=440 --title="$TITRE" --ok-label="Installer" --cancel-label="Annuler" \
+    --text="Le magasin d'applications (Bazaar, logiciel libre) va être téléchargé depuis Flathub.\n\nLa première fois, environ 400 Mo sont téléchargés : la base commune à beaucoup d'applications. Ensuite, chaque application est plus rapide à installer." \
+    || exit 0
   flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
   ( flatpak install --user --noninteractive -y flathub "$BAZAAR" 2>&1 | stdbuf -oL tr '\r' '\n' \
       | stdbuf -oL grep -oE '[0-9]{1,3}%' | stdbuf -oL tr -d '%' ) \
