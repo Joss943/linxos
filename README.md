@@ -21,9 +21,9 @@ Au premier démarrage (et à tout moment avec « Apparence Lynx »), choisis ton
 
 | Interface | Ressemble à | Réglages propres |
 |---|---|---|
-| **Expert** | GNOME | barre du haut « Activités », dock, 4 bureaux virtuels, Super+Entrée = terminal, pack d'outils Expert en option |
-| **Windows 11** | Windows 11 | thème clair, barre des tâches centrée (Rechercher, Vue des tâches), menu Démarrer en grille, icônes Win11, Corbeille seule sur le bureau, Super+E/D/R/L/Tab, Alt+F4 |
-| **macOS Tahoe** | macOS | apparence claire, menu du logo façon menu Pomme, vraie barre de menus globale, Spotlight (Super+Espace), Launchpad, dock en verre avec Corbeille, thème MacTahoe |
+| **Expert** | GNOME | barre du haut « Activités », dock, icônes Sevi, 4 bureaux virtuels (Super+1…4), **palette de commandes** (Super+Maj+P), **mosaïque** des fenêtres (Super+T), terminal déroulant (Super+²), **Centre Expert** (DNS, adresse MAC aléatoire, SSH, zram, swappiness, focus suit la souris…), pack d'outils Expert en option |
+| **Windows 11** | Windows 11 | thème clair, sombre ou automatique, barre des tâches centrée, menu Démarrer en grille, icônes Win11, ancrage Win+flèches et Win+Z, Win+Maj+flèches (autre écran), bureaux virtuels (Win+Ctrl+D/F4), Win+E/D/R/L/V/X/A/Tab, Alt+F4 |
+| **macOS Tahoe** | macOS | apparence claire, sombre ou automatique, menu du logo façon menu Pomme, vraie barre de menus globale, Spotlight (Super+Espace), Launchpad, dock en verre, disposition des fenêtres Ctrl+Cmd+flèches, Cmd+² |
 | **Lite** | — | Enlightenment, sans dock : pour les très vieux PC |
 
 Partout : le **lynx** de Lynx OS (menu de démarrage, écran de chargement, connexion, fonds d'écran),
@@ -65,7 +65,17 @@ français et anglais, swap compressé en RAM (zram zstd), MGLRU, systemd-oomd, i
 ## Sécurité
 
 Pare-feu actif (nftables : tout ce qui entre est refusé sauf les réponses), AppArmor, noyau durci
-(sysctl), mises à jour de sécurité automatiques (sur secteur uniquement, sans redémarrage forcé).
+(sysctl), mises à jour de sécurité automatiques (sur secteur uniquement, sans redémarrage forcé),
+DNS chiffré quand c'est possible (DNS sur TLS, Quad9), Snap bloqué.
+
+## Instantanés et retour arrière
+
+Lynx OS s'installe en **btrfs** : le système est photographié avant chaque mise à jour, chaque jour,
+et à l'installation (état d'origine). Si une mise à jour casse quelque chose, le menu de démarrage
+propose « Instantanés de Lynx OS » (et s'affiche de lui-même après deux démarrages ratés) ;
+« Restauration du système » rend l'état choisi définitif. Les fichiers personnels ne sont jamais
+touchés. Aussi : **Diagnostic du système** (`linxos-docteur`, correctifs sûrs), **Nettoyage**,
+vérification mensuelle du disque, **partage de connexion** avec QR code, éclairage nocturne automatique.
 
 ## Langues et claviers
 
