@@ -105,19 +105,20 @@ jobs:
           cat captures/disque-gui.txt
           sudo sh tests/injecter-sonde.sh /mnt/g   # sonde de mémoire (test seulement)
           sudo umount /mnt/g; sudo losetup -d "$L"
-      - name: Démarrer le disque installé, écran de connexion puis session (UEFI et BIOS)
+      - name: Démarrer le disque installé, écran de connexion puis session (UEFI sur 4 Go, BIOS sur 384 Mo)
         run: |
           KVM=""; [ -w /dev/kvm ] && KVM="-enable-kvm -cpu host"
           cap() { echo "screendump /tmp/$1.ppm" | socat - UNIX-CONNECT:/tmp/q.sock >/dev/null; sleep 1; convert "/tmp/$1.ppm" "captures/$1.png"; }
           k() { for t in "$@"; do echo "sendkey $t" | socat - UNIX-CONNECT:/tmp/q.sock >/dev/null; sleep 0.4; done; }
           for mode in uefi bios; do
             FW=""; [ "$mode" = uefi ] && { cp /usr/share/OVMF/OVMF_VARS_4M.fd /tmp/vars.fd; FW="-drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=/tmp/vars.fd"; }
-            qemu-system-x86_64 $KVM -m 4096 -smp 2 -vga std $FW -drive file=gui.img,format=raw,if=virtio,snapshot=on \
+            MEM=4096; [ "$mode" = bios ] && MEM=384   # petit PC : moins de 512 Mo
+            qemu-system-x86_64 $KVM -m $MEM -smp 2 -vga std $FW -drive file=gui.img,format=raw,if=virtio,snapshot=on \
               -display none -serial file:captures/gui-$mode.log -monitor unix:/tmp/q.sock,server,nowait &
-            sleep 90; cap "gui-$mode-connexion"
+            sleep 100; cap "gui-$mode-connexion"
             [ "$mode" = uefi ] && { k shift-t ret; sleep 5; cap "gui-$mode-connexion-faute"; }
             k l y n x t e s t ret
-            sleep 80; cap "gui-$mode-session"
+            sleep 90; cap "gui-$mode-session"
             echo quit | socat - UNIX-CONNECT:/tmp/q.sock >/dev/null || true
             sleep 3
           done
@@ -156,12 +157,12 @@ jobs:
           k l y n x t e s t ret
           sleep 80; cap chiffre-3-session-macos
           echo quit | socat - UNIX-CONNECT:/tmp/q.sock >/dev/null || true
-      - name: "Consommation globale de la mémoire (système installé : Windows sur 4 Go, macOS chiffré sur 3 Go)"
+      - name: "Consommation globale de la mémoire (système installé : Windows sur 4 Go puis 384 Mo, macOS chiffré sur 3 Go)"
         if: always()
         run: |
           for f in captures/gui-uefi.log captures/gui-bios.log captures/chiffre.log; do
             [ -f "$f" ] || continue
-            echo "##### $f"; sed -n '/=== \(MESURE\|EFFETS\)/,/=== FIN/p' "$f" | tr -d '\r'
+            echo "##### $f"; grep -aiE "out of memory|oom-kill|killed process" "$f" | head -5; sed -n '/=== \(MESURE\|EFFETS\)/,/=== FIN/p' "$f" | tr -d '\r'
           done | tee captures/memoire-globale.txt
       - uses: actions/upload-artifact@v4
         if: always()
