@@ -6,6 +6,7 @@ export HOME=/root XDG_RUNTIME_DIR=/run/user/0 LANG="${LANG:-fr_FR.UTF-8}" GTK_TH
 mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
 exec dbus-run-session -- sh -c '
   xsetroot -solid "#14161c" -cursor_name left_ptr 2>/dev/null
+  xset s off -dpms 2>/dev/null   # jamais d écran noir pendant la copie
   xfwm4 --compositor=off --sm-client-disable >/dev/null 2>&1 &
   sleep 1
   while :; do /usr/libexec/linxos/installateur; sleep 1; done'
