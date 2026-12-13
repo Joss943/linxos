@@ -53,6 +53,17 @@ rm -f /etc/xdg/autostart/xfce4-clipman-plugin-autostart.desktop
 chmod 755 /etc/initramfs-tools/hooks/zz-linxos-alleger
 update-initramfs -u -k all
 
+# --- Magasin d'applications préinstallé : Bazaar (logiciel libre) et Flathub ---
+# Installé pour tout le système : rien à télécharger au premier lancement.
+flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+for essai in 1 2 3; do
+  flatpak install --system --noninteractive -y flathub io.github.kolunmi.Bazaar && break
+  [ "$essai" = 3 ] && { echo "Bazaar n'a pas pu être installé depuis Flathub" >&2; exit 1; }
+  sleep 20
+done
+flatpak info --system io.github.kolunmi.Bazaar
+rm -rf /var/tmp/flatpak-cache-* /var/lib/flatpak/repo/tmp/* 2>/dev/null || true
+
 # --- Allègement final ---
 apt-get autoremove -y --purge
 apt-get clean

@@ -1,7 +1,6 @@
 #!/bin/bash
-# Lynx OS : magasin d'applications. C'est Bazaar (logiciel libre, Flathub), installé
-# depuis Flathub au premier lancement : rien dans l'ISO, applications isolées du
-# système (Flatpak), sans mot de passe, mises à jour par Flathub.
+# Lynx OS : magasin d'applications. C'est Bazaar (logiciel libre, Flathub), préinstallé
+# dans Lynx OS : applications isolées du système (Flatpak), mises à jour par Flathub.
 #   linxos-applis                     ouvre le magasin (l'installe d'abord si besoin)
 #   linxos-applis --premier-demarrage pilote NVIDIA, Windows à côté, puis une notification
 set -uo pipefail
@@ -34,18 +33,21 @@ if [ "${1:-}" = "--premier-demarrage" ]; then
   exit 0
 fi
 
+# Préinstallé dans Lynx OS (pour tout le système). Sur un PC installé avant : installation
+# pour tout le système, en une fois (mot de passe administrateur), avec l'erreur affichée si besoin
 if ! flatpak info "$BAZAAR" >/dev/null 2>&1; then
   zenity --question --width=440 --title="$TITRE" --ok-label="Installer" --cancel-label="Annuler" \
-    --text="Le magasin d'applications (Bazaar, logiciel libre) va être téléchargé depuis Flathub.\n\nLa première fois, environ 400 Mo sont téléchargés : la base commune à beaucoup d'applications. Ensuite, chaque application est plus rapide à installer." \
+    --text="Le magasin d'applications (Bazaar, logiciel libre) n'est pas encore sur cet ordinateur : il va être téléchargé depuis Flathub (environ 400 Mo la première fois).\n\nLe mot de passe administrateur sera demandé." \
     || exit 0
-  flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-  ( flatpak install --user --noninteractive -y flathub "$BAZAAR" 2>&1 | stdbuf -oL tr '\r' '\n' \
+  JOURNAL=$(mktemp); trap 'rm -f "$JOURNAL"' EXIT
+  ( pkexec sh -c "flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo \
+      && flatpak install --system --noninteractive -y flathub $BAZAAR" 2>&1 | tee "$JOURNAL" | stdbuf -oL tr '\r' '\n' \
       | stdbuf -oL grep -oE '[0-9]{1,3}%' | stdbuf -oL tr -d '%' ) \
     | zenity --progress --auto-close --no-cancel --width=480 --title="$TITRE" \
         --text="Installation du magasin d'applications…"
   if ! flatpak info "$BAZAAR" >/dev/null 2>&1; then
-    zenity --error --width=400 --title="$TITRE" \
-      --text="Le magasin n'a pas pu être installé. Vérifie la connexion à Internet, puis réessaie."
+    zenity --error --width=480 --title="$TITRE" \
+      --text="Le magasin n'a pas pu être installé.\n\n$(tail -4 "$JOURNAL" | sed 's/&/\&amp;/g; s/</\&lt;/g')\n\nVérifie la connexion à Internet, puis réessaie."
     exit 1
   fi
 fi

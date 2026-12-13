@@ -106,9 +106,11 @@ jobs:
             echo "== instantanés"; sudo ls -la /mnt/g/.instantanes; sudo cat /mnt/g/.instantanes/1.info
             echo "== menu des instantanés"; sudo sed -n "/Instantanés de Lynx OS/,/^}/p" /mnt/g/boot/grub/grub.cfg
             echo "== DNS"; ls -l /mnt/g/etc/resolv.conf
+            echo "== magasin préinstallé"; ls /mnt/g/var/lib/flatpak/app/; du -sh /mnt/g/var/lib/flatpak
           } > captures/disque-gui.txt 2>&1
           cat captures/disque-gui.txt
           grep -q "raison=installation" captures/disque-gui.txt || { echo "Instantané d'installation absent"; exit 1; }
+          grep -q "io.github.kolunmi.Bazaar" captures/disque-gui.txt || { echo "Magasin d applications absent"; exit 1; }
           grep -q "menuentry 'Instantané 1" captures/disque-gui.txt || { echo "Instantané absent du menu de démarrage"; exit 1; }
           sudo sh tests/injecter-sonde.sh /mnt/g   # sonde de mémoire (test seulement)
           sudo umount -R /mnt/g; sudo losetup -d "$L"
