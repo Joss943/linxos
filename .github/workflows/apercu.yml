@@ -79,6 +79,7 @@ jobs:
             fin
             # 2. Session neuve : ce que voit l'utilisateur à la connexion suivante
             LINXOS_INTERFACE="$I" dbus-run-session -- bash -s <<'RUN'
+              set +e
               I=${LINXOS_INTERFACE:?}
               cap() { import -window root "captures/$1.png"; }
               taches() { # taches <touches> <capture> [options] : ouvre par le raccourci, mesure, capture
@@ -99,12 +100,13 @@ jobs:
                   grep -q 'linxos-moniteur' "/tmp/ram-$I.txt" || { echo "Moniteur Expert absent"; exit 1; }
                   echo "Moniteur Expert : visible par défaut OK" >> captures/ram.txt ;;
                 windows)
+                  echo "WINDOWS_CASE_START" >> captures/diagnostic.txt
                   grep -q 'linxos-moniteur' "/tmp/ram-$I.txt" && { echo "Moniteur Windows visible par défaut"; exit 1; }
-                  linxos-interface --moniteur on; sleep 1
+                  if linxos-interface --moniteur on; then sleep 1; else echo "linxos-interface --moniteur on a échoué ($?)"; exit 1; fi
                   pgrep -x linxos-moniteur >/dev/null || { echo "Activation manuelle du moniteur échouée"; exit 1; }
-                  linxos-interface --moniteur relancer; sleep 1
+                  if linxos-interface --moniteur relancer; then sleep 1; else echo "Relance du moniteur a échoué ($?)"; exit 1; fi
                   pgrep -x linxos-moniteur >/dev/null || { echo "La préférence manuelle on n'est pas persistante"; exit 1; }
-                  linxos-interface --moniteur auto; sleep 1
+                  if linxos-interface --moniteur auto; then sleep 1; else echo "Retour moniteur auto a échoué ($?)"; exit 1; fi
                   pgrep -x linxos-moniteur >/dev/null && { echo "Le profil Windows n'a pas rétabli auto"; exit 1; }
                   echo "Moniteur Windows : caché en auto, réactivation manuelle et retour auto OK" >> captures/ram.txt ;;
                 macos)
@@ -261,6 +263,7 @@ jobs:
           for p in Expert Windows macOS; do grep -q "Moniteur $p :" captures/ram.txt || { echo "Test du moniteur manquant : $p"; exit 1; }; done
 
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: apercu-linxos
           path: captures/
