@@ -322,6 +322,18 @@ if [ "$EFI_GRUB" = 1 ]; then
 fi
 # DNS chiffré : le résolveur local de systemd sert les programmes
 [ -x "$T/usr/lib/systemd/systemd-resolved" ] && ln -sf ../run/systemd/resolve/stub-resolv.conf "$T/etc/resolv.conf"
+# Premier démarrage léger (PC à 384 Mo) : ce que le système ferait à son premier démarrage
+# (cache des bibliothèques : ~230 Mo, base du matériel, profils AppArmor compilés) est fait
+# ici, avec la mémoire de l'installation ; puis marqué comme fait (ConditionNeedsUpdate)
+etape 92 "Préparation du premier démarrage…"
+dans ldconfig || true
+dans systemd-hwdb update 2>/dev/null || true
+if [ -d "$T/etc/apparmor.d" ] && [ -d /sys/kernel/security/apparmor ]; then
+  mkdir -p "$T/sys/kernel/security"; mount --bind /sys/kernel/security "$T/sys/kernel/security" 2>/dev/null || true
+  dans apparmor_parser --skip-kernel-load --write-cache --cache-loc=/var/cache/apparmor -Q /etc/apparmor.d/ >/dev/null 2>&1 || true
+  umount "$T/sys/kernel/security" 2>/dev/null || true
+fi
+dans /usr/lib/systemd/systemd-update-done 2>/dev/null || touch "$T/etc/.updated" "$T/var/.updated"
 etape 94 "Recherche des autres systèmes…"
 dans grub-mkconfig -o /boot/grub/grub.cfg
 # État d'usine : premier instantané (« Instantané 1 », jamais supprimé automatiquement),
