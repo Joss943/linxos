@@ -161,7 +161,12 @@ jobs:
           for s in windows macos expert; do
             LINXOS_GREETER_APERCU=$s /usr/libexec/linxos/greeter 2>>captures/diagnostic.txt & G=$!
             sleep 6; import -window root "captures/9-connexion-$s.png"
-            if [ $s = windows ]; then xdotool key space; sleep 2; import -window root captures/9b-connexion-windows.png; fi
+            if [ $s = windows ]; then
+              echo "greeter windows, écran verrouillé : $(awk '/^Pss:/{print int($2/1024)}' /proc/$G/smaps_rollup 2>/dev/null) Mo PSS" >> captures/ram.txt
+              xdotool key space; sleep 2; import -window root captures/9b-connexion-windows.png
+            fi
+            # Où va la mémoire du greeter : tas, anonyme, bibliothèques
+            awk -v s=$s '/^[0-9a-f]+-/{n=$6; if(n=="")n="[anon]"; else if(n ~ /\.so/)n="bibliothèques"} /^Pss:/{t[n]+=$2} END{for(k in t) if(t[k]>2048) printf "greeter %s, %s : %d Mo\n", s, k, t[k]/1024}' /proc/$G/smaps >> captures/ram.txt 2>/dev/null
             echo "greeter $s : $(awk '/^Pss:/{print int($2/1024)}' /proc/$G/smaps_rollup 2>/dev/null) Mo PSS" >> captures/ram.txt
             kill $G 2>/dev/null; sleep 1
           done
