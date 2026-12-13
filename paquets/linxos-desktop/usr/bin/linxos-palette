@@ -31,6 +31,7 @@ ACTIONS=(
   "Système : services en échec|dialog-warning|xfce4-terminal --title=Services -x sh -c 'systemctl --failed; echo; read -r -p Entrée _'"
   "Système : temps de démarrage détaillé|preferences-system-time|xfce4-terminal --title=Démarrage --geometry=110x40 -x sh -c 'systemd-analyze; systemd-analyze blame | head -30; echo; read -r -p Entrée _'"
   "Système : mettre à jour maintenant|system-software-update|xfce4-terminal --title='Mise à jour' -x sh -c 'pkexec sh -c \"apt-get update && apt-get full-upgrade -y\"; flatpak update -y; echo; read -r -p Entrée _'"
+  "Calcul : calculatrice hors ligne (%, puissances, π, e)|accessories-calculator|/usr/bin/linxos-calcul"
   "Système : outils Expert (cyber, dev, VM)|applications-engineering|/usr/bin/linxos-interface --outils-expert"
   "Réseau : partage de connexion (QR code)|network-wireless-hotspot|/usr/bin/linxos-partage-connexion"
   "Réseau : connexions et ports ouverts|network-workgroup|xfce4-terminal --title=Réseau --geometry=120x40 -x sh -c 'ip -br a; echo; ss -tunap 2>/dev/null | head -60; echo; read -r -p Entrée _'"

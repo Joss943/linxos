@@ -20,7 +20,7 @@ window {
     border-radius: 22px;
     padding: 8px;
 }
-mainbox { children: [ inputbar, listview ]; spacing: 4px; }
+mainbox { children: [ inputbar, message, listview ]; spacing: 4px; }
 inputbar { children: [ icone-loupe, entry ]; padding: 10px 12px; spacing: 12px; }
 icone-loupe { expand: false; filename: "system-search"; size: 26px; vertical-align: 0.5; }
 entry {
@@ -40,6 +40,7 @@ listview {
     border: 1px 0 0 0;
     border-color: #ffffff1a;
 }
+message { padding: 2px 12px 6px 12px; font: "Inter 10"; text-color: @discret; }
 element { padding: 7px 10px; spacing: 12px; border-radius: 10px; }
 element selected { background-color: @accent; }
 element-icon { size: 28px; }

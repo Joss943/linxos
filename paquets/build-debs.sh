@@ -24,6 +24,7 @@ for pkg in linxos-base linxos-desktop linxos-tools linxos-interfaces linxos-expe
         rsvg-convert -w 1920 -h 1080 "$f" -o "${f%.svg}.png"
       done
       install -Dm755 "$WORK/cargo/release/linxos-lanceur" "$d/usr/bin/linxos-lanceur"
+      install -Dm755 "$WORK/cargo/release/linxos-calcul-mode" "$d/usr/libexec/linxos/linxos-calcul-mode"
       # Gestionnaire des tâches / Moniteur d'activité : petit programme C (optimisé taille)
       gcc -Os -s -Wall -Wno-deprecated-declarations -Wl,--as-needed -o "$d/usr/bin/linxos-taches" \
         "$ROOT/paquets/sources/linxos-taches.c" $(pkg-config --cflags --libs gtk+-3.0 x11)
