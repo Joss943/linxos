@@ -1,0 +1,18 @@
+#!/bin/sh
+# Lynx OS : l'écran de connexion prend le style de l'interface du premier compte
+# (Windows, macOS, Expert ou Lite). Le greeter tourne sous le compte « lightdm »,
+# qui ne peut pas lire les dossiers personnels : le style est recopié ici, au démarrage.
+# Seuls quatre mots sont acceptés (lecture limitée à 16 octets, liens refusés).
+D=/var/lib/linxos; mkdir -p "$D"
+style=""
+for h in $(getent passwd | awk -F: '$3>=1000 && $3<60000 {print $6}'); do
+  for f in "$h/.config/linxos/interface" "$h/.config/linxos/interface-a-appliquer"; do
+    [ -f "$f" ] && [ ! -L "$f" ] || continue
+    v=$(head -c 16 "$f" | tr -dc 'a-z')
+    case "$v" in windows|macos|expert|lite) style=$v ;; esac
+  done
+  [ -n "$style" ] && break
+done
+[ -n "$style" ] || exit 0
+printf '%s\n' "$style" > "$D/ecran-connexion.tmp" && chmod 644 "$D/ecran-connexion.tmp" &&
+  mv -f "$D/ecran-connexion.tmp" "$D/ecran-connexion"

@@ -239,6 +239,9 @@ else
   echo "$INTERFACE" > "$H/.config/linxos/interface-a-appliquer"; SESSION=xfce
 fi
 printf '[Desktop]\nSession=%s\n' "$SESSION" > "$H/.dmrc"
+# Écran de connexion au style de l'interface (lu par le greeter, compte « lightdm »)
+mkdir -p "$T/var/lib/linxos" && printf '%s\n' "$INTERFACE" > "$T/var/lib/linxos/ecran-connexion"
+chmod 644 "$T/var/lib/linxos/ecran-connexion"
 # Mode performances choisi à l'installation (effets coupés dès la première session)
 [ "$PERF" = 1 ] && touch "$H/.config/linxos/performances" "$H/.config/linxos/sans-effets"
 # Correctifs de sécurité automatiques : désactivés seulement si demandé

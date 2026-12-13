@@ -145,6 +145,14 @@ jobs:
             import -window root captures/8-lite-fenetre.png
           '
           fin
+          # Écran de connexion, dans les trois styles (mode aperçu, sans LightDM)
+          for s in windows macos expert; do
+            LINXOS_GREETER_APERCU=$s /usr/libexec/linxos/greeter 2>>captures/diagnostic.txt & G=$!
+            sleep 6; import -window root "captures/9-connexion-$s.png"
+            if [ $s = windows ]; then xdotool key space; sleep 2; import -window root captures/9b-connexion-windows.png; fi
+            echo "greeter $s : $(awk '/^Pss:/{print int($2/1024)}' /proc/$G/smaps_rollup 2>/dev/null) Mo PSS" >> captures/ram.txt
+            kill $G 2>/dev/null; sleep 1
+          done
           echo "Serveur graphique de test (Xvfb, compté ci-dessus) : $(( $(awk '/^Pss:/{print $2}' /proc/$XP/smaps_rollup)/1024 )) Mo" >> captures/ram.txt
           SESSION
           chmod +x /tmp/session.sh
@@ -154,7 +162,7 @@ jobs:
           echo "--- lite"; cat /tmp/lite.log || true
           ls -l captures
           # Le contrôle échoue s'il manque une capture ou une mesure
-          for c in 1-expert 2-expert-activites 4-windows 5-windows-demarrer 5h-windows-gestionnaire-taches 5i-windows-performances 6-macos 6b-macos-spotlight 6e-macos-forcer-quitter 6f-macos-moniteur-activite 7-lite; do
+          for c in 1-expert 2-expert-activites 4-windows 5-windows-demarrer 5h-windows-gestionnaire-taches 5i-windows-performances 6-macos 6b-macos-spotlight 6e-macos-forcer-quitter 6f-macos-moniteur-activite 7-lite 9-connexion-windows 9b-connexion-windows 9-connexion-macos 9-connexion-expert; do
             [ -s "captures/$c.png" ] || { echo "Capture manquante : $c"; exit 1; }
           done
           cmp -s captures/5-windows-demarrer.png captures/5b-windows-toutes.png && { echo "Alt+2 sans effet dans le menu Démarrer"; exit 1; }

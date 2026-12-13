@@ -1,0 +1,15 @@
+[Unit]
+Description=Lynx OS : style de l'écran de connexion (interface choisie)
+Before=display-manager.service
+After=local-fs.target home.mount
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/linxos/ecran-connexion
+ProtectSystem=strict
+StateDirectory=linxos
+PrivateNetwork=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=display-manager.service

@@ -9,6 +9,10 @@ if [ "$1" = configure ] || [ "$1" = triggered ]; then
       b=$(basename "$f"); [ "$b" = watermark.png ] || ln -sf "$f" "$P/linxos/$b"
     done
   fi
+  # Écran de connexion au style de l'interface choisie
+  if command -v systemctl >/dev/null 2>&1; then
+    systemctl enable linxos-ecran-connexion.service >/dev/null 2>&1 || true
+  fi
   # Fonds d'écran Xfce par défaut remplacés par celui de Lynx
   if [ -d /usr/share/backgrounds/xfce ]; then
     for f in /usr/share/backgrounds/xfce/*; do
