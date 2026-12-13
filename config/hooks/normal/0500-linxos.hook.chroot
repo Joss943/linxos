@@ -38,6 +38,10 @@ systemctl mask man-db.timer e2scrub_all.timer e2scrub_reap.service || true
 rm -f /etc/xdg/autostart/blueman.desktop           # Bluetooth : dans le menu, pas en tâche de fond
 rm -f /etc/xdg/autostart/xfce4-clipman-plugin-autostart.desktop
 
+# --- initrd allégé (sans pilotes graphiques ni micrologiciels) : démarre avec 512 Mo ---
+chmod 755 /etc/initramfs-tools/hooks/zz-linxos-alleger
+update-initramfs -u -k all
+
 # --- Allègement final ---
 apt-get autoremove -y --purge
 apt-get clean

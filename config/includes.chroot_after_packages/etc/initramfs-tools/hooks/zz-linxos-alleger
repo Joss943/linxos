@@ -1,0 +1,24 @@
+#!/bin/sh
+# Lynx OS : initrd allégé (271 Mo décompressés -> ~100 Mo), pour démarrer avec 512 Mo de mémoire.
+# Les pilotes graphiques (AMD, NVIDIA, Intel) et réseau ne servent pas à trouver le
+# système : ils sont chargés juste après, depuis le disque ou la clé, avec leurs
+# micrologiciels (~160 Mo). L'écran de démarrage utilise en attendant l'affichage
+# simple du noyau (simpledrm), et le mot de passe du disque chiffré reste demandé.
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case "$1" in prereqs) prereqs; exit 0 ;; esac
+[ -n "${DESTDIR:-}" ] && [ -d "$DESTDIR" ] || exit 0
+for d in usr/lib lib; do
+  F="$DESTDIR/$d/firmware"
+  [ -d "$F" ] && rm -rf "$F/amdgpu" "$F/nvidia" "$F/radeon" "$F/i915" "$F/xe" "$F/intel/ice" \
+    "$F/cxgb4" "$F/tigon" "$F/tehuti" "$F/rtl_nic" "$F/bnx2" "$F/bnx2x" "$F/qed" "$F/mellanox"
+  for k in "$DESTDIR/$d"/modules/*/kernel; do
+    [ -d "$k" ] || continue
+    rm -rf "$k/drivers/gpu/drm/amd" "$k/drivers/gpu/drm/radeon" "$k/drivers/gpu/drm/nouveau" \
+      "$k/drivers/gpu/drm/i915" "$k/drivers/gpu/drm/xe" "$k/drivers/net/ethernet" "$k/drivers/net/wireless"
+  done
+done
+for m in "$DESTDIR"/usr/lib/modules/* "$DESTDIR"/lib/modules/*; do
+  [ -d "$m" ] && [ ! -L "$m" ] && depmod -b "$DESTDIR" "${m##*/}" 2>/dev/null
+done
+exit 0

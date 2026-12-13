@@ -1,6 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Bluetooth
-Comment=Lynx : applet Bluetooth lancée seulement si l'ordinateur a un adaptateur Bluetooth
-Exec=/usr/libexec/linxos/bluetooth
-NoDisplay=true
