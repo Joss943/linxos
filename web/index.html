@@ -91,6 +91,12 @@
   @media (max-width: 560px) { .barre { grid-template-columns: 90px 1fr 70px; gap: 10px; } }
 
   /* Atouts */
+  .galerie { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px; }
+  .galerie figure { margin: 0; }
+  .galerie img { width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; border-radius: 12px;
+                 border: 1px solid var(--bord); display: block; }
+  .galerie figcaption { color: var(--doux); font-size: 15px; margin-top: 10px; }
+  .galerie figcaption b { color: var(--texte); font-weight: 600; }
   .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
   .carte { background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); padding: 24px; }
   section:nth-of-type(even) .carte { background: var(--fond); }
@@ -125,6 +131,7 @@
     <a class="marque" href="#"><img src="img/lynx.svg" alt=""><span>Lyn<em>x</em> OS</span></a>
     <ul>
       <li><a href="#interfaces">Interfaces</a></li>
+      <li><a href="#nouveautes">Nouveautés</a></li>
       <li><a href="#legerete">Légèreté</a></li>
       <li><a href="#atouts">Atouts</a></li>
       <li><a href="#installer">Installer</a></li>
@@ -218,6 +225,27 @@
           <li>Mêmes applications que les autres interfaces</li>
         </ul>
       </div>
+    </div>
+  </div>
+</section>
+
+<section id="nouveautes">
+  <div class="large">
+    <h2>Nouveautés de la v0.4</h2>
+    <p class="intro">Captures prises automatiquement sur la version publiée.</p>
+    <div class="galerie">
+      <figure><img src="img/n-palette.webp" alt="Palette de commandes de l'interface Expert" width="1280" height="720" loading="lazy">
+        <figcaption><b>Palette de commandes</b> (Expert, Super+Maj+P) : tout le système au clavier.</figcaption></figure>
+      <figure><img src="img/n-mosaique.webp" alt="Trois fenêtres en mosaïque dans l'interface Expert" width="1280" height="720" loading="lazy">
+        <figcaption><b>Mosaïque</b> (Super+T) : la fenêtre active à gauche, les autres à droite.</figcaption></figure>
+      <figure><img src="img/n-centre-expert.webp" alt="Centre Expert : réglages avancés" width="1280" height="720" loading="lazy">
+        <figcaption><b>Centre Expert</b> : DNS, confidentialité, SSH, mémoire, sécurité.</figcaption></figure>
+      <figure><img src="img/n-windows-sombre.webp" alt="Interface Windows 11 en thème sombre" width="1280" height="720" loading="lazy">
+        <figcaption><b>Thème sombre automatique</b> le soir (Windows et macOS).</figcaption></figure>
+      <figure><img src="img/n-macos-sombre.webp" alt="Interface macOS Tahoe en thème sombre" width="1280" height="720" loading="lazy">
+        <figcaption><b>macOS Tahoe</b> en sombre, avec éclairage nocturne automatique.</figcaption></figure>
+      <figure><img src="img/n-ancrage.webp" alt="Assistant d'ancrage des fenêtres façon Windows 11" width="1280" height="720" loading="lazy">
+        <figcaption><b>Ancrage façon Windows 11</b> : Win+Z et Assistant d'ancrage.</figcaption></figure>
     </div>
   </div>
 </section>
