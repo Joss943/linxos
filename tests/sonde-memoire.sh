@@ -21,3 +21,4 @@ mesure "ecran de connexion"
 until pgrep -x xfce4-panel >/dev/null || pgrep -x enlightenment >/dev/null; do sleep 5; done
 sleep 45
 mesure "session ouverte"
+{ echo "=== EFFETS"; pgrep -a picom || echo "picom ne tourne pas"; for j in /home/*/.cache/linxos-picom.log; do echo "-- $j"; tail -8 "$j"; done; echo "=== FIN"; } > /dev/ttyS0 2>&1

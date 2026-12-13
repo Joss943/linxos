@@ -37,7 +37,7 @@ case "$I" in
   *) pos='window { location: north east; anchor: north east; x-offset: -8px; y-offset: 40px; }' ;;
 esac
 ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo Adwaita)
-c=$(printf '%b\n' "${lignes[@]}" | rofi -dmenu -i -p "" -no-custom -show-icons -icon-theme "$ICONES" \
+c=$(printf '%b\n' "${lignes[@]}" | rofi -kb-cancel "Escape,Control+g,Super_L,Super_R" -dmenu -i -p "" -no-custom -show-icons -icon-theme "$ICONES" \
     -format i -theme /usr/share/linxos/rofi/reglages-rapides.rasi -theme-str "$pos") || exit 0
 
 case "$c" in

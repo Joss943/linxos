@@ -1,0 +1,11 @@
+# Lynx OS : sans carte graphique 3D (machine virtuelle, vieux PC), les fenêtres GTK 4
+# dessinent avec cairo au lieu d'OpenGL logiciel (plus de 100 Mo par fenêtre sinon).
+_linxos_3d=""
+for _r in /sys/class/drm/renderD*/device/driver; do
+  [ -e "$_r" ] && _linxos_3d="$_linxos_3d $(basename "$(readlink -f "$_r")")"
+done
+case "$_linxos_3d" in
+  *i915*|*" xe"*|*amdgpu*|*radeon*|*nouveau*) ;;
+  *) GSK_RENDERER=cairo; export GSK_RENDERER ;;
+esac
+unset _linxos_3d _r

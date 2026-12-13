@@ -5,7 +5,7 @@
 pkill -x rofi 2>/dev/null && exit 0
 ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo Conflux)
 MODE=drun; [ "${1:-}" = --fenetres ] && MODE=window
-exec rofi -show "$MODE" -modi "drun,window" \
+exec rofi -kb-cancel "Escape,Control+g,Super_L,Super_R" -show "$MODE" -modi "drun,window" \
   -theme /usr/share/linxos/rofi/activites.rasi \
   -show-icons -icon-theme "$ICONES" \
   -drun-display-format "{name}" \

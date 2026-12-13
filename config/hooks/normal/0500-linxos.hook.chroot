@@ -29,6 +29,10 @@ echo 'LANG=fr_FR.UTF-8' > /etc/default/locale
 systemctl enable linxos-installation.service
 systemctl enable linxos-sonde.service linxos-x-sans-glamor.service
 systemctl disable blueman-mechanism.service 2>/dev/null || true   # démarré à la demande (D-Bus)
+# Mises à jour automatiques : faites par le minuteur apt-daily-upgrade, par petites étapes
+# (MinimalSteps) ; le gardien d'extinction (Python, ~22 Mo en permanence) n'est pas lancé
+systemctl disable unattended-upgrades.service 2>/dev/null || true
+printf 'Unattended-Upgrade::MinimalSteps "true";\n' > /etc/apt/apt.conf.d/52-linxos-etapes
 chmod 755 /usr/libexec/linxos/sonde-memoire /usr/libexec/linxos/x-sans-glamor
 chmod 755 /usr/libexec/linxos/installateur /usr/libexec/linxos/installer-systeme /usr/libexec/linxos/session-installation
 

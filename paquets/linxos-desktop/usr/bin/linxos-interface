@@ -305,7 +305,8 @@ icones_bureau() {
     xq xfce4-desktop /desktop-icons/file-icons/show-home bool false
     xq xfce4-desktop /desktop-icons/file-icons/show-filesystem bool false
     xq xfce4-desktop /desktop-icons/file-icons/show-trash bool true
-    xq xfce4-desktop /desktop-icons/file-icons/show-removable bool true
+    # Comme Windows : les clés USB et disques sont dans l'Explorateur, pas sur le bureau
+    xq xfce4-desktop /desktop-icons/file-icons/show-removable bool false
   elif [ "$1" = files ]; then
     xq xfce4-desktop /desktop-icons/style int 2
     xq xfce4-desktop /desktop-icons/file-icons/show-home bool true

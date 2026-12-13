@@ -21,6 +21,7 @@ n=0
 while ! pgrep -u "$(id -u)" -x xfce4-panel >/dev/null && [ $n -lt 20 ]; do sleep 0.5; n=$((n+1)); done
 sleep 2
 CONF="$HOME/.config/linxos/picom.conf"
+JOURNAL="$HOME/.cache/linxos-picom.log"; mkdir -p "$HOME/.cache"; : > "$JOURNAL"
 # Mode logiciel (xrender) : sans flou ni rafraîchissement partiel, qu'il dessine
 # mal (zones noires, restes de fenêtres) ; coins arrondis et ombres gardés.
 logiciel() {
@@ -28,7 +29,7 @@ logiciel() {
   sed -e 's/^backend = .*/backend = "xrender";/' -e 's/^vsync = .*/vsync = false;/' \
       -e 's/^use-damage = .*/use-damage = false;/' -e 's/^blur-method = .*/blur-method = "none";/' \
       -e 's/blur-background = true/blur-background = false/g' "$(readlink -f "$CONF")" > "$L"
-  exec picom --config "$L"
+  exec picom --config "$L" --log-level warn --log-file "$JOURNAL"
 }
 # OpenGL seulement avec un vrai pilote graphique : sans lui (machine virtuelle,
 # vieux PC), le rendu OpenGL logiciel coûte bien plus que le mode xrender
@@ -41,7 +42,7 @@ case "$pilote" in
   *) logiciel ;;
 esac
 debut=$(date +%s)
-picom --config "$CONF" --backend glx && exit 0
+picom --config "$CONF" --backend glx --log-level warn --log-file "$JOURNAL" && exit 0
 # glx a échoué au démarrage (pas à la fermeture de session) : mode logiciel
 [ $(( $(date +%s) - debut )) -lt 10 ] || exit 0
 logiciel

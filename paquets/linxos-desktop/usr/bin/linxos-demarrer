@@ -62,7 +62,7 @@ esac
 # Mode dmenu : les boutons et Alt+1/2/3 renvoient 10/11/12 (impossible en mode drun)
 n=$(linxos-lanceur liste "$vue" |
   rofi -dmenu -i -p "" -no-custom -format i -show-icons -icon-theme "$ICONES" \
-    -theme "$T/$theme.rasi" -theme-str "$compte" -kb-cancel "Escape,Super_L")
+    -theme "$T/$theme.rasi" -theme-str "$compte" -kb-cancel "Escape,Control+g,Super_L,Super_R")
 case $? in
   0) [[ "$n" =~ ^[0-9]+$ ]] && exec linxos-lanceur lancer "$vue" "$n" ;;
   10) alim ;;                               # bouton d'alimentation (ou Alt+1)
