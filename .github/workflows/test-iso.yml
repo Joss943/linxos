@@ -104,7 +104,7 @@ jobs:
             echo "== taille"; df -h /mnt/g
             echo "== sous-volumes btrfs"; sudo btrfs subvolume list /mnt/g
             echo "== instantanés"; sudo ls -la /mnt/g/.instantanes; sudo cat /mnt/g/.instantanes/1.info
-            echo "== menu des instantanés"; sudo grep -A4 "Instantanés de Lynx OS" /mnt/g/boot/grub/grub.cfg
+            echo "== menu des instantanés"; sudo sed -n "/Instantanés de Lynx OS/,/^}/p" /mnt/g/boot/grub/grub.cfg
             echo "== DNS"; ls -l /mnt/g/etc/resolv.conf
           } > captures/disque-gui.txt 2>&1
           cat captures/disque-gui.txt
