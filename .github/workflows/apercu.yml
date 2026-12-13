@@ -141,7 +141,9 @@ jobs:
                   linxos-reglages-rapides & sleep 3
                   W=$(xdotool getwindowfocus); WIDTH=$(xdotool getwindowgeometry --shell "$W" | awk -F= '/^WIDTH=/{print $2}')
                   [ "${WIDTH:-0}" -ge 420 ] || { echo "Réglages rapides Windows : largeur ${WIDTH:-0}px"; exit 1; }
-                  echo "Réglages rapides Windows : grille capturée (${WIDTH}px)" >> captures/ram.txt
+                  P=$(pgrep -n -x rofi); [ -r "/proc/$P/smaps_rollup" ] || { echo "PSS réglages rapides Windows indisponible"; exit 1; }
+                  PM=$(awk '/^Pss:/{print int($2/1024)}' "/proc/$P/smaps_rollup")
+                  echo "Réglages rapides Windows : grille ${WIDTH}px, ${PM} Mo PSS" >> captures/ram.txt
                   pkill -x rofi; sleep 1
                   linxos-menu-rapide & sleep 3; cap 5e-windows-menu-rapide; pkill -x rofi; sleep 1
                   linxos-demarrer --securite & sleep 3; cap 5g-windows-ctrl-alt-suppr; pkill -x rofi; sleep 1
@@ -170,15 +172,21 @@ jobs:
                 macos)
                   thunar /home/lynx & sleep 5; cap 6a-macos-fichiers
                   xwininfo -root -tree | grep -iE "xfce4-panel|wrapper" | grep -v "10x10" > /tmp/barre-macos.txt 2>&1
-                  linxos-spotlight & sleep 3; xdotool type --delay 80 '2*(3+4)'; sleep 2
-                  cap 6b-macos-spotlight; xdotool key Return; sleep 2
+                  linxos-spotlight & sleep 3; xdotool type --delay 80 "2*(3+4)"; sleep 2
+                  cap 6b-macos-spotlight
+                  P=$(pgrep -n -x rofi); [ -r "/proc/$P/smaps_rollup" ] || { echo "PSS Spotlight indisponible"; exit 1; }
+                  PM=$(awk '/^Pss:/{print int($2/1024)}' "/proc/$P/smaps_rollup")
+                  echo "Spotlight calculatrice : ${PM} Mo PSS (Rofi ouvert)" >> captures/ram.txt
+                  xdotool key Return; sleep 2
                   CALC=$(xclip -o -selection clipboard 2>/dev/null || true)
                   [ "$CALC" = 14 ] || { echo "Spotlight calcul/copie : attendu 14, obtenu '${CALC}'"; exit 1; }
                   echo "Spotlight calcul/copie : 2*(3+4) = $CALC" >> captures/ram.txt
                   linxos-reglages-rapides & sleep 3
                   W=$(xdotool getwindowfocus); WIDTH=$(xdotool getwindowgeometry --shell "$W" | awk -F= '/^WIDTH=/{print $2}')
                   [ "${WIDTH:-0}" -ge 420 ] || { echo "Centre de contrôle macOS : largeur ${WIDTH:-0}px"; exit 1; }
-                  echo "Centre de contrôle macOS : grille capturée (${WIDTH}px)" >> captures/ram.txt
+                  P=$(pgrep -n -x rofi); [ -r "/proc/$P/smaps_rollup" ] || { echo "PSS centre de contrôle macOS indisponible"; exit 1; }
+                  PM=$(awk '/^Pss:/{print int($2/1024)}' "/proc/$P/smaps_rollup")
+                  echo "Centre de contrôle macOS : grille ${WIDTH}px, ${PM} Mo PSS" >> captures/ram.txt
                   cap 6d-macos-centre-controle; pkill -x rofi; sleep 1
                   xfce4-popup-applicationsmenu & sleep 3; cap 6c-macos-menu-logo; xdotool key Escape; sleep 1
                   pkill -x thunar; sleep 1
@@ -247,6 +255,9 @@ jobs:
           for i in expert windows macos lite; do grep -q "== $i :" captures/ram.txt || { echo "Mesure manquante : $i"; exit 1; }; done
           [ "$(grep -c 'TOTAL_SESSION_HORS_XVFB' captures/ram.txt)" -ge 4 ] || { echo "Total hors Xvfb manquant"; exit 1; }
           grep -q "Spotlight calcul/copie : 2\*(3+4) = 14" captures/ram.txt || { echo "La calculatrice Spotlight échoue"; exit 1; }
+          grep -Eq "Spotlight calculatrice : [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Spotlight manquante"; exit 1; }
+          grep -Eq "Réglages rapides Windows : grille [0-9]+px, [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS réglages rapides Windows manquante"; exit 1; }
+          grep -Eq "Centre de contrôle macOS : grille [0-9]+px, [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS centre de contrôle macOS manquante"; exit 1; }
           for p in Expert Windows macOS; do grep -q "Moniteur $p :" captures/ram.txt || { echo "Test du moniteur manquant : $p"; exit 1; }; done
 
       - uses: actions/upload-artifact@v4

@@ -25,18 +25,25 @@ Au premier démarrage (et à tout moment avec « Apparence Lynx »), choisis ton
 
 | Interface | Ressemble à | Réglages propres |
 |---|---|---|
-| **Expert** | GNOME | barre du haut « Activités », dock, icônes Sevi, 4 bureaux virtuels (Super+1…4), **palette de commandes** (Super+Maj+P), **mosaïque** des fenêtres (Super+T), terminal déroulant (Super+²), **Centre Expert** (DNS, adresse MAC aléatoire, SSH, zram, swappiness, focus suit la souris…), pack d'outils Expert en option |
-| **Windows 11** | Windows 11 | thème clair, sombre ou automatique, barre des tâches centrée, menu Démarrer en grille, icônes Win11, ancrage Win+flèches et Win+Z, Win+Maj+flèches (autre écran), bureaux virtuels (Win+Ctrl+D/F4), Win+E/D/R/L/V/X/A/Tab, Alt+F4 |
-| **macOS Tahoe** | macOS | apparence claire, sombre ou automatique, menu du logo façon menu Pomme, vraie barre de menus globale, Spotlight (Super+Espace), Launchpad, dock en verre, disposition des fenêtres Ctrl+Cmd+flèches, Cmd+² |
+| **Expert** | GNOME | barre du haut « Activités », dock, icônes Sevi, 4 bureaux virtuels (Super+1…4), **palette de commandes** (Super+Maj+P, calculatrice hors ligne), **mosaïque** des fenêtres (Super+T), terminal déroulant (Super+²), **Centre Expert** (DNS, adresse MAC aléatoire, SSH, zram, swappiness, focus suit la souris…), pack d'outils Expert en option |
+| **Windows 11** | Windows 11 | thème clair, sombre ou automatique, barre des tâches centrée, menu Démarrer en grille, icônes Win11, réglages rapides en tuiles 2 × 6, ancrage Win+flèches et Win+Z, Win+Maj+flèches (autre écran), bureaux virtuels (Win+Ctrl+D/F4), Win+E/D/R/L/V/X/A/Tab, Alt+F4 |
+| **macOS Tahoe** | macOS | apparence claire, sombre ou automatique, menu du logo façon menu Pomme, barre de menus globale, Spotlight (Super+Espace, applis et calculatrice hors ligne), réglages rapides en tuiles, grille d'applications Lynx, dock arrondi intégré, disposition des fenêtres Ctrl+Cmd+flèches, Cmd+² |
 | **Lite** | — | Enlightenment, sans dock : pour les très vieux PC |
 
 Partout : le **lynx** de Lynx OS (menu de démarrage, écran de chargement, connexion, fonds d'écran),
 police **Inter**, icônes **Conflux**, effets modernes (picom) qui passent seuls en mode logiciel sur un vieux PC
 (`touch ~/.config/linxos/sans-effets` pour les couper).
 
+## Nouveautés des interfaces
+
+- **Calculatrice hors ligne** dans Spotlight et la palette Expert : opérateurs usuels, parenthèses, décimales, `pi` et `e`; Entrée copie le résultat. Le parseur Rust n’interprète pas les expressions comme des commandes.
+- **Réglages rapides** Windows/macOS en tuiles 2 × 6. Les actions existantes gardent leur fonctionnement.
+- Le moniteur de bureau est visible par défaut dans Expert et masqué dans Windows/macOS; `linxos-interface --moniteur on|off|auto` permet de choisir ou de revenir au profil automatique.
+- Détails et validation : [calculatrice hors ligne](docs/calculatrice-hors-ligne.md), [réglages rapides](docs/reglages-rapides.md), [écarts visuels](ECARTS.md), [audit RAM](AUDIT.md).
+
 ## Mémoire au repos
 
-Mesurée par l'Aperçu (GitHub Actions) à chaque modification, sans le serveur graphique :
+Les valeurs affichées en v0.4 sont indicatives et proviennent d'une méthode antérieure. Le nouvel aperçu publie la somme des PSS de session hors Xvfb, le total avec Xvfb et la mémoire physique QEMU séparément; ces mesures ne sont pas interchangeables. Les valeurs du sprint seront ajoutées après validation dans [l'audit](AUDIT.md).
 
 | Interface | RAM au repos |
 |---|---|

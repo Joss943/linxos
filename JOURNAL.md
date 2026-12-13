@@ -22,6 +22,12 @@ Branche de travail : `sprint-interfaces` (base `main` au commit `f97d554`). Aucu
 - Le test ISO/QEMU ajoutera une vérification du binaire installé dans l’image et de `xclip`, après l’installation complète. Le test d’aperçu vérifiera le calcul Rofi et sa copie dans le presse-papiers.
 - État local : `git diff --check` sans erreur; aucun outil Bash, Cargo, Rust ou QEMU n’est installé sur l’hôte. Les validations effectives sont déléguées aux workflows GitHub dès que la branche est poussée.
 
+## 2026-12-14 — retour CI
+
+- Aperçu run `49176075957`: compilation Rust, tests Cargo, construction des .deb et installation Debian ont réussi. L’étape de scénario UI a échoué avant les captures, avec une erreur de parsing shell provoquée par des quotes simples imbriquées autour de `2*(3+4)` dans le bloc `bash -c`.
+- Correction : expression désormais entre guillemets doubles à l’intérieur du bloc. L’aperçu ajoute aussi les mesures PSS des fenêtres Spotlight et réglages rapides pendant leur affichage. Un nouveau run sera lancé.
+- Construction ISO run `49176075754` : en cours à l’heure de cette note; le test QEMU d’installation complète sera déclenché dès que l’artefact ISO sera disponible.
+
 ## Cycles suivants
 
 Les entrées horodatées de compilation, captures, RAM, QEMU et commits seront ajoutées ici à chaque retour CI. Une exécution en échec ne sera pas masquée : noter son identifiant et la correction avant de poursuivre.
