@@ -209,7 +209,13 @@ menus_globaux() {
 # sans redémarrer (le relancer pendant le démarrage de la barre la rendait invisible)
 effets() {
   /usr/bin/linxos-compositeur --lien
-  pkill -USR1 -u "$USER" -x picom 2>/dev/null || true
+  # Mode logiciel : ses réglages sont dérivés de ceux de l'interface, à refaire
+  if pgrep -u "$USER" -f "linxos-picom-logiciel" >/dev/null; then
+    pkill -u "$USER" -x picom 2>/dev/null
+    [ -n "${DISPLAY:-}" ] && { ( sleep 1; setsid /usr/bin/linxos-compositeur ) >/dev/null 2>&1 & }
+  else
+    pkill -USR1 -u "$USER" -x picom 2>/dev/null || true
+  fi
 }
 
 # Mode performances : sans transparence, ombres ni animations (vieux PC, petite
