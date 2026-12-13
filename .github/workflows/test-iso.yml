@@ -169,7 +169,7 @@ jobs:
         run: |
           for f in captures/gui-uefi.log captures/gui-bios.log captures/chiffre.log; do
             [ -f "$f" ] || continue
-            echo "##### $f"; grep -aiE "out of memory|oom-kill|killed process" "$f" | head -5; sed -n '/=== \(MESURE\|EFFETS\|INSTANTANES\)/,/=== FIN/p' "$f" | tr -d '\r'
+            echo "##### $f"; grep -aiE "out of memory|oom-kill|killed process" "$f" | head -5; sed -n '/=== \(MESURE\|EFFETS\|INSTANTANES\|ECHECS\)/,/=== FIN/p' "$f" | tr -d '\r'
           done | tee captures/memoire-globale.txt
       - uses: actions/upload-artifact@v4
         if: always()
