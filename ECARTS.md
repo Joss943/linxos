@@ -1,0 +1,31 @@
+# Écarts visuels — Windows 11 et macOS Tahoe
+
+Les captures de ce dépôt documentent Lynx. Aucun Windows 11 ni macOS Tahoe n’est installé dans l’environnement de validation ; le tableau décrit donc les écarts connus à partir des spécifications officielles et des captures Lynx existantes. Il ne prouve pas une comparaison au pixel près.
+
+## Windows 11
+
+| Élément | Référence réelle | Lynx avant sprint | Rapprochement | État / preuve |
+|---|---|---|---|---|
+| Réglages rapides | Panneau de commandes accessibles depuis la barre; raccourci Win+A. [Microsoft](https://support.microsoft.com/en-us/accessibility/windows/navigate-and-explore-the-windows-taskbar). | Liste verticale d’une colonne, 12 lignes. | Grille de 2 colonnes × 6 tuiles, espacements et surface plus large. | Implémenté; capture `docs/captures/5d-windows-reglages-rapides.png` issue du prochain aperçu et test de largeur CI à produire. Volume/luminosité restent des écarts. |
+| Snap Layouts | Win+Z ou survol du bouton maximiser; Snap Assist et groupes. [Microsoft Snap](https://support.microsoft.com/en-us/windows/experience/snap-your-windows) | Win+Z ouvre un assistant séparé et Win+flèches ancre; pas de flyout au survol du bouton. | Pas de modification dans ce sprint; évaluer hook de survol XFWM et grille testable. | Écart connu, non livré. Captures Lynx existantes : `docs/captures/5l-windows-dispositions.png`, `5m-windows-assistant-ancrage.png`. |
+| Menu Démarrer | Disposition Windows avec recherche et sections configurables. | Grille d’apps et recherche Rust; sections/rendu ne sont pas identiques. | Maintenir recherche locale et menu sans recommandations publicitaires; refonte exacte à comparer à une capture native. | Écart partiel; capture Lynx `docs/captures/5-windows-demarrer.png`. |
+| Mica, transitions, icônes et sons | Fluent Design; effets sensibles au contexte et aux performances. | Thème et picom, mais pas tous les matériaux, animations, glyphes ou sons du système Windows. | Repli performances existant; n’ajouter du flou/matériau qu’avec mesure et comparaison côte à côte. | Non prouvé au pixel; à faire. |
+| Widget moniteur | Pas de carte système semblable dans l’interface Windows standard. | Moniteur Lynx visible en haut à droite dans les captures. | Masquer automatiquement sur Windows; un réglage manuel peut le réactiver. | Code livré; capture et test de profil à exécuter. |
+
+## macOS Tahoe 26
+
+| Élément | Référence réelle | Lynx avant sprint | Rapprochement | État / preuve |
+|---|---|---|---|---|
+| Spotlight | Spotlight Tahoe ajoute résultats d’apps, fichiers, actions et presse-papiers. [Nouveautés Apple](https://support.apple.com/en-by/122868), [HIG macOS](https://developer.apple.com/design/human-interface-guidelines/designing-for-macos). | Rofi `drun` pour applications; pas de calcul inline ni d’historique/aperçu natif. | Mode calculatrice local partagé avec la palette Expert; application et calcul peuvent être recherchés hors ligne. | Implémenté; intégration Rofi + copie presse-papiers à valider dans CI. Fichiers, actions, aperçu et résultats groupés restent absents. |
+| Apparence verre / Liquid Glass | Tahoe adopte des contrôles et surfaces translucides. [Apple](https://support.apple.com/en-gb/guide/mac-help/apd07d671600/26/mac/26). | Thème MacTahoe et effets picom; ce n’est pas le rendu Liquid Glass natif. | Conserver le repli sans effets; comparer sur matériel réel avant de qualifier le rendu. | Écart connu; non livré. |
+| Dock | Dock Tahoe : séparation, indicateurs, masquage et option d’agrandissement. [Apple Dock](https://support.apple.com/en-za/guide/mac-help/-mchlp1119/mac). | Docklike intégré au panneau; pas d’agrandissement d’icônes. | Garder Docklike léger; prototyper l’agrandissement séparément et mesurer sa mémoire. | Écart connu; non livré. |
+| Launchpad / Apps | Tahoe remplace Launchpad par une expérience Apps. [Apple Tahoe](https://support.apple.com/en-gb/guide/mac-help/apd07d671600/26/mac/26); [historique de la transition](https://www.macrumors.com/2025/06/09/MACOS-TAHOE-LAUNCHPAD-APP-LIBRARY/). | Grille d’activités Rofi façon Launchpad. | Garder la grille Lynx comme fonction personnalisable sans la présenter comme une copie de Tahoe. | Écart documenté; décision notée dans `DECISIONS.md`. |
+| Barre de menus | Barre globale et extras de menus. [HIG barre de menus](https://developer.apple.com/design/human-interface-guidelines/the-menu-bar). | Barre XFCE globale et menu d’application; icônes et ordre des extras ne sont pas identiques. | Vérifier ordre, rendu et détails avec capture de référence native. | Écart partiel; capture Lynx `docs/captures/6-macos.png`. |
+| Moniteur système | Aucun overlay permanent à cet emplacement dans l’interface standard. | Widget Lynx visible en haut à droite. | Masquer par défaut sur macOS; activation manuelle persistante. | Code livré; mesure/capture à valider. |
+
+## Protocole avant de fermer un écart
+
+1. Capturer l’OS réel et Lynx à même résolution, échelle, thème clair/sombre et état de fenêtre.
+2. Vérifier les marges, tailles, ordre, survol, clavier et transitions dans une vidéo courte.
+3. Noter les changements fonctionnels distincts des détails que le gestionnaire de fenêtres ne peut pas reproduire.
+4. Mesurer la mémoire au repos et le coût pendant l’effet; conserver le repli automatique sur machine lente.

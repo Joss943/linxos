@@ -1,0 +1,27 @@
+# Journal — sprint interfaces
+
+Branche de travail : `sprint-interfaces` (base `main` au commit `f97d554`). Aucun commit n’est poussé sur `main`.
+
+## 2026-12-13 — prise de relais et audit
+
+- Brief relu : interfaces Expert, Windows 11 et macOS Tahoe ; Lite reste hors intervention applicative et est contrôlée par le workflow d’aperçu.
+- Références préexistantes consultées : aperçu `49141335557`, test ISO/QEMU `49139510310`, construction ISO `49142181052`. Ces exécutions sont sur `test/v0.4`, pas sur la branche `main` de départ ; elles servent de référence historique seulement.
+- PSS du workflow d’aperçu : les totaux de 199 Mo (Expert), 240 Mo (Windows), 237 Mo (macOS) et 176 Mo (Lite) incluent Xvfb (100–108 Mo). Totaux recalculés hors Xvfb : 99, 136, 129 et 74 Mo. Le workflow est modifié pour publier désormais les deux mesures séparément.
+- Choix d’implémentation : ajouter un mode calculatrice Rofi en Rust (sans évaluateur de commande), le réutiliser dans Spotlight et la palette Expert ; refaire le panneau de réglages rapides en tuiles 2 × 6 ; rendre le moniteur automatique par interface avec préférence manuelle persistante.
+- Dépendance ajoutée : `xclip` pour remettre le résultat choisi dans le presse-papiers. Pas de service permanent, pas de Python supplémentaire.
+- Validation locale : `git diff --check` passe. Cargo, rustc et QEMU ne sont pas installés sur l’hôte ; compilation, captures, intégration Rofi et test QEMU restent à exécuter sur GitHub Actions avant bilan.
+- La demande ultérieure de remplacer AbiWord/Gnumeric par FreeOffice et Epiphany par Brave Origin est ajoutée au sprint système distinct, sur `sprint-systeme`; elle ne modifie pas le périmètre ni la branche de ce sprint.
+- Recherche de préparation au sprint système : le `.deb` FreeOffice officiel (révision 2024.1238) annonce `167 839 604` octets (160,0 MiB) via HEAD; son EULA désigne SoftMaker comme propriétaire du logiciel. Brave annonce officiellement Brave Origin gratuit sous Linux et le paquet APT `brave-origin`; le `.deb` stable 1.101.63 fait `143 492 072` octets (136,8 MiB) via HEAD. Les économies Epiphany/AbiWord/Gnumeric et la vraie taille ISO reconstruite devront être mesurées avant adoption.
+- Validation système à venir : utiliser les paquets et instructions officiels, mesurer leur impact combiné (les deux `.deb` seuls totalisent 311 331 676 octets, environ 14,6 % de l’ISO v0.4 de 2 128 625 664 octets). Aucun chiffre de taille décompressée n’est supposé.
+- Une entrée XDG lançait `linxos-moniteur` sans lire la configuration. Elle est maintenant routée par `lance-moniteur-session`, qui respecte `auto/on/off`; la session Lite garde son lanceur séparé.
+
+## 2026-12-14 00:00 +01:00 — première implémentation
+
+- Commits locaux : `f7a8c3a` (calculatrice et intégration), `a5d8a51` (tuiles et préférence moniteur), `cc86522` (contrôles CI et PSS Xvfb séparé).
+- La préférence du moniteur est désormais vérifiée aussi au lancement XDG; le test d’aperçu vérifie le comportement du profil Expert, du profil Windows et l’activation manuelle suivie du retour automatique. Ces résultats restent en attente CI.
+- Le test ISO/QEMU ajoutera une vérification du binaire installé dans l’image et de `xclip`, après l’installation complète. Le test d’aperçu vérifiera le calcul Rofi et sa copie dans le presse-papiers.
+- État local : `git diff --check` sans erreur; aucun outil Bash, Cargo, Rust ou QEMU n’est installé sur l’hôte. Les validations effectives sont déléguées aux workflows GitHub dès que la branche est poussée.
+
+## Cycles suivants
+
+Les entrées horodatées de compilation, captures, RAM, QEMU et commits seront ajoutées ici à chaque retour CI. Une exécution en échec ne sera pas masquée : noter son identifiant et la correction avant de poursuivre.
