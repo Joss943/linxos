@@ -26,6 +26,7 @@ def secours(raison):
 try:
     import gi
     gi.require_version("Gtk", "3.0")
+    gi.require_version("Gdk", "3.0")
     gi.require_version("GdkPixbuf", "2.0")
     from gi.repository import Gdk, GdkPixbuf, GLib, Gtk
     if not APERCU:
@@ -39,6 +40,7 @@ FONDS = {"windows": "/usr/share/backgrounds/linxos/linxos-windows.png",
          "macos": "/usr/share/backgrounds/linxos/linxos-macos.png"}
 FOND = "/usr/share/backgrounds/linxos/linxos.png"
 SESSIONS = {"xfce": "Lynx (interface choisie)", "linxos-lite": "Lynx Lite (la plus légère)"}
+MOIS_COURTS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]
 JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
 MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre",
         "octobre", "novembre", "décembre"]
@@ -75,10 +77,10 @@ menuitem:hover { background: rgba(255,255,255,0.14); }
 CSS_STYLES = {
     # Windows 11 : champ rectangulaire au liseré bleu, grand avatar
     "windows": """
-.verrou-heure { color: #ffffff; font-size: 118px; font-weight: 600; }
-.verrou-date { color: #ffffff; font-size: 24px; font-weight: 500; }
+.verrou-heure { color: #ffffff; font-size: 118px; font-weight: 600; text-shadow: 0 2px 10px rgba(0,0,0,0.35); }
+.verrou-date { color: #ffffff; font-size: 24px; font-weight: 500; text-shadow: 0 1px 6px rgba(0,0,0,0.40); }
 .voile { background-color: rgba(0, 0, 0, 0.30); }
-.nom { color: #ffffff; font-size: 30px; font-weight: 600; }
+.nom { color: #ffffff; font-size: 30px; font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,0.30); }
 entry.mdp { background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.28);
             border-bottom: 2px solid rgba(255,255,255,0.55); border-radius: 4px; padding: 6px 10px;
             min-height: 26px; font-size: 15px; }
@@ -197,6 +199,7 @@ class Avatar(Gtk.DrawingArea):
 
     def dessiner(self, _w, cr):
         t = self.t
+        cr.new_path()
         cr.arc(t / 2, t / 2, t / 2, 0, 6.2832)
         if self.pb:
             cr.save()
@@ -213,6 +216,7 @@ class Avatar(Gtk.DrawingArea):
             e = cr.text_extents(self.texte)
             cr.move_to(t / 2 - e.width / 2 - e.x_bearing, t / 2 - e.height / 2 - e.y_bearing)
             cr.show_text(self.texte)
+        cr.new_path()
         cr.arc(t / 2, t / 2, t / 2 - 1, 0, 6.2832)
         cr.set_source_rgba(1, 1, 1, 0.5)
         cr.set_line_width(2)
@@ -257,7 +261,7 @@ class Ecran(Gtk.Window):
         self.add(self.sup)
         self.fond = Gtk.Image()
         self.sup.add(self.fond)
-        self.voile = cl(Gtk.EventBox(), "voile")
+        self.voile = cl(Gtk.Box(), "voile")  # sans fenêtre X à lui : reste sous le reste
         self.sup.add_overlay(self.voile)
         self.w_nom = cl(Gtk.Label(), "nom")
         self.w_ident = cl(Gtk.Entry(placeholder_text="Identifiant", width_chars=24), "mdp")
@@ -443,7 +447,7 @@ class Ecran(Gtk.Window):
         jour, mois, j = JOURS[n.get_day_of_week() - 1], MOIS[n.get_month() - 1], n.get_day_of_month()
         for h, d in self.horloges:
             if d is None:  # barre du haut : « sam. 13 déc. 14:05 »
-                h.set_text(f"{jour[:3]}. {j} {mois if len(mois) <= 4 else mois[:4] + '.'}  {n.format('%H:%M')}")
+                h.set_text(f"{jour[:3]}. {j} {MOIS_COURTS[n.get_month() - 1]}  {n.format('%H:%M')}")
             else:
                 h.set_text(n.format("%H:%M"))
                 d.set_text(f"{jour.capitalize()} {j} {mois}")
