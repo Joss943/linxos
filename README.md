@@ -2,6 +2,10 @@
 
 # Lynx OS
 
+> **Version bêta (v0.4).** Lynx OS est testé automatiquement à chaque modification (installation complète
+> dans QEMU, captures et mesures de mémoire), mais des défauts peuvent subsister : sauvegarde tes fichiers
+> avant d'installer, et signale les problèmes dans les [Issues](https://github.com/Joss943/linxos/issues).
+
 Distribution Linux **ultra-légère**, basée sur **Debian 13 « Trixie »**, pour les vieux PC comme pour les récents.
 Jeux, cybersécurité, bureautique, développement, programmes Windows.
 

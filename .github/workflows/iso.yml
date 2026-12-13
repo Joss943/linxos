@@ -93,6 +93,9 @@ jobs:
           - Windows (PowerShell) : \`cmd /c copy /b $ISO.part00+$ISO.part01 $ISO\`"
           fi
           cat > notes.md <<NOTES
+          > **Version bêta.** Lynx OS est testé automatiquement (installation complète dans QEMU, BIOS et UEFI,
+          > disque chiffré), mais des défauts peuvent subsister : sauvegarde tes fichiers avant d'installer.
+
           ## Installer Lynx OS
 
           $ETAPES
@@ -104,4 +107,4 @@ jobs:
           Tu peux aussi l'essayer dans une machine virtuelle (VMware, VirtualBox, GNOME Boxes).
           NOTES
           gh release create "$GITHUB_REF_NAME" $FICHIERS SHA256SUMS \
-            --title "Lynx OS $GITHUB_REF_NAME" --notes-file notes.md
+            --title "Lynx OS $GITHUB_REF_NAME (bêta)" --notes-file notes.md
