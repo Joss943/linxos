@@ -126,6 +126,8 @@ jobs:
             [ "$mode" = uefi ] && { k shift-t ret; sleep 5; cap "gui-$mode-connexion-faute"; }
             k l y n x t e s t ret
             sleep 90; cap "gui-$mode-session"
+            # La sonde finit par le relevé des échecs : attendre qu'il soit écrit (5 min au plus)
+            for i in $(seq 60); do [ "$(grep -ac "=== FIN" "captures/gui-$mode.log")" -ge 5 ] && break; sleep 5; done
             echo quit | socat - UNIX-CONNECT:/tmp/q.sock >/dev/null || true
             sleep 3
           done
