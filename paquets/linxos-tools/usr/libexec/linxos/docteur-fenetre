@@ -1,0 +1,7 @@
+#!/bin/bash
+# Lynx OS : le diagnostic dans un terminal, avec les correctifs sûrs sur demande
+/usr/bin/linxos-docteur
+echo
+read -r -p "Appliquer les correctifs sûrs proposés ? (o/N) " r
+case "$r" in o|O|oui) /usr/bin/linxos-docteur --corriger ;; esac
+echo; read -r -p "Appuie sur Entrée pour fermer. " _

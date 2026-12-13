@@ -2,3 +2,7 @@
 linxos-base
 linxos-desktop
 linxos-tools
+# DNS chiffré (DNS sur TLS) : résolveur local de systemd
+systemd-resolved
+# Partage de connexion : QR code
+qrencode

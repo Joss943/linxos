@@ -1,0 +1,2 @@
+// Lynx OS : instantané du système avant d'installer, retirer ou mettre à jour des paquets
+DPkg::Pre-Invoke { "/usr/libexec/linxos/instantane-apt"; };

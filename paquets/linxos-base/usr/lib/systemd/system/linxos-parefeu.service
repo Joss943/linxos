@@ -10,6 +10,8 @@ Conflicts=shutdown.target
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/usr/sbin/nft -f /usr/share/linxos/parefeu.nft
+# Serveur SSH activé dans le Centre Expert : port 22 ouvert au réseau local seulement
+ExecStartPost=/bin/sh -c '[ ! -f /etc/linxos/parefeu-ssh ] || nft add rule inet linxos entree tcp dport 22 ip saddr "{ 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 }" accept'
 ExecStop=/usr/sbin/nft delete table inet linxos
 ProtectSystem=full
 ProtectHome=yes

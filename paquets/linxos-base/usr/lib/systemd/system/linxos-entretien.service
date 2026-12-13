@@ -1,0 +1,9 @@
+[Unit]
+Description=Lynx OS : entretien mensuel (vérification du disque, rapport de santé)
+ConditionKernelCommandLine=!linxos.instantane
+
+[Service]
+Type=oneshot
+Nice=19
+IOSchedulingClass=idle
+ExecStart=/usr/bin/linxos-docteur --rapport

@@ -1,0 +1,37 @@
+#!/bin/bash
+# Lynx OS : jour et nuit automatiques (minuteur de session, toutes les 10 minutes ;
+# aucun programme ne reste en mémoire).
+# - thème clair le jour, sombre la nuit (Windows, macOS) si « automatique » est choisi
+# - éclairage nocturne (teinte chaude) : manuel (toujours) ou automatique (la nuit)
+#   linxos-jour-nuit            applique l'état du moment
+#   linxos-jour-nuit eclairage oui|non|auto
+set -u
+CONF="$HOME/.config/linxos"; mkdir -p "$CONF"
+export DISPLAY=${DISPLAY:-:0}
+export XAUTHORITY=${XAUTHORITY:-$HOME/.Xauthority}
+export DBUS_SESSION_BUS_ADDRESS=${DBUS_SESSION_BUS_ADDRESS:-unix:path=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/bus}
+xrandr -q >/dev/null 2>&1 || exit 0          # pas de session graphique
+
+nuit() {
+  local m h l c
+  m=$(date +%-m); h=$(( $(date +%-H) * 60 + $(date +%-M) ))
+  l=(0 520 480 430 430 380 360 380 420 460 500 480 515)
+  c=(0 1040 1090 1140 1240 1280 1310 1305 1260 1200 1140 1050 1025)
+  [ "$h" -lt "${l[$m]}" ] || [ "$h" -ge "${c[$m]}" ]
+}
+gamma() { local o; for o in $(xrandr --listactivemonitors 2>/dev/null | awk 'NR>1{print $NF}'); do xrandr --output "$o" --gamma "$1"; done; }
+
+if [ "${1:-}" = eclairage ]; then
+  rm -f "$CONF/eclairage-nocturne" "$CONF/eclairage-auto"
+  case "${2:-}" in oui) touch "$CONF/eclairage-nocturne" ;; auto) touch "$CONF/eclairage-auto" ;; esac
+fi
+
+# Éclairage nocturne
+if [ -f "$CONF/eclairage-nocturne" ] || { [ -f "$CONF/eclairage-auto" ] && nuit; }; then
+  gamma 1:0.85:0.7; touch "$CONF/.eclairage-applique"
+elif [ -f "$CONF/.eclairage-applique" ] || [ "${1:-}" = eclairage ]; then
+  gamma 1:1:1; rm -f "$CONF/.eclairage-applique"
+fi
+# Thème clair / sombre
+[ "$(cat "$CONF/variante" 2>/dev/null)" = auto ] && exec /usr/bin/linxos-interface --variante maj
+exit 0

@@ -1,0 +1,9 @@
+[Unit]
+Description=Lynx OS : démarrage considéré comme réussi après deux minutes
+ConditionPathExists=/boot/grub/grub.cfg
+
+[Timer]
+OnBootSec=2min
+
+[Install]
+WantedBy=timers.target

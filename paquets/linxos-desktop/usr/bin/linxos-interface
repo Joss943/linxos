@@ -7,6 +7,8 @@
 #   linxos-interface --outils-expert      installe les outils Expert
 #   linxos-interface --performances [on|off]  coupe ou rétablit les effets
 #   linxos-interface --moniteur [on|off]  processeur, mémoire… sur le fond d'écran
+#   linxos-interface --variante [clair|sombre|auto|maj]  thème clair ou sombre (Windows, macOS) ;
+#                                         auto : clair le jour, sombre après le coucher du soleil
 # Tout se fait dans la session de l'utilisateur : aucun mot de passe, rien d'installé.
 set -uo pipefail
 CONF="$HOME/.config/linxos"
@@ -99,6 +101,44 @@ greffons_ok() {
 dock() { pkill -u "$USER" -x plank 2>/dev/null; return 0; }
 
 
+# Jour ou nuit : lever et coucher du soleil approximatifs (France métropolitaine, heure légale)
+nuit() {
+  local m h l c
+  m=$(date +%-m); h=$(( $(date +%-H) * 60 + $(date +%-M) ))
+  l=(0 520 480 430 430 380 360 380 420 460 500 480 515)        # lever, en minutes
+  c=(0 1040 1090 1140 1240 1280 1310 1305 1260 1200 1140 1050 1025)  # coucher
+  [ "$h" -lt "${l[$m]}" ] || [ "$h" -ge "${c[$m]}" ]
+}
+# Variante du thème : clair, sombre, ou auto (selon l'heure)
+variante() {
+  local v; v=$(cat "$CONF/variante" 2>/dev/null || echo clair)
+  if [ "$v" = auto ]; then nuit && echo sombre || echo clair; else echo "$v"; fi
+}
+# Thème de l'interface, dans la variante voulue
+themes_interface() { # interface -> appelle apparence
+  local s; s=$(variante); echo "$s" > "$CONF/variante-appliquee"
+  case "$1" in
+    windows)
+      if [ "$s" = sombre ]; then
+        apparence "$(theme_gtk Fluent-round-Dark Fluent-Dark Fluent-round-Light)" "$(theme_xfwm Fluent-round-Dark Fluent-Dark Fluent-round-Light)" \
+          "$(theme_icones Win11-dark Win11 Fluent-dark Fluent)" "O|HMC" "menu:minimize,maximize,close"
+      else
+        apparence "$(theme_gtk Fluent-round-Light Fluent-Light)" "$(theme_xfwm Fluent-round-Light Fluent-Light)" \
+          "$(theme_icones Win11 Fluent Fluent-light)" "O|HMC" "menu:minimize,maximize,close"
+      fi ;;
+    macos)
+      if [ "$s" = sombre ]; then
+        apparence "$(theme_gtk MacTahoe-Dark-solid MacTahoe-Dark MacTahoe-Light-solid)" "$(theme_xfwm MacTahoe-Dark-solid MacTahoe-Dark MacTahoe-Light-solid)" \
+          "$(theme_icones MacTahoe-dark MacTahoe)" "CHM|" "close,minimize,maximize:"
+      else
+        apparence "$(theme_gtk MacTahoe-Light-solid MacTahoe-Light)" "$(theme_xfwm MacTahoe-Light-solid MacTahoe-Light)" \
+          "$(theme_icones MacTahoe MacTahoe-light)" "CHM|" "close,minimize,maximize:"
+      fi ;;
+  esac
+  # Applications GTK 4 et navigateurs : préférence claire/sombre
+  xq xsettings /Gtk/ApplicationPreferDarkTheme bool "$([ "$s" = sombre ] && echo true || echo false)"
+}
+
 apparence() { # gtk xfwm icones boutons-xfwm boutons-gtk
   xq xsettings /Net/ThemeName string "$1"
   xq xsettings /Net/IconThemeName string "$3"
@@ -117,8 +157,13 @@ apparence() { # gtk xfwm icones boutons-xfwm boutons-gtk
 terminal_couleurs() {
   local c=xfce4-terminal
   case "$1" in
-    macos)   xq $c /color-use-theme bool false; xq $c /color-background string "#ffffff"
-             xq $c /color-foreground string "#1d1d1f"; xq $c /color-cursor string "#1d1d1f"
+    macos)   if [ "$(variante)" = sombre ]; then
+               xq $c /color-use-theme bool false; xq $c /color-background string "#1e1e1e"
+               xq $c /color-foreground string "#e5e5e5"; xq $c /color-cursor string "#e5e5e5"
+             else
+               xq $c /color-use-theme bool false; xq $c /color-background string "#ffffff"
+               xq $c /color-foreground string "#1d1d1f"; xq $c /color-cursor string "#1d1d1f"
+             fi
              xq $c /font-name string "JetBrains Mono 11"; xq $c /font-use-system bool false ;;
     windows) xq $c /color-use-theme bool false; xq $c /color-background string "#0c0c0c"
              xq $c /color-foreground string "#cccccc"; xq $c /color-cursor string "#ffffff"
@@ -180,11 +225,16 @@ nettoyer_raccourcis() {
            "<Primary><Super>q" "<Super><Shift>q" "<Super><Alt>space" "<Super><Alt>d" "<Super>period" \
            "<Super>Left" "<Super>Right" "<Super>Up" "<Super>Down" "<Super>z" "<Primary><Super>Left" \
            "<Primary><Super>Right" "<Primary><Super>Up" "<Primary><Super>Down" "<Primary><Super>f" \
-           "<Primary><Super>c" "<Primary><Super>r"; do
+           "<Primary><Super>c" "<Primary><Super>r" "<Super><Shift>Left" "<Super><Shift>Right" "<Super>Home" \
+           "<Primary><Super>d" "<Primary><Super>F4" "<Super><Shift>p" "<Super>t" "<Super>twosuperior" \
+           "<Super>grave" "<Super><Shift>Return"; do
     xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/$k" -r 2>/dev/null || true
   done
   for k in "<Super>q" "<Super>w" "<Super>m" "<Super>h" "<Super>Tab" "<Primary>Left" "<Primary>Right" \
-           "<Super>Page_Up" "<Super>Page_Down" "<Super>Down" "<Super>Left" "<Super>Right" "<Super>Up"; do
+           "<Super>Page_Up" "<Super>Page_Down" "<Super>Down" "<Super>Left" "<Super>Right" "<Super>Up" \
+           "<Primary><Super>Left" "<Primary><Super>Right" "<Super>grave" "<Super>twosuperior" \
+           "<Super>1" "<Super>2" "<Super>3" "<Super>4" "<Super>ampersand" "<Super>eacute" "<Super>quotedbl" \
+           "<Super>apostrophe" "<Super><Shift>1" "<Super><Shift>2" "<Super><Shift>3" "<Super><Shift>4"; do
     xfconf-query -c xfce4-keyboard-shortcuts -p "/xfwm4/custom/$k" -r 2>/dev/null || true
   done
 }
@@ -402,6 +452,42 @@ ancrage_macos() {
   raccourci "<Primary><Super>c" "/usr/bin/linxos-ancrage zone centre"
   raccourci "<Primary><Super>r" "/usr/bin/linxos-ancrage zone libre"
 }
+# Raccourcis ajoutés dans Lynx OS 0.4 (appliqués aussi aux comptes existants : --ancrage)
+#  Windows 11 : Win+Maj+flèches (autre écran), Win+Origine, bureaux virtuels (Win+Ctrl+D/F4/flèches)
+#  macOS : Cmd+² / Cmd+` (fenêtres de la même application)
+#  Expert : palette (Super+Maj+P), mosaïque (Super+T), terminal déroulant (Super+²),
+#           bureaux 1 à 4 (Super+1…4, AZERTY compris), envoyer la fenêtre (Super+Maj+1…4)
+raccourcis_plus() {
+  case "$1" in
+    windows|expert)
+      raccourci "<Super><Shift>Left" "/usr/bin/linxos-ancrage ecran precedent"
+      raccourci "<Super><Shift>Right" "/usr/bin/linxos-ancrage ecran suivant"
+      raccourci "<Super>Home" "/usr/bin/linxos-ancrage reduire-autres" ;;
+  esac
+  case "$1" in
+    windows)
+      raccourci "<Primary><Super>d" "/usr/bin/linxos-bureaux ajouter"
+      raccourci "<Primary><Super>F4" "/usr/bin/linxos-bureaux fermer"
+      raccourci_fenetre "<Primary><Super>Left" left_workspace_key
+      raccourci_fenetre "<Primary><Super>Right" right_workspace_key ;;
+    macos)
+      raccourci_fenetre "<Super>grave" switch_window_key
+      raccourci_fenetre "<Super>twosuperior" switch_window_key ;;
+    expert)
+      raccourci "<Super><Shift>p" /usr/bin/linxos-palette
+      raccourci "<Super>t" "/usr/bin/linxos-ancrage mosaique"
+      raccourci "<Super>twosuperior" "xfce4-terminal --drop-down"
+      raccourci "<Super>grave" "xfce4-terminal --drop-down"
+      raccourci "<Super><Shift>Return" /usr/bin/linxos-centre-expert
+      local i t
+      i=1; for t in ampersand eacute quotedbl apostrophe; do
+        raccourci_fenetre "<Super>$i" "workspace_${i}_key"
+        raccourci_fenetre "<Super>$t" "workspace_${i}_key"
+        raccourci_fenetre "<Super><Shift>$i" "move_window_workspace_${i}_key"
+        i=$((i + 1))
+      done ;;
+  esac
+}
 sans_raccourci() { xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/$1" -r 2>/dev/null || true; }
 
 # Réglages communs (toutes les interfaces Xfce)
@@ -453,6 +539,7 @@ reglages_windows() {
   raccourci "<Super>p" "xfce4-display-settings --minimal"
   raccourci "<Super>a" /usr/bin/linxos-reglages-rapides
   raccourci "<Super>s" /usr/bin/linxos-demarrer
+  raccourcis_plus windows
 }
 
 # macOS Tahoe : bureau épuré, boutons à gauche, Super = Cmd (Super+Espace = recherche)
@@ -490,6 +577,7 @@ reglages_macos() {
   xq xfwm4 /general/title_alignment string center
   raccourci_fenetre "<Super>d" show_desktop_key
   ancrage_macos
+  raccourcis_plus macos
 }
 
 # Expert : espaces de travail, vue Activités, raccourcis de tuilage, terminal en un geste
@@ -510,6 +598,7 @@ reglages_expert() {
   raccourci_fenetre "<Super>Page_Up" up_workspace_key
   raccourci_fenetre "<Super>Page_Down" down_workspace_key
   sans_raccourci "<Super>space"
+  raccourcis_plus expert
 }
 
 # Pack Expert : outils de cybersécurité, développement, bases de données, virtualisation
@@ -545,6 +634,7 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
       apparence "$(theme_gtk Orchis-Dark)" "$(theme_xfwm Orchis-Dark)" "$(theme_icones Sevi-dark Conflux Colloid-Dark)" \
         "|HMC" ":minimize,maximize,close"
       xq xfwm4 /general/title_alignment string center
+      xq xsettings /Gtk/ApplicationPreferDarkTheme bool true
       dock
       touche_super /usr/bin/linxos-activites
       menus_globaux off
@@ -557,8 +647,7 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
       [ -n "${DISPLAY:-}" ] && outils_expert auto ;;
     windows)
       panneau windows
-      apparence "$(theme_gtk Fluent-round-Light Fluent-Light)" "$(theme_xfwm Fluent-round-Light Fluent-Light)" \
-        "$(theme_icones Win11 Fluent Fluent-light)" "O|HMC" "menu:minimize,maximize,close"
+      themes_interface windows
       xq xfwm4 /general/title_alignment string left
       dock
       touche_super /usr/bin/linxos-demarrer
@@ -576,8 +665,7 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
       reglages_windows ;;
     macos)
       panneau macos
-      apparence "$(theme_gtk MacTahoe-Light-solid MacTahoe-Light)" "$(theme_xfwm MacTahoe-Light-solid MacTahoe-Light)" \
-        "$(theme_icones MacTahoe MacTahoe-light)" "CHM|" "close,minimize,maximize:"
+      themes_interface macos
       xq xfwm4 /general/title_alignment string center
       dock
       touche_super /usr/bin/linxos-activites
@@ -615,6 +703,13 @@ case "${1:-}" in
   --outils-expert) outils_expert demande ;;
   --performances) performances "${2:-bascule}" ;;
   --moniteur) moniteur "${2:-bascule}" ;;
+  --variante) # clair|sombre|auto ; maj : réapplique si l'heure a fait changer la variante (minuteur)
+    case "${2:-}" in clair|sombre|auto) echo "$2" > "$CONF/variante" ;; maj|"") ;; *) exit 2 ;; esac
+    case "$(actuelle)" in windows|macos) ;; *) exit 0 ;; esac
+    [ "${2:-}" = maj ] && [ "$(variante)" = "$(cat "$CONF/variante-appliquee" 2>/dev/null)" ] && exit 0
+    themes_interface "$(actuelle)"
+    terminal_couleurs "$(actuelle)"
+    moniteur relancer ;;
   --fond) # image personnelle, pour toutes les interfaces Xfce (pas la session Lite)
     [ -f "${2:-}" ] && [ "$(actuelle)" != lite ] && fond_ecran "$(readlink -f "$2")" ;;
   --ancrage) # comptes créés avant l'ancrage façon Windows 11 : raccourcis ajoutés sans rien changer d'autre
@@ -623,8 +718,8 @@ case "${1:-}" in
         for k in "<Super>Left" "<Super>Right" "<Super>Up" "<Super>Down"; do
           xfconf-query -c xfce4-keyboard-shortcuts -p "/xfwm4/custom/$k" -r 2>/dev/null || true
         done
-        ancrage_windows ;;
-      macos) ancrage_macos ;;
+        ancrage_windows; raccourcis_plus "$(actuelle)" ;;
+      macos) ancrage_macos; raccourcis_plus macos ;;
     esac ;;
   --en-attente) # appelé à l'ouverture de la session Xfce
     [ -f "$CONF/interface-a-appliquer" ] || exit 0

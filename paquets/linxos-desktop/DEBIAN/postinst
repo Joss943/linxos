@@ -12,6 +12,8 @@ if [ "$1" = configure ] || [ "$1" = triggered ]; then
   # Écran de connexion au style de l'interface choisie
   if command -v systemctl >/dev/null 2>&1; then
     systemctl enable linxos-ecran-connexion.service >/dev/null 2>&1 || true
+    # Thème et éclairage nocturne selon l'heure (minuteur de session, pour tous les comptes)
+    systemctl --global enable linxos-jour-nuit.timer >/dev/null 2>&1 || true
   fi
   # Fonds d'écran Xfce par défaut remplacés par celui de Lynx
   if [ -d /usr/share/backgrounds/xfce ]; then

@@ -1,0 +1,121 @@
+#!/usr/bin/python3
+"""Lynx OS : partage de connexion (point d'accès Wi-Fi) avec QR code.
+
+Le Wi-Fi du PC devient un point d'accès protégé (WPA2) au nom de l'ordinateur ;
+un téléphone s'y connecte en scannant le QR code. Mot de passe tiré au hasard à
+chaque partage. Arrêt d'un clic (ou en fermant la fenêtre).
+"""
+import os
+import secrets
+import socket
+import subprocess
+import tempfile
+
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import GLib, Gtk  # noqa: E402
+
+CONNEXION = "Lynx-partage"
+ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"   # sans caractères ambigus (l/1, o/0)
+
+
+def nmcli(*args):
+    r = subprocess.run(["nmcli", *args], capture_output=True, text=True, timeout=60)
+    return r.returncode, (r.stdout + r.stderr).strip()
+
+
+def interface_wifi():
+    code, sortie = nmcli("-t", "-f", "DEVICE,TYPE,STATE", "device")
+    for ligne in sortie.splitlines():
+        p = ligne.split(":")
+        if len(p) >= 3 and p[1] == "wifi" and p[2] != "unavailable":
+            return p[0]
+    return None
+
+
+def echapper_qr(texte):
+    for c in "\\;,:\"":
+        texte = texte.replace(c, "\\" + c)
+    return texte
+
+
+class Fenetre(Gtk.Window):
+    def __init__(self):
+        super().__init__(title="Partage de connexion")
+        self.set_default_size(380, 520)
+        self.set_position(Gtk.WindowPosition.CENTER)
+        self.set_icon_name("network-wireless-hotspot")
+        self.connect("destroy", self.quitter)
+        self.actif = False
+        self.qr = tempfile.NamedTemporaryFile(prefix="linxos-qr-", suffix=".png", delete=False).name
+        b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin=24)
+        self.add(b)
+        t = Gtk.Label()
+        t.set_markup("<span size='x-large' weight='bold'>Partage de connexion</span>")
+        b.pack_start(t, False, False, 0)
+        self.texte = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER,
+                               label="Partage la connexion de cet ordinateur en Wi-Fi.")
+        b.pack_start(self.texte, False, False, 0)
+        self.image = Gtk.Image()
+        b.pack_start(self.image, True, True, 0)
+        self.infos = Gtk.Label(selectable=True, justify=Gtk.Justification.CENTER)
+        b.pack_start(self.infos, False, False, 0)
+        self.bouton = Gtk.Button.new_with_mnemonic("_Démarrer le partage")
+        self.bouton.get_style_context().add_class("suggested-action")
+        self.bouton.connect("clicked", lambda *_: self.basculer())
+        b.pack_end(self.bouton, False, False, 0)
+        self.show_all()
+        self.wifi = interface_wifi()
+        if not self.wifi:
+            self.texte.set_text("Aucune carte Wi-Fi utilisable sur cet ordinateur.")
+            self.bouton.set_sensitive(False)
+
+    def basculer(self):
+        if self.actif:
+            self.arreter()
+            return
+        nom = "Lynx-" + "".join(c for c in socket.gethostname() if c.isalnum())[:16]
+        mdp = "".join(secrets.choice(ALPHABET) for _ in range(12))
+        self.bouton.set_sensitive(False)
+        self.texte.set_text("Démarrage…")
+        code, sortie = nmcli("device", "wifi", "hotspot", "ifname", self.wifi, "con-name", CONNEXION,
+                             "ssid", nom, "password", mdp)
+        self.bouton.set_sensitive(True)
+        if code != 0:
+            detail = sortie.splitlines()[-1] if sortie else ""
+            self.texte.set_text("Le partage n'a pas pu démarrer (la carte Wi-Fi ne le permet peut-être pas).\n"
+                                + detail)
+            return
+        texte_qr = f"WIFI:T:WPA;S:{echapper_qr(nom)};P:{echapper_qr(mdp)};;"
+        subprocess.run(["qrencode", "-s", "8", "-m", "2", "-o", self.qr, texte_qr], check=False)
+        if os.path.getsize(self.qr):
+            self.image.set_from_file(self.qr)
+        self.infos.set_markup(f"Réseau : <b>{GLib.markup_escape_text(nom)}</b>\n"
+                              f"Mot de passe : <b><tt>{mdp}</tt></b>")
+        self.texte.set_text("Scanne ce QR code avec l'appareil photo du téléphone.\n"
+                            "Pendant le partage, cet ordinateur n'est plus connecté à un autre Wi-Fi.")
+        self.bouton.set_label("Arrêter le partage")
+        self.actif = True
+
+    def arreter(self):
+        nmcli("connection", "down", CONNEXION)
+        nmcli("connection", "delete", CONNEXION)
+        self.actif = False
+        self.image.clear()
+        self.infos.set_text("")
+        self.texte.set_text("Partage arrêté.")
+        self.bouton.set_label("Démarrer le partage")
+
+    def quitter(self, *_):
+        if self.actif:
+            self.arreter()
+        try:
+            os.unlink(self.qr)
+        except OSError:
+            pass
+        Gtk.main_quit()
+
+
+if __name__ == "__main__":
+    Fenetre()
+    Gtk.main()

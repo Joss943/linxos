@@ -1,0 +1,10 @@
+[Unit]
+Description=Lynx OS : entretien mensuel
+
+[Timer]
+OnCalendar=monthly
+Persistent=true
+RandomizedDelaySec=6h
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,108 @@
+#!/bin/bash
+# Lynx OS : entretien du système (administrateur ; appelé par linxos-nettoyage et linxos-docteur).
+#   linxos-entretien nettoyer            cache apt, vieux noyaux, journal, flatpaks inutilisés,
+#                                        vieux instantanés ; affiche la place gagnée
+#   linxos-entretien corriger QUOI       correctif sûr : paquets | heure | parefeu | maj | menu
+#   linxos-entretien regler CLÉ VALEUR   réglage avancé (Centre Expert) :
+#       dns quad9|cloudflare|mullvad|fai     dot opportuniste|strict
+#       mac aleatoire|fixe                   ssh oui|non
+#       instantanes oui|non                  swappiness 10..200
+#       zram 25|50|100|150
+#   linxos-entretien etat                CLÉ=VALEUR de chaque réglage avancé
+set -uo pipefail
+export LC_ALL=C DEBIAN_FRONTEND=noninteractive
+if [ "${1:-}" != etat ]; then   # « etat » se lit sans être administrateur
+  [ "$(id -u)" = 0 ] || { echo "Il faut être administrateur." >&2; exit 1; }
+  grep -q 'linxos\.instantane=' /proc/cmdline && { echo "Démarré sur un instantané : rien n'est modifié." >&2; exit 1; }
+fi
+libre() { df -B1 --output=avail / | tail -1; }
+DNSX=/etc/systemd/resolved.conf.d/zz-linxos-expert.conf
+MACX=/etc/NetworkManager/conf.d/90-linxos-mac.conf
+SYSX=/etc/sysctl.d/99-zz-linxos-expert.conf
+ZRAMX=/etc/systemd/zram-generator.conf.d/linxos-expert.conf
+val() { sed -n "s/^$1 *= *//p" "$2" 2>/dev/null | tail -1; }
+
+case "${1:-}" in
+  nettoyer)
+    avant=$(libre)
+    echo "• Cache des paquets"; apt-get clean
+    echo "• Anciens noyaux (le noyau actuel et le plus récent sont gardés)"
+    actuel=$(uname -r)
+    recent=$(dpkg-query -W -f='${Package}\n' 'linux-image-[0-9]*' 2>/dev/null | sed 's/^linux-image-//' | sort -V | tail -1)
+    for p in $(dpkg-query -W -f='${db:Status-Abbrev} ${Package}\n' 'linux-image-[0-9]*' 2>/dev/null | awk '$1=="ii"{print $2}'); do
+      v=${p#linux-image-}
+      [ "$v" = "$actuel" ] || [ "$v" = "$recent" ] || apt-get purge -y -q "$p" "linux-headers-$v" >/dev/null 2>&1 || true
+    done
+    echo "• Journal du système (100 Mo gardés)"; journalctl --vacuum-size=100M >/dev/null 2>&1
+    echo "• Applications Flathub : bibliothèques plus utilisées"
+    command -v flatpak >/dev/null && flatpak uninstall --system --unused -y --noninteractive >/dev/null 2>&1
+    if /usr/sbin/linxos-instantane disponible; then echo "• Anciens instantanés"; /usr/sbin/linxos-instantane purger; fi
+    apres=$(libre)
+    gain=$(( (apres - avant) / 1048576 )); [ "$gain" -lt 0 ] && gain=0
+    echo "Place libérée : $gain Mo" ;;
+  corriger)
+    case "${2:-}" in
+      paquets) dpkg --configure -a && apt-get -f install -y -q ;;
+      heure) timedatectl set-ntp true ;;
+      parefeu) systemctl enable --now linxos-parefeu.service ;;
+      maj) rm -f /etc/apt/apt.conf.d/53-linxos-choix; systemctl enable --now apt-daily.timer apt-daily-upgrade.timer ;;
+      menu) grub-mkconfig -o /boot/grub/grub.cfg ;;
+      *) echo "Correctif inconnu : ${2:-}" >&2; exit 2 ;;
+    esac ;;
+  etat)
+    d=$(val DNS "$DNSX"); case "$d" in *quad9*) d=quad9 ;; *cloudflare*) d=cloudflare ;; *mullvad*) d=mullvad ;; "") [ -f "$DNSX" ] && d=fai || d=quad9 ;; esac
+    echo "dns=$d"
+    [ "$(val DNSOverTLS "$DNSX")" = yes ] && echo dot=strict || echo dot=opportuniste
+    [ -f "$MACX" ] && echo mac=aleatoire || echo mac=fixe
+    if systemctl list-unit-files ssh.service >/dev/null 2>&1 && systemctl cat ssh.service >/dev/null 2>&1; then
+      systemctl is-enabled -q ssh.service && echo ssh=oui || echo ssh=non
+    else echo ssh=absent; fi
+    systemctl is-enabled -q linxos-instantane-quotidien.timer && echo instantanes=oui || echo instantanes=non
+    echo "swappiness=$(sysctl -n vm.swappiness)"
+    z=$(val zram-size "$ZRAMX"); case "$z" in "ram / 4") z=25 ;; "ram / 2") z=50 ;; "ram * 3 / 2") z=150 ;; *) z=100 ;; esac
+    echo "zram=$z" ;;
+  regler)
+    k=${2:-}; v=${3:-}
+    case "$k:$v" in
+      dns:quad9|dns:cloudflare|dns:mullvad|dns:fai)
+        dot=$(val DNSOverTLS "$DNSX"); dot=${dot:-opportunistic}
+        case "$v" in
+          quad9) l="9.9.9.9#dns.quad9.net 149.112.112.112#dns.quad9.net 2620:fe::fe#dns.quad9.net" ;;
+          cloudflare) l="1.1.1.1#cloudflare-dns.com 1.0.0.1#cloudflare-dns.com 2606:4700:4700::1111#cloudflare-dns.com" ;;
+          mullvad) l="194.242.2.2#dns.mullvad.net 2a07:e340::2#dns.mullvad.net" ;;
+          fai) l="" ;;
+        esac
+        mkdir -p "${DNSX%/*}"
+        printf '# Lynx OS : choisi dans le Centre Expert\n[Resolve]\nDNS=%s\nDNSOverTLS=%s\n' "$l" "$dot" > "$DNSX"
+        systemctl restart systemd-resolved ;;
+      dot:opportuniste|dot:strict)
+        [ "$v" = strict ] && o=yes || o=opportunistic
+        mkdir -p "${DNSX%/*}"
+        if [ -f "$DNSX" ]; then sed -i "s/^DNSOverTLS=.*/DNSOverTLS=$o/" "$DNSX"
+        else printf '# Lynx OS : choisi dans le Centre Expert\n[Resolve]\nDNSOverTLS=%s\n' "$o" > "$DNSX"; fi
+        systemctl restart systemd-resolved ;;
+      mac:aleatoire)
+        # Adresse différente par réseau Wi-Fi (stable sur un même réseau : pas de nouvelle
+        # connexion à chaque fois), aléatoire pendant la recherche de réseaux
+        printf '[device]\nwifi.scan-rand-mac-address=yes\n\n[connection]\nwifi.cloned-mac-address=stable\nethernet.cloned-mac-address=stable\nconnection.stable-id=${CONNECTION}/${BOOT}\n' > "$MACX"
+        nmcli general reload conf 2>/dev/null || systemctl reload NetworkManager ;;
+      mac:fixe) rm -f "$MACX"; nmcli general reload conf 2>/dev/null || systemctl reload NetworkManager ;;
+      ssh:oui)
+        systemctl cat ssh.service >/dev/null 2>&1 || apt-get install -y -q openssh-server
+        systemctl enable --now ssh.service
+        # Pare-feu : port 22 ouvert (réseau local seulement)
+        mkdir -p /etc/linxos; touch /etc/linxos/parefeu-ssh; systemctl restart linxos-parefeu.service ;;
+      ssh:non) systemctl disable --now ssh.service 2>/dev/null; rm -f /etc/linxos/parefeu-ssh; systemctl restart linxos-parefeu.service ;;
+      instantanes:oui) systemctl enable --now linxos-instantane-quotidien.timer ;;
+      instantanes:non) systemctl disable --now linxos-instantane-quotidien.timer ;;
+      swappiness:*)
+        [[ "$v" =~ ^[0-9]+$ ]] && [ "$v" -ge 10 ] && [ "$v" -le 200 ] || { echo "Valeur entre 10 et 200." >&2; exit 2; }
+        echo "vm.swappiness = $v" > "$SYSX"; sysctl -q -w vm.swappiness="$v" ;;
+      zram:25|zram:50|zram:100|zram:150)
+        case "$v" in 25) z="ram / 4" ;; 50) z="ram / 2" ;; 150) z="ram * 3 / 2" ;; *) z=ram ;; esac
+        mkdir -p "${ZRAMX%/*}"; printf '[zram0]\nzram-size = %s\n' "$z" > "$ZRAMX"
+        echo "Pris en compte au prochain démarrage." ;;
+      *) echo "Réglage inconnu : $k $v" >&2; exit 2 ;;
+    esac ;;
+  *) sed -n '2,13s/^# \{0,1\}//p' "$0"; exit 2 ;;
+esac

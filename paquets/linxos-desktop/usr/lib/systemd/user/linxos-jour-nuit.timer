@@ -1,0 +1,10 @@
+[Unit]
+Description=Lynx OS : thème et éclairage selon l'heure
+
+[Timer]
+OnStartupSec=20s
+OnCalendar=*:0/10
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Restauration du système
+Comment=Revenir à un état antérieur du système (instantanés)
+Keywords=instantané;snapshot;restauration;retour;arrière;sauvegarde;
+Exec=/usr/bin/linxos-restauration
+Icon=document-revert
+Categories=System;Settings;

@@ -1,0 +1,9 @@
+#!/bin/sh
+# Lynx OS : l'ordinateur a démarré sur un instantané (menu de démarrage) : on le dit clairement.
+n=$(/usr/sbin/linxos-instantane actuel 2>/dev/null); [ -n "$n" ] || exit 0
+sleep 4
+zenity --question --width=460 --title="Restauration du système" --icon=document-revert \
+  --ok-label="Ouvrir la restauration" --cancel-label="Plus tard" \
+  --text="Lynx OS a démarré sur un <b>instantané</b> : un état antérieur du système (n° $n).\n\nRien n'est encore changé. Si tout marche, ouvre la Restauration du système et choisis « Revenir à cet état » pour le garder. Sinon, redémarre simplement : tu retrouveras le système actuel." \
+  && exec /usr/bin/linxos-restauration
+exit 0

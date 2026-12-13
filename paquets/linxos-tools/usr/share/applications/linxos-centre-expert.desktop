@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Centre Expert
+Comment=Réglages avancés : fenêtres, DNS, confidentialité, mémoire, sécurité, instantanés
+Keywords=expert;avancé;dns;ssh;mac;zram;swappiness;bureaux;réglages;
+Exec=/usr/bin/linxos-centre-expert
+Icon=preferences-system
+Categories=System;Settings;

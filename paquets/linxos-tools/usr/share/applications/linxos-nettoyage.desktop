@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Nettoyage
+Comment=Libérer de la place (caches, anciens noyaux, journal)
+Keywords=nettoyer;place;disque;cache;espace;
+Exec=/usr/bin/linxos-nettoyage
+Icon=edit-clear
+Categories=System;Settings;

@@ -1,0 +1,24 @@
+#!/bin/sh
+# Lynx OS : suivi des démarrages.
+#   demarrage debut  : au démarrage ; après deux démarrages qui n'ont pas abouti,
+#                      le menu de démarrage (avec les instantanés) s'affichera ensuite
+#   demarrage reussi : deux minutes après le démarrage ; tout va bien
+# Compteur dans /var/log (non concerné par les retours arrière).
+F=/var/log/linxos/demarrages-rates
+ENV=/boot/grub/grubenv
+mkdir -p /var/log/linxos
+case "$1" in
+  debut)
+    n=$(( $(cat "$F" 2>/dev/null | tr -cd 0-9 || echo 0) + 0 ))
+    echo $(( n + 1 )) > "$F"
+    [ "$n" -ge 1 ] && [ -e "$ENV" ] && grub-editenv "$ENV" set linxos_menu=1 2>/dev/null
+    # Après un retour arrière : menu de démarrage refait pour le système restauré
+    if [ -f /var/log/linxos/menu-a-refaire ] && ! grep -q 'linxos\.instantane=' /proc/cmdline; then
+      rm -f /var/log/linxos/menu-a-refaire
+      ( sleep 30; grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 ) &
+    fi ;;
+  reussi)
+    echo 0 > "$F"
+    [ -e "$ENV" ] && grub-editenv "$ENV" unset linxos_menu 2>/dev/null ;;
+esac
+exit 0

@@ -11,7 +11,8 @@ etat() { [ "$1" = 1 ] && echo "activé" || echo "désactivé"; }
 wifi=0;  [ "$(nmcli radio wifi 2>/dev/null)" = enabled ] && wifi=1
 bt=0;    bluetoothctl show 2>/dev/null | grep -q "Powered: yes" && bt=1
 avion=0; [ -f "$CONF/mode-avion" ] && avion=1
-nuit=0;  [ -f "$CONF/eclairage-nocturne" ] && nuit=1
+nuit=0;  [ -f "$CONF/eclairage-nocturne" ] && nuit=1; [ -f "$CONF/eclairage-auto" ] && nuit=2
+var=$(cat "$CONF/variante" 2>/dev/null || echo clair)
 dnd=0;   [ "$(xfconf-query -c xfce4-notifyd -p /do-not-disturb 2>/dev/null)" = true ] && dnd=1
 perf=0;  [ -f "$CONF/performances" ] && perf=1
 mon=1;   [ -f "$CONF/sans-moniteur" ] && mon=0
@@ -23,11 +24,13 @@ lignes=(
   "Wi-Fi : $(etat $wifi)\0icon\x1fnetwork-wireless-symbolic"
   "Bluetooth : $(etat $bt)\0icon\x1fbluetooth-symbolic"
   "Mode avion : $(etat $avion)\0icon\x1fairplane-mode-symbolic"
-  "Éclairage nocturne : $(etat $nuit)\0icon\x1fweather-clear-night-symbolic"
+  "Éclairage nocturne : $(case $nuit in 1) echo activé ;; 2) echo "automatique (la nuit)" ;; *) echo désactivé ;; esac)\0icon\x1fweather-clear-night-symbolic"
   "Ne pas déranger : $(etat $dnd)\0icon\x1fnotifications-disabled-symbolic"
   "Mode performances : $(etat $perf)\0icon\x1fpower-profile-performance-symbolic"
   "Moniteur sur le bureau : $(etat $mon)\0icon\x1futilities-system-monitor-symbolic"
   "Son : ${son:-?}${muet}  (cliquer pour couper ou rétablir)\0icon\x1faudio-volume-high-symbolic"
+  "Thème : $(case $var in sombre) echo sombre ;; auto) echo "automatique (sombre la nuit)" ;; *) echo clair ;; esac)\0icon\x1fweather-clear-symbolic"
+  "Partage de connexion…\0icon\x1fnetwork-wireless-hotspot-symbolic"
   "Paramètres réseau…\0icon\x1fpreferences-system-network-symbolic"
   "Tous les paramètres…\0icon\x1fpreferences-system-symbolic"
 )
@@ -45,14 +48,18 @@ case "$c" in
   1) bluetoothctl power "$([ $bt = 1 ] && echo off || echo on)" >/dev/null ;;
   2) if [ $avion = 1 ]; then rm -f "$CONF/mode-avion"; nmcli radio all on; bluetoothctl power on >/dev/null
      else touch "$CONF/mode-avion"; nmcli radio all off; bluetoothctl power off >/dev/null; fi ;;
-  3) # Éclairage nocturne : teinte chaude sur tous les écrans (sans programme en arrière-plan)
-     if [ $nuit = 1 ]; then rm -f "$CONF/eclairage-nocturne"; g=1:1:1; else touch "$CONF/eclairage-nocturne"; g=1:0.85:0.7; fi
-     for o in $(xrandr --listactivemonitors 2>/dev/null | awk 'NR>1{print $NF}'); do xrandr --output "$o" --gamma "$g"; done ;;
+  3) # Éclairage nocturne (teinte chaude) : désactivé → activé → automatique (la nuit)
+     case $nuit in 0) e=oui ;; 1) e=auto ;; *) e=non ;; esac
+     exec /usr/bin/linxos-jour-nuit eclairage "$e" ;;
   4) xfconf-query -c xfce4-notifyd -p /do-not-disturb -n -t bool -s "$([ $dnd = 1 ] && echo false || echo true)" ;;
   5) exec /usr/bin/linxos-interface --performances ;;
   6) exec /usr/bin/linxos-interface --moniteur "$([ $mon = 1 ] && echo off || echo on)" ;;
   7) wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle ;;
-  8) exec nm-connection-editor ;;
-  9) exec xfce4-settings-manager ;;
+  8) # Thème clair → sombre → automatique (Windows et macOS ; l'Expert reste sombre)
+     case $var in clair) v=sombre ;; sombre) v=auto ;; *) v=clair ;; esac
+     exec /usr/bin/linxos-interface --variante "$v" ;;
+  9) exec /usr/bin/linxos-partage-connexion ;;
+  10) exec nm-connection-editor ;;
+  11) exec xfce4-settings-manager ;;
 esac
 exit 0

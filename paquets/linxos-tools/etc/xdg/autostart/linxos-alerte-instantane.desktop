@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Alerte instantané
+Exec=/usr/libexec/linxos/alerte-instantane
+NoDisplay=true
+X-XFCE-Autostart-Override=true

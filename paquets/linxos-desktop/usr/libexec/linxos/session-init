@@ -21,6 +21,12 @@ if [ -f "$HOME/.config/linxos/session-v4" ] && [ ! -f "$HOME/.config/linxos/sess
   [ "$(cat "$HOME/.config/linxos/interface" 2>/dev/null)" = expert ] && [ -f /usr/share/icons/Sevi-dark/index.theme ] \
     && xfconf-query -c xsettings -p /Net/IconThemeName -n -t string -s Sevi-dark 2>/dev/null
 fi
+# Lynx OS 0.4 : nouveaux raccourcis (autre écran, bureaux virtuels, palette, mosaïque…)
+# et minuteur jour/nuit pour les comptes existants
+if [ -f "$HOME/.config/linxos/session-v4" ] && [ ! -f "$HOME/.config/linxos/session-v7" ]; then
+  touch "$HOME/.config/linxos/session-v7"
+  /usr/bin/linxos-interface --ancrage >/dev/null 2>&1 &
+fi
 MARK="$HOME/.config/linxos/session-v4"
 [ -f "$MARK" ] && exit 0
 # Touche Super = vue « Activités », comme sur GNOME (pour un nouveau compte)

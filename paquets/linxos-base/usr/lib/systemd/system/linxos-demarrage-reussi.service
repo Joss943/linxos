@@ -1,0 +1,6 @@
+[Unit]
+Description=Lynx OS : démarrage réussi
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/linxos/demarrage reussi

@@ -1,0 +1,7 @@
+[Unit]
+Description=Lynx OS : thème et éclairage selon l'heure
+ConditionPathExists=%h/.config/linxos
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/linxos-jour-nuit

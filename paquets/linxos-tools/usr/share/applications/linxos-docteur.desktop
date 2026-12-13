@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Diagnostic du système
+Comment=Vérifier la santé de Lynx OS et corriger les problèmes courants
+Keywords=diagnostic;santé;réparer;problème;docteur;
+Exec=xfce4-terminal --title=Diagnostic --geometry=100x40 -x /usr/libexec/linxos/docteur-fenetre
+Icon=utilities-system-monitor
+Categories=System;Settings;

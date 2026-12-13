@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Partage de connexion
+Comment=Partager la connexion en Wi-Fi, avec un QR code pour le téléphone
+Keywords=hotspot;point d'accès;partage;wifi;qr;
+Exec=/usr/bin/linxos-partage-connexion
+Icon=network-wireless-hotspot
+Categories=Network;Settings;

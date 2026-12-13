@@ -95,7 +95,20 @@ jobs:
               /tmp/ram.sh "$I"
               case $I in
                 expert)
-                  linxos-activites & sleep 5; cap 2-expert-activites; pkill -x rofi; sleep 1 ;;
+                  linxos-activites & sleep 5; cap 2-expert-activites; pkill -x rofi; sleep 1
+                  # Mosaïque (Super+T), palette de commandes (Super+Maj+P), Centre Expert
+                  thunar /usr & sleep 3; thunar /etc & sleep 3; mousepad & sleep 4
+                  xdotool key super+t; sleep 3; cap 2b-expert-mosaique
+                  for w in $(linxos-ancrage autres 0); do case $w in 0x*) echo "mosaïque $w : $(linxos-ancrage zone-de $w)" >> captures/ram.txt ;; esac; done
+                  xdotool key super+shift+p; sleep 3
+                  pgrep -x rofi >/dev/null || { echo "!! Super+Maj+P sans effet : lancement direct" >> captures/ram.txt; linxos-palette & sleep 3; }
+                  cap 2c-expert-palette; pkill -x rofi; sleep 1
+                  pkill -x thunar; pkill -x mousepad; sleep 1
+                  linxos-centre-expert & sleep 6; cap 2d-centre-expert
+                  P=$(pgrep -f "python3 /usr/bin/linxos-centre-expert" | head -1)
+                  [ -n "$P" ] && echo "Centre Expert : $(awk "/^Pss:/{print int(\$2/1024)}" /proc/$P/smaps_rollup) Mo PSS" >> captures/ram.txt
+                  pkill -f linxos-centre-expert; sleep 1
+                  linxos-restauration & sleep 5; cap 2e-restauration; pkill -f linxos-restauration; sleep 1 ;;
                 windows)
                   linxos-demarrer & sleep 4; cap 5-windows-demarrer
                   xdotool key alt+2; sleep 4; cap 5b-windows-toutes; pkill -x rofi; sleep 1
@@ -123,7 +136,14 @@ jobs:
                   for w in $(linxos-ancrage autres 0); do case $w in 0x*) echo "fenêtre $w : $(linxos-ancrage zone-de $w)" >> captures/ram.txt ;; esac; done
                   pkill -x thunar; pkill -x mousepad; pkill -x rofi; sleep 1
                   taches ctrl+shift+Escape 5h-windows-gestionnaire-taches; pkill -x linxos-taches; sleep 1
-                  linxos-taches --performances & sleep 6; cap 5i-windows-performances; pkill -x linxos-taches; sleep 1 ;;
+                  linxos-taches --performances & sleep 6; cap 5i-windows-performances; pkill -x linxos-taches; sleep 1
+                  # Bureaux virtuels (Win+Ctrl+D, Win+Ctrl+F4), thème sombre
+                  xdotool key ctrl+super+d; sleep 2
+                  echo "bureaux après Win+Ctrl+D : $(xfconf-query -c xfwm4 -p /general/workspace_count), affiché $(linxos-ancrage bureau-courant)" >> captures/ram.txt
+                  xdotool key ctrl+super+F4; sleep 2
+                  echo "bureaux après Win+Ctrl+F4 : $(xfconf-query -c xfwm4 -p /general/workspace_count)" >> captures/ram.txt
+                  linxos-interface --variante sombre; sleep 5; thunar /home/lynx & sleep 4; cap 5p-windows-sombre; pkill -x thunar
+                  linxos-interface --variante clair; sleep 3 ;;
                 macos)
                   thunar /home/lynx & sleep 5; cap 6a-macos-fichiers
                   xwininfo -root -tree | grep -iE "xfce4-panel|wrapper" | grep -v "10x10" > /tmp/barre-macos.txt 2>&1
@@ -132,7 +152,10 @@ jobs:
                   xfce4-popup-applicationsmenu & sleep 3; cap 6c-macos-menu-logo; xdotool key Escape; sleep 1
                   pkill -x thunar; sleep 1
                   taches super+alt+Escape 6e-macos-forcer-quitter --forcer; pkill -x linxos-taches; sleep 1
-                  linxos-taches & sleep 6; cap 6f-macos-moniteur-activite; pkill -x linxos-taches; sleep 1 ;;
+                  linxos-taches & sleep 6; cap 6f-macos-moniteur-activite; pkill -x linxos-taches; sleep 1
+                  linxos-interface --variante sombre; sleep 5; thunar /home/lynx & sleep 4; cap 6g-macos-sombre; pkill -x thunar
+                  linxos-interface --variante clair; sleep 3
+                  linxos-partage-connexion & sleep 5; cap 6h-partage-connexion; pkill -f linxos-partage-connexion; sleep 1 ;;
               esac
               { echo "== $I"; cat /home/lynx/.cache/linxos-panneau.log 2>/dev/null; ps -u lynx -o args | grep -E "wrapper|panel|plank|power" | grep -v grep
                 xfconf-query -c xfce4-panel -l -v 2>/dev/null | grep -E "plugin-ids|/plugins/plugin-[0-9]+ "; } >> captures/diagnostic.txt 2>&1
@@ -168,8 +191,10 @@ jobs:
             # Où va la mémoire du greeter : tas, anonyme, bibliothèques
             awk -v s=$s '/^[0-9a-f]+-/{n=$6; if(n=="")n="[anon]"; else if(n ~ /\.so/)n="bibliothèques"} /^Pss:/{t[n]+=$2} END{for(k in t) if(t[k]>2048) printf "greeter %s, %s : %d Mo\n", s, k, t[k]/1024}' /proc/$G/smaps >> captures/ram.txt 2>/dev/null
             echo "greeter $s : $(awk '/^Pss:/{print int($2/1024)}' /proc/$G/smaps_rollup 2>/dev/null) Mo PSS" >> captures/ram.txt
+            awk '/\.so/{print $6}' /proc/$G/maps | sort -u > /tmp/so-$s.txt
             kill $G 2>/dev/null; sleep 1
           done
+          { echo "== bibliothèques chargées seulement par l écran de connexion Windows"; comm -23 /tmp/so-windows.txt /tmp/so-macos.txt; } >> captures/ram.txt 2>&1
           echo "Serveur graphique de test (Xvfb, compté ci-dessus) : $(( $(awk '/^Pss:/{print $2}' /proc/$XP/smaps_rollup)/1024 )) Mo" >> captures/ram.txt
           SESSION
           chmod +x /tmp/session.sh
@@ -179,13 +204,15 @@ jobs:
           echo "--- lite"; cat /tmp/lite.log || true
           ls -l captures
           # Le contrôle échoue s'il manque une capture ou une mesure
-          for c in 1-expert 2-expert-activites 4-windows 5-windows-demarrer 5h-windows-gestionnaire-taches 5i-windows-performances 5k-windows-ancrage-gauche 5l-windows-dispositions 5m-windows-assistant-ancrage 6-macos 6b-macos-spotlight 6e-macos-forcer-quitter 6f-macos-moniteur-activite 7-lite 9-connexion-windows 9b-connexion-windows 9-connexion-macos 9-connexion-expert; do
+          for c in 1-expert 2-expert-activites 2b-expert-mosaique 2c-expert-palette 2d-centre-expert 4-windows 5-windows-demarrer 5h-windows-gestionnaire-taches 5i-windows-performances 5k-windows-ancrage-gauche 5l-windows-dispositions 5m-windows-assistant-ancrage 6-macos 6b-macos-spotlight 6e-macos-forcer-quitter 6f-macos-moniteur-activite 7-lite 9-connexion-windows 9b-connexion-windows 9-connexion-macos 9-connexion-expert; do
             [ -s "captures/$c.png" ] || { echo "Capture manquante : $c"; exit 1; }
           done
           cmp -s captures/5-windows-demarrer.png captures/5b-windows-toutes.png && { echo "Alt+2 sans effet dans le menu Démarrer"; exit 1; }
           grep -q "lancement OK" captures/ram.txt || { echo "Le menu Démarrer ne lance pas les applications"; exit 1; }
           grep -q "ancrage Win+Gauche : gauche" captures/ram.txt || { echo "Win+Gauche n ancre pas la fenêtre"; exit 1; }
           grep -q "ancrage Win+Haut : haut-gauche" captures/ram.txt || { echo "Win+Haut ne passe pas au quart"; exit 1; }
+          grep -q "mosaïque 0x[0-9a-f]* : gauche" captures/ram.txt || { echo "Super+T : pas de mosaïque"; exit 1; }
+          grep -q "bureaux après Win+Ctrl+D : 2, affiché 1" captures/ram.txt || { echo "Win+Ctrl+D : pas de nouveau bureau"; exit 1; }
           for i in expert windows macos lite; do grep -q "== $i :" captures/ram.txt || { echo "Mesure manquante : $i"; exit 1; }; done
 
       - uses: actions/upload-artifact@v4

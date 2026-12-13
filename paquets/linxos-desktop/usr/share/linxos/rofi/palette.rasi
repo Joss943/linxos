@@ -1,0 +1,17 @@
+/* Lynx OS : palette de commandes (Expert, Super+Maj+P) */
+* { font: "Inter 10.5"; background-color: transparent; text-color: #e6e6ef; }
+window {
+    transparency: "real";
+    location: north; anchor: north; y-offset: 90px;
+    width: 620px; background-color: #1c1c24f2; border: 1px; border-color: #ffffff1f;
+    border-radius: 12px; padding: 10px;
+}
+mainbox { children: [ inputbar, listview ]; spacing: 8px; }
+inputbar { children: [ prompt, entry ]; spacing: 8px; padding: 8px 12px; background-color: #ffffff0d; border-radius: 8px; }
+prompt { font: "JetBrains Mono Bold 12"; text-color: #8fb3ff; }
+entry { placeholder: "Commande… (fenêtres, système, réseau, affichage, session)"; placeholder-color: #8a8a99; }
+listview { lines: 12; fixed-height: true; scrollbar: false; spacing: 1px; }
+element { padding: 6px 12px; spacing: 10px; border-radius: 6px; }
+element selected { background-color: #4c7dff33; }
+element-icon { size: 18px; }
+element-text { vertical-align: 0.5; }

@@ -21,6 +21,11 @@ if [ "$1" = configure ]; then
     systemctl enable linxos-depot.service >/dev/null 2>&1 || true
     # Pare-feu : activé, et chargé tout de suite sur un PC déjà démarré
     systemctl enable linxos-parefeu.service >/dev/null 2>&1 || true
+    # Instantanés, suivi des démarrages, entretien mensuel (sans effet hors btrfs)
+    systemctl enable linxos-demarrage.service linxos-demarrage-reussi.timer \
+      linxos-instantane-quotidien.timer linxos-entretien.timer >/dev/null 2>&1 || true
+    # DNS chiffré : résolveur local de systemd (le gestionnaire réseau s'en sert de lui-même)
+    systemctl enable systemd-resolved.service >/dev/null 2>&1 || true
     if [ -d /run/systemd/system ]; then
       systemctl restart linxos-parefeu.service >/dev/null 2>&1 || true
       sysctl -q --system >/dev/null 2>&1 || true

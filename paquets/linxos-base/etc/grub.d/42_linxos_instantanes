@@ -1,0 +1,49 @@
+#!/bin/sh
+# Lynx OS : menu « Instantanés de Lynx OS » (démarrer sur un état antérieur du système),
+# et menu affiché d'office après deux démarrages ratés (variable linxos_menu de grubenv).
+set -e
+. /usr/share/grub/grub-mkconfig_lib
+cat <<'FIN'
+if [ "${linxos_menu}" = "1" ]; then
+  set timeout_style=menu
+  set timeout=30
+fi
+FIN
+D=/.instantanes
+[ "$(findmnt -no FSTYPE / 2>/dev/null)" = btrfs ] && mountpoint -q "$D" || exit 0
+grep -q 'linxos\.instantane=' /proc/cmdline && exit 0
+LISTE=$(find "$D" -mindepth 1 -maxdepth 1 -type d -regex '.*/[0-9]+' -printf '%f\n' | sort -rn)
+[ -n "$LISTE" ] || exit 0
+DEV_RACINE=$(grub-probe --target=device /)
+case "$DEV_RACINE" in
+  /dev/mapper/*) ROOT="root=$DEV_RACINE" ;;
+  *) ROOT="root=UUID=$(grub-probe --target=fs_uuid /)" ;;
+esac
+if [ "$(stat -c %d /)" != "$(stat -c %d /boot)" ]; then SEPARE=1; DEV_BOOT=$(grub-probe --target=device /boot)
+else SEPARE=0; DEV_BOOT=$DEV_RACINE; fi
+echo "submenu 'Instantanés de Lynx OS (revenir à un état antérieur)' {"
+prepare_grub_to_access_device "$DEV_BOOT" | sed 's/^/\t/'
+printf '\tinsmod gzio\n'
+for n in $LISTE; do
+  date=$(sed -n 's/^date=//p' "$D/$n.info" 2>/dev/null | tr -cd '0-9: -')
+  case "$(sed -n 's/^raison=//p' "$D/$n.info" 2>/dev/null)" in
+    maj) quoi="avant une mise à jour" ;; quotidien) quoi="automatique" ;;
+    installation) quoi="état d'installation" ;; *) quoi="manuel" ;;
+  esac
+  # Noyau : celui de l'instantané ; /boot séparé : un noyau de /boot dont l'instantané a les modules
+  if [ "$SEPARE" = 1 ]; then
+    k=$(for v in $(ls /boot | sed -n 's/^vmlinuz-//p'); do [ -d "$D/$n/lib/modules/$v" ] && echo "$v"; done | sort -V | tail -1)
+    chemin=$(make_system_path_relative_to_its_root /boot)
+  else
+    k=$(ls "$D/$n/boot" 2>/dev/null | sed -n 's/^vmlinuz-//p' | sort -V | tail -1)
+    chemin="/@instantanes/$n/boot"
+  fi
+  [ -n "$k" ] && [ -e "$D/$n/boot/initrd.img-$k" -o "$SEPARE" = 1 ] || continue
+  chemin=${chemin%/}
+  printf "\tmenuentry 'Instantané %s : %s (%s)' {\n" "$n" "$date" "$quoi"
+  printf '\t\techo "Démarrage sur l'"'"'instantané %s…"\n' "$n"
+  printf '\t\tlinux %s/vmlinuz-%s %s ro rootflags=subvol=@instantanes/%s %s %s linxos.instantane=%s\n' \
+    "$chemin" "$k" "$ROOT" "$n" "${GRUB_CMDLINE_LINUX:-}" "${GRUB_CMDLINE_LINUX_DEFAULT:-}" "$n"
+  printf '\t\tinitrd %s/initrd.img-%s\n\t}\n' "$chemin" "$k"
+done
+echo "}"

@@ -147,20 +147,30 @@ else
     BIOS_GRUB=1
   fi
 fi
-mkfs.ext4 -F -q -L lynx "$RACINE"
+# btrfs : système (@), dossiers personnels (@home), journaux (@log) et instantanés
+# (@instantanes) séparés : un retour arrière du système ne touche ni aux fichiers ni aux journaux
+mkfs.btrfs -f -q -L lynx "$RACINE"
+OPT=noatime,compress=zstd:1
 mkdir -p "$T"
-mount "$RACINE" "$T"
+mount -o subvolid=5 "$RACINE" "$T"
+for sv in @ @home @log @instantanes; do btrfs subvolume create "$T/$sv" >/dev/null; done
+umount "$T"
+mount -o "subvol=@,$OPT" "$RACINE" "$T"
+mkdir -p "$T/home" "$T/var/log" "$T/.instantanes"
+mount -o "subvol=@home,$OPT" "$RACINE" "$T/home"
+mount -o "subvol=@log,$OPT" "$RACINE" "$T/var/log"
+mount -o "subvol=@instantanes,$OPT" "$RACINE" "$T/.instantanes"
 if [ -n "$BOOT" ]; then mkdir -p "$T/boot"; mount "$BOOT" "$T/boot"; fi
 if [ -n "$ESP" ]; then mkdir -p "$T/boot/efi"; mount "$ESP" "$T/boot/efi"; fi
 
 # ---------------------------------------------------------------- 2. Copie
 etape 5 "Copie de Lynx OS sur le disque…"
 TOTAL=$(du -sxB1 "$SOURCE" | cut -f1); [ "$TOTAL" -gt 0 ] || TOTAL=1
-DEJA=$(df -B1 --output=used "$T" | tail -1)
 cp -a "$SOURCE/." "$T/" &
 COPIE=$!
 while kill -0 "$COPIE" 2>/dev/null; do
-  u=$(( $(df -B1 --output=used "$T" | tail -1) - DEJA ))
+  # Octets écrits par la copie (avant compression : l'espace occupé, lui, est plus petit)
+  u=$(awk '/^wchar:/{print $2}' "/proc/$COPIE/io" 2>/dev/null || echo 0); u=${u:-0}
   p=$(( 5 + 70 * u / TOTAL )); [ "$p" -gt 75 ] && p=75
   echo "$p" >&3 2>/dev/null || true
   sleep 2
@@ -178,8 +188,12 @@ dans() { chroot "$T" "$@"; }
 U=$(blkid -s UUID -o value "$RACINE")
 {
   echo "# Lynx OS : partitions montées au démarrage"
-  if [ -n "$LUKS" ]; then echo "/dev/mapper/lynx_crypt  /  ext4  defaults,noatime,errors=remount-ro  0  1"
-  else echo "UUID=$U  /  ext4  defaults,noatime,errors=remount-ro  0  1"; fi
+  if [ -n "$LUKS" ]; then P=/dev/mapper/lynx_crypt; else P="UUID=$U"; fi
+  # Racine sans « subvol= » : choisi au démarrage (@, ou un instantané depuis le menu)
+  echo "$P  /  btrfs  $OPT  0  0"
+  echo "$P  /home  btrfs  subvol=@home,$OPT  0  0"
+  echo "$P  /var/log  btrfs  subvol=@log,$OPT  0  0"
+  echo "$P  /.instantanes  btrfs  subvol=@instantanes,$OPT  0  0"
   if [ -n "$BOOT" ]; then echo "UUID=$(blkid -s UUID -o value "$BOOT")  /boot  ext4  defaults,noatime  0  2"; fi
   if [ -n "$ESP" ]; then echo "UUID=$(blkid -s UUID -o value "$ESP")  /boot/efi  vfat  umask=0077  0  1"; fi
 } > "$T/etc/fstab"
@@ -306,7 +320,16 @@ if [ "$EFI_GRUB" = 1 ]; then
   [ "$MODE" = effacer ] && dans grub-install --target=x86_64-efi --efi-directory=/boot/efi \
     --uefi-secure-boot --removable --no-nvram
 fi
-etape 96 "Recherche des autres systèmes…"
+# DNS chiffré : le résolveur local de systemd sert les programmes
+[ -x "$T/usr/lib/systemd/systemd-resolved" ] && ln -sf ../run/systemd/resolve/stub-resolv.conf "$T/etc/resolv.conf"
+etape 94 "Recherche des autres systèmes…"
+dans grub-mkconfig -o /boot/grub/grub.cfg
+# État d'usine : premier instantané (« Instantané 1 », jamais supprimé automatiquement),
+# pris menu de démarrage compris ; puis le menu est refait pour le proposer
+etape 97 "Création du point de restauration d'origine…"
+btrfs subvolume snapshot "$T" "$T/.instantanes/1" >/dev/null
+printf 'date=%s\nraison=installation\nnoyau=%s\n' "$(date '+%Y-%m-%d %H:%M')" "$(ls "$T/lib/modules" | sort -V | tail -1)" \
+  > "$T/.instantanes/1.info"
 dans grub-mkconfig -o /boot/grub/grub.cfg
 
 etape 99 "Finalisation…"

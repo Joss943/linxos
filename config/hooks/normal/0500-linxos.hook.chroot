@@ -4,6 +4,10 @@
 set -euxo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
+# systemd-resolved (DNS chiffré) a pu pointer /etc/resolv.conf vers son service, absent
+# pendant la construction : DNS provisoire (live-build remet le sien à la fin)
+if [ ! -e /etc/resolv.conf ]; then rm -f /etc/resolv.conf; printf 'nameserver 9.9.9.9\nnameserver 1.1.1.1\n' > /etc/resolv.conf; fi
+
 # --- Programmes Windows : Wine 64 + 32 bits ---
 dpkg --add-architecture i386
 apt-get update

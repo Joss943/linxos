@@ -12,6 +12,13 @@
  *   linxos-ancrage autres [FENÊTRE]         fenêtres du bureau courant (id<TAB>titre),
  *                                           sauf FENÊTRE : pour l'Assistant d'ancrage
  *   linxos-ancrage zone-de [FENÊTRE]        zone occupée (ou « libre »)
+ *   linxos-ancrage ecran suivant|precedent  Win+Maj+flèches : vers l'écran voisin,
+ *                                           à la même place (moitié, quart, plein…)
+ *   linxos-ancrage mosaique                 Expert : fenêtres du bureau en mosaïque
+ *        (la fenêtre active à gauche, les autres empilées à droite)
+ *   linxos-ancrage reduire-autres           Win+Origine : réduit les autres fenêtres
+ *   linxos-ancrage bureau N                 va au bureau virtuel N (0 = le premier)
+ *   linxos-ancrage bureau-courant           numéro du bureau virtuel affiché
  */
 #include <X11/Xlib.h>
 #include <X11/Xatom.h>
@@ -251,15 +258,92 @@ static Window lire_id(const char *s) {
     return (*fin || !v) ? None : (Window)v;
 }
 
-static void autres(Window sauf) {
-    long liste[512], bureau = 0, b; long n, i;
+/* Fenêtres visibles du bureau courant, les plus récentes d'abord */
+static int fenetres_bureau(Window *out, int max) {
+    long liste[512], bureau = 0, b; long n, i; int k = 0;
     lire_longs(root, "_NET_CURRENT_DESKTOP", XA_CARDINAL, &bureau, 1);
     n = lire_longs(root, "_NET_CLIENT_LIST_STACKING", XA_WINDOW, liste, 512);
-    for (i = n - 1; i >= 0; i--) {            /* les plus récentes d'abord */
-        Window w = (Window)liste[i]; Atom t; int f; unsigned long nn, r; unsigned char *p = NULL;
-        char titre[200] = "";
-        if (w == sauf || !est_normale(w) || a_etat(w, "_NET_WM_STATE_HIDDEN")) continue;
+    for (i = n - 1; i >= 0 && k < max; i--) {
+        Window w = (Window)liste[i];
+        if (!est_normale(w) || a_etat(w, "_NET_WM_STATE_HIDDEN")) continue;
         if (lire_longs(w, "_NET_WM_DESKTOP", XA_CARDINAL, &b, 1) == 1 && b != bureau && b != (long)0xFFFFFFFF) continue;
+        out[k++] = w;
+    }
+    return k;
+}
+
+/* Écrans : index de celui qui contient le centre de r (ou -1) */
+static int ecran_de(XRRMonitorInfo *mon, int nm, Rect r) {
+    long cx = r.x + r.w / 2, cy = r.y + r.h / 2; int i;
+    for (i = 0; i < nm; i++)
+        if (cx >= mon[i].x && cx < mon[i].x + mon[i].width && cy >= mon[i].y && cy < mon[i].y + mon[i].height) return i;
+    return -1;
+}
+
+static void ecran(Window w, const char *sens) {
+    int nm = 0, i, j; Rect f = cadre(w), e1, e2; const char *z = zone_de(w);
+    XRRMonitorInfo *mon = XRRGetMonitors(d, root, True, &nm);
+    if (!mon || nm < 2) { if (mon) XRRFreeMonitors(mon); return; }
+    /* Écrans rangés de gauche à droite */
+    int ordre[16]; for (i = 0; i < nm && i < 16; i++) ordre[i] = i;
+    if (nm > 16) nm = 16;
+    for (i = 0; i < nm; i++) for (j = i + 1; j < nm; j++)
+        if (mon[ordre[j]].x < mon[ordre[i]].x) { int t = ordre[i]; ordre[i] = ordre[j]; ordre[j] = t; }
+    i = ecran_de(mon, nm, f); if (i < 0) i = 0;
+    for (j = 0; j < nm && ordre[j] != i; j++) ;
+    j = (j + (!strcmp(sens, "precedent") ? nm - 1 : 1)) % nm;
+    Rect cible = {mon[ordre[j]].x, mon[ordre[j]].y, mon[ordre[j]].width, mon[ordre[j]].height};
+    XRRFreeMonitors(mon);
+    e1 = zone_travail(f); e2 = zone_travail(cible);
+    if (!strcmp(z, "plein")) {
+        int etait = agrandie(w);
+        Rect r = {e2.x + e2.w / 6, e2.y + e2.h / 6, e2.w * 2 / 3, e2.h * 2 / 3};
+        placer(w, r);
+        if (etait) { XSync(d, False); message(w, "_NET_WM_STATE", 1, A("_NET_WM_STATE_MAXIMIZED_VERT"), A("_NET_WM_STATE_MAXIMIZED_HORZ"), 2, 0); }
+    } else if (strcmp(z, "libre")) {
+        Rect r; if (rect_zone(z, e2, &r)) placer(w, r);
+    } else {
+        /* Même position relative, taille gardée (réduite si l'écran est plus petit) */
+        Rect r = f;
+        if (r.w > e2.w) r.w = e2.w;
+        if (r.h > e2.h) r.h = e2.h;
+        r.x = e2.x + (e1.w > f.w ? (f.x - e1.x) * (e2.w - r.w) / (e1.w - f.w) : 0);
+        r.y = e2.y + (e1.h > f.h ? (f.y - e1.y) * (e2.h - r.h) / (e1.h - f.h) : 0);
+        placer(w, r);
+    }
+    activer(w);
+}
+
+static void mosaique(void) {
+    Window l[64]; int n = fenetres_bureau(l, 64), i;
+    Window a = fenetre_active(); Rect e, r;
+    if (n == 0) return;
+    /* La fenêtre active en premier (principale) */
+    for (i = 1; i < n; i++) if (l[i] == a) { l[i] = l[0]; l[0] = a; break; }
+    e = zone_travail(cadre(l[0]));
+    if (n == 1) { placer(l[0], e); activer(l[0]); return; }
+    r.x = e.x; r.y = e.y; r.w = e.w / 2; r.h = e.h;
+    placer(l[0], r);
+    for (i = 1; i < n; i++) {
+        long h = e.h / (n - 1);
+        r.x = e.x + e.w / 2; r.w = e.w - e.w / 2;
+        r.y = e.y + (i - 1) * h; r.h = (i == n - 1) ? e.h - (i - 1) * h : h;
+        placer(l[i], r);
+    }
+    activer(l[0]);
+}
+
+static void reduire_autres(void) {
+    Window l[64], a = fenetre_active(); int n = fenetres_bureau(l, 64), i;
+    for (i = 0; i < n; i++) if (l[i] != a) XIconifyWindow(d, l[i], DefaultScreen(d));
+}
+
+static void autres(Window sauf) {
+    Window l[512]; int n = fenetres_bureau(l, 512), i;
+    for (i = 0; i < n; i++) {
+        Window w = l[i]; Atom t; int f; unsigned long nn, r; unsigned char *p = NULL;
+        char titre[200] = "";
+        if (w == sauf) continue;
         if (XGetWindowProperty(d, w, A("_NET_WM_NAME"), 0, 100, False, A("UTF8_STRING"), &t, &f, &nn, &r, &p) == Success && p) {
             snprintf(titre, sizeof titre, "%s", (char *)p); XFree(p);
         } else { XTextProperty tp; if (XGetWMName(d, w, &tp) && tp.value) { snprintf(titre, sizeof titre, "%s", (char *)tp.value); XFree(tp.value); } }
@@ -279,12 +363,17 @@ int main(int argc, char **argv) {
 
     if (!strcmp(argv[1], "active")) { w = fenetre_active(); if (!w) return 1; printf("0x%lx\n", (unsigned long)w); }
     else if (!strcmp(argv[1], "autres")) autres(argc > 2 ? lire_id(argv[2]) : fenetre_active());
+    else if (!strcmp(argv[1], "mosaique")) mosaique();
+    else if (!strcmp(argv[1], "bureau") && argc > 2) message(root, "_NET_CURRENT_DESKTOP", atol(argv[2]), CurrentTime, 0, 0, 0);
+    else if (!strcmp(argv[1], "bureau-courant")) { long b = 0; lire_longs(root, "_NET_CURRENT_DESKTOP", XA_CARDINAL, &b, 1); printf("%ld\n", b); }
+    else if (!strcmp(argv[1], "reduire-autres")) reduire_autres();
     else {
-        int i = !strcmp(argv[1], "zone") ? 3 : 2;
+        int i = (!strcmp(argv[1], "zone") || !strcmp(argv[1], "ecran")) ? 3 : 2;
         w = argc > i ? lire_id(argv[i]) : fenetre_active();
         if (!w || !est_normale(w)) { XCloseDisplay(d); return 1; }
         if (!strcmp(argv[1], "zone-de")) puts(zone_de(w));
         else if (!strcmp(argv[1], "zone") && argc > 2) zone(w, argv[2]);
+        else if (!strcmp(argv[1], "ecran") && argc > 2) ecran(w, argv[2]);
         else if (!strcmp(argv[1], "gauche") || !strcmp(argv[1], "droite") || !strcmp(argv[1], "haut") || !strcmp(argv[1], "bas"))
             fleche(w, argv[1]);
         else { XCloseDisplay(d); return 2; }

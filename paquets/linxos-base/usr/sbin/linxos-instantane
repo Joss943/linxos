@@ -1,0 +1,138 @@
+#!/bin/bash
+# Lynx OS : instantanés du système (btrfs) et retour arrière.
+# Le dossier personnel (/home) et les journaux (/var/log) ne sont jamais touchés :
+# seuls le système et ses réglages reviennent en arrière.
+#
+#   linxos-instantane creer [maj|quotidien|manuel|installation]
+#   linxos-instantane liste            N <TAB> date <TAB> raison (le plus récent d'abord)
+#   linxos-instantane supprimer N
+#   linxos-instantane restaurer N      le système redevient l'état N au prochain démarrage
+#   linxos-instantane purger           garde : 5 « maj », 7 « quotidien », 10 « manuel »,
+#                                      l'état d'installation ; moins s'il manque de place
+#   linxos-instantane actuel           N si l'ordinateur a démarré sur un instantané
+#   linxos-instantane disponible       code 0 si le système est en btrfs avec instantanés
+set -euo pipefail
+export LC_ALL=C
+D=/.instantanes
+VERROU=/run/linxos-instantane.lock
+
+disponible() {
+  [ "$(findmnt -no FSTYPE / 2>/dev/null)" = btrfs ] && mountpoint -q "$D" 2>/dev/null
+}
+actuel() { sed -n 's/.*linxos\.instantane=\([0-9][0-9]*\).*/\1/p' /proc/cmdline; }
+racine() { [ "$(id -u)" = 0 ] || { echo "Il faut être administrateur (pkexec $0 $*)." >&2; exit 1; }; }
+numeros() { find "$D" -mindepth 1 -maxdepth 1 -type d -regex '.*/[0-9]+' -printf '%f\n' 2>/dev/null | sort -n; }
+champ() { sed -n "s/^$2=//p" "$D/$1.info" 2>/dev/null | head -1; }
+menu_demarrage() {
+  # Menu de démarrage à jour (liste des instantanés) ; jamais depuis un instantané
+  [ -z "$(actuel)" ] && [ -e /boot/grub/grub.cfg ] && command -v grub-mkconfig >/dev/null \
+    && grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 || true
+}
+
+# Supprime un sous-volume et ceux qu'il contient (systemd en crée parfois dans /var/lib)
+supprimer_sv() {
+  local sv=$1 f
+  [ -d "$sv" ] || return 0
+  btrfs property set -ts "$sv" ro false 2>/dev/null || true
+  for f in $(btrfs subvolume list -o "$sv" 2>/dev/null | awk '{print $NF}' | sort -r); do
+    local chemin="$SOMMET/$f"
+    [ -d "$chemin" ] && btrfs subvolume delete "$chemin" >/dev/null 2>&1 || true
+  done
+  btrfs subvolume delete "$sv" >/dev/null
+}
+SOMMET=""
+monter_sommet() {
+  [ -n "$SOMMET" ] && return 0
+  SOMMET=$(mktemp -d /run/linxos-btrfs.XXXXXX)
+  mount -o subvolid=5 "$(findmnt -nvo SOURCE /)" "$SOMMET"
+  trap 'umount "$SOMMET" 2>/dev/null; rmdir "$SOMMET" 2>/dev/null' EXIT
+}
+
+creer() {
+  local raison=${1:-manuel} n
+  case "$raison" in maj|quotidien|manuel|installation) ;; *) raison=manuel ;; esac
+  [ -z "$(actuel)" ] || { echo "Démarré sur un instantané : rien n'est créé." >&2; return 1; }
+  n=$(( $(numeros | tail -1 || echo 0) + 1 ))
+  btrfs subvolume snapshot / "$D/$n" >/dev/null
+  printf 'date=%s\nraison=%s\nnoyau=%s\n' "$(date '+%Y-%m-%d %H:%M')" "$raison" "$(uname -r)" > "$D/$n.info.tmp"
+  mv -f "$D/$n.info.tmp" "$D/$n.info"
+  echo "$n"
+}
+
+liste() {
+  local n
+  for n in $(numeros | sort -rn); do
+    printf '%s\t%s\t%s\n' "$n" "$(champ "$n" date)" "$(champ "$n" raison)"
+  done
+}
+
+supprimer() {
+  local n=$1
+  [[ "$n" =~ ^[0-9]+$ ]] && [ -d "$D/$n" ] || { echo "Instantané inconnu : $n" >&2; return 1; }
+  [ "$(actuel)" != "$n" ] || { echo "C'est l'instantané utilisé en ce moment." >&2; return 1; }
+  monter_sommet
+  supprimer_sv "$SOMMET/@instantanes/$n"
+  rm -f "$D/$n.info"
+}
+
+restaurer() {
+  local n=$1 k
+  [[ "$n" =~ ^[0-9]+$ ]] && [ -d "$D/$n" ] || { echo "Instantané inconnu : $n" >&2; return 1; }
+  monter_sommet
+  [ -d "$SOMMET/@" ] && [ -d "$SOMMET/@instantanes/$n" ] || { echo "Disposition btrfs inattendue." >&2; return 1; }
+  # L'état actuel est gardé jusqu'à la prochaine restauration (« @avant-restauration »)
+  supprimer_sv "$SOMMET/@avant-restauration" 2>/dev/null || true
+  mv "$SOMMET/@" "$SOMMET/@avant-restauration"
+  btrfs subvolume snapshot "$SOMMET/@instantanes/$n" "$SOMMET/@" >/dev/null
+  # /boot séparé (disque chiffré) : un noyau plus récent que l'instantané y est resté ;
+  # ses modules sont recopiés (sans coût : même disque btrfs) pour qu'il démarre normalement
+  if [ "$(stat -c %d /)" != "$(stat -c %d /boot)" ]; then
+    for k in $(ls /boot | sed -n 's/^vmlinuz-//p'); do
+      [ -d "$SOMMET/@/lib/modules/$k" ] || [ ! -d "/lib/modules/$k" ] \
+        || cp -a --reflink=auto "/lib/modules/$k" "$SOMMET/@/lib/modules/$k"
+    done
+  fi
+  # Menu de démarrage refait au prochain démarrage (linxos-demarrage.service)
+  mkdir -p /var/log/linxos && touch /var/log/linxos/menu-a-refaire
+  echo "Restauré : Lynx OS redémarrera dans l'état du $(champ "$n" date)."
+}
+
+purger() {
+  local n r date garder_maj=5 garder_quot=7 garder_man=10
+  declare -A vus=()
+  for n in $(numeros | sort -rn); do
+    r=$(champ "$n" raison); vus[$r]=$(( ${vus[$r]:-0} + 1 ))
+    case "$r" in
+      installation) continue ;;
+      maj) [ "${vus[$r]}" -le $garder_maj ] && continue ;;
+      quotidien) [ "${vus[$r]}" -le $garder_quot ] && continue ;;
+      *) [ "${vus[$r]}" -le $garder_man ] && continue ;;
+    esac
+    [ "$(actuel)" = "$n" ] && continue
+    supprimer "$n" || true
+  done
+  # Moins de 10 % de place libre : les plus anciens partent d'abord (sauf l'installation)
+  for n in $(numeros); do
+    [ "$(df --output=pcent / | tail -1 | tr -dc 0-9)" -ge 90 ] || break
+    [ "$(champ "$n" raison)" = installation ] && continue
+    [ "$(actuel)" = "$n" ] && continue
+    supprimer "$n" || true
+  done
+}
+
+case "${1:-}" in
+  disponible) disponible ;;
+  actuel) actuel ;;
+  liste) disponible || exit 0; liste ;;
+  creer|supprimer|restaurer|purger)
+    racine "$@"
+    disponible || { echo "Instantanés indisponibles : le système n'est pas installé en btrfs." >&2; exit 1; }
+    exec 9>"$VERROU"; flock -w 120 9
+    case "$1" in
+      creer) creer "${2:-manuel}"; purger; menu_demarrage ;;
+      supprimer) supprimer "${2:-}"; menu_demarrage ;;
+      restaurer) restaurer "${2:-}" ;;
+      purger) purger; menu_demarrage ;;
+    esac ;;
+  *) sed -n '2,15s/^# \{0,1\}//p' "$0"; exit 2 ;;
+esac

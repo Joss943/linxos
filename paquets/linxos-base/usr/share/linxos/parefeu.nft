@@ -19,6 +19,11 @@ table inet linxos {
     udp dport { 68, 546 } accept
     udp dport 5353 ip daddr 224.0.0.251 accept
     udp dport 5353 ip6 daddr ff02::fb accept
+    # Partage de connexion (point d'accès du gestionnaire réseau, 10.42.x.x) :
+    # adresse automatique et noms de domaine pour les appareils connectés
+    udp dport 67 ip saddr { 0.0.0.0, 10.42.0.0/16 } accept
+    ip saddr 10.42.0.0/16 udp dport 53 accept
+    ip saddr 10.42.0.0/16 tcp dport 53 accept
   }
   chain transfert {
     # Le PC ne sert pas de routeur ; les conteneurs (podman) gèrent leurs propres règles

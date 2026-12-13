@@ -1,0 +1,11 @@
+[Unit]
+Description=Lynx OS : suivi des démarrages (menu des instantanés après deux échecs)
+After=local-fs.target
+ConditionPathExists=/boot/grub/grub.cfg
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/linxos/demarrage debut
+
+[Install]
+WantedBy=multi-user.target

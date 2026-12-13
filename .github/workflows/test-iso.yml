@@ -90,7 +90,8 @@ jobs:
         run: |
           set +e
           L=$(sudo losetup -fP --show gui.img)
-          sudo mkdir -p /mnt/g; sudo mount "${L}p3" /mnt/g
+          sudo mkdir -p /mnt/g; sudo mount -o subvol=@ "${L}p3" /mnt/g; sudo mount -o subvol=@home "${L}p3" /mnt/g/home
+          sudo mount -o subvol=@instantanes "${L}p3" /mnt/g/.instantanes
           {
             echo "== comptes (uid >= 1000)"; sudo awk -F: '$3>=1000 && $3<60000' /mnt/g/etc/passwd
             echo "== fstab"; cat /mnt/g/etc/fstab
@@ -101,10 +102,16 @@ jobs:
             echo "== écran de connexion"; cat /mnt/g/etc/lightdm/lightdm.conf.d/50-linxos.conf
             echo "== paquets live et chiffrement (doit être vide)"; sudo chroot /mnt/g dpkg -l | grep -E "^ii +(live-|yad|cryptsetup)" || true
             echo "== taille"; df -h /mnt/g
+            echo "== sous-volumes btrfs"; sudo btrfs subvolume list /mnt/g
+            echo "== instantanés"; sudo ls -la /mnt/g/.instantanes; sudo cat /mnt/g/.instantanes/1.info
+            echo "== menu des instantanés"; sudo grep -A4 "Instantanés de Lynx OS" /mnt/g/boot/grub/grub.cfg
+            echo "== DNS"; ls -l /mnt/g/etc/resolv.conf
           } > captures/disque-gui.txt 2>&1
           cat captures/disque-gui.txt
+          grep -q "raison=installation" captures/disque-gui.txt || { echo "Instantané d'installation absent"; exit 1; }
+          grep -q "menuentry 'Instantané 1" captures/disque-gui.txt || { echo "Instantané absent du menu de démarrage"; exit 1; }
           sudo sh tests/injecter-sonde.sh /mnt/g   # sonde de mémoire (test seulement)
-          sudo umount /mnt/g; sudo losetup -d "$L"
+          sudo umount -R /mnt/g; sudo losetup -d "$L"
       - name: Démarrer le disque installé, écran de connexion puis session (UEFI sur 4 Go, BIOS sur 384 Mo)
         run: |
           KVM=""; [ -w /dev/kvm ] && KVM="-enable-kvm -cpu host"
@@ -137,13 +144,13 @@ jobs:
           R=${PIPESTATUS[0]}
           sudo cp /var/log/linxos-installation.log captures/linxos-installation-chiffree.log; sudo chmod 644 captures/*.log
           printf 'lynxtest' | sudo cryptsetup open --key-file=- "${L}p4" verif && {
-            sudo mkdir -p /mnt/c; sudo mount /dev/mapper/verif /mnt/c
+            sudo mkdir -p /mnt/c; sudo mount -o subvol=@ /dev/mapper/verif /mnt/c; sudo mount -o subvol=@home /dev/mapper/verif /mnt/c/home
             { echo "== fstab"; cat /mnt/c/etc/fstab; echo "== crypttab"; cat /mnt/c/etc/crypttab
               echo "== options"; cat /mnt/c/etc/apt/apt.conf.d/53-linxos-choix; sudo ls /mnt/c/home/camille/.config/linxos
               echo "== cryptsetup installé"; sudo chroot /mnt/c dpkg -l cryptsetup-initramfs | tail -1; } > captures/disque-chiffre.txt 2>&1
             cat captures/disque-chiffre.txt
             sudo sh tests/injecter-sonde.sh /mnt/c
-            sudo umount /mnt/c; sudo cryptsetup close verif; }
+            sudo umount -R /mnt/c; sudo cryptsetup close verif; }
           sudo losetup -d "$L"; sudo umount /mnt/source
           [ "$R" = 0 ] || exit 1
           KVM=""; [ -w /dev/kvm ] && KVM="-enable-kvm -cpu host"
@@ -162,7 +169,7 @@ jobs:
         run: |
           for f in captures/gui-uefi.log captures/gui-bios.log captures/chiffre.log; do
             [ -f "$f" ] || continue
-            echo "##### $f"; grep -aiE "out of memory|oom-kill|killed process" "$f" | head -5; sed -n '/=== \(MESURE\|EFFETS\)/,/=== FIN/p' "$f" | tr -d '\r'
+            echo "##### $f"; grep -aiE "out of memory|oom-kill|killed process" "$f" | head -5; sed -n '/=== \(MESURE\|EFFETS\|INSTANTANES\)/,/=== FIN/p' "$f" | tr -d '\r'
           done | tee captures/memoire-globale.txt
       - uses: actions/upload-artifact@v4
         if: always()

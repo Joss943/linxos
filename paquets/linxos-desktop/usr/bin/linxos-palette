@@ -1,0 +1,61 @@
+#!/bin/bash
+# Lynx OS : palette de commandes (Super+Maj+P), comme dans les éditeurs de code :
+# toutes les actions du système dans une seule liste, filtrée au clavier.
+# Ne tourne que lorsqu'elle est ouverte ; un second appui la ferme.
+set -u
+pkill -x rofi 2>/dev/null && exit 0
+A=/usr/bin/linxos-ancrage
+# libellé | icône | commande (exécutée par sh)
+ACTIONS=(
+  "Fenêtres : mosaïque (active à gauche, autres à droite)|view-grid-symbolic|$A mosaique"
+  "Fenêtres : moitié gauche|go-previous-symbolic|$A zone gauche"
+  "Fenêtres : moitié droite|go-next-symbolic|$A zone droite"
+  "Fenêtres : plein écran (agrandir)|view-fullscreen-symbolic|$A zone plein"
+  "Fenêtres : centrer|zoom-fit-best-symbolic|$A zone centre"
+  "Fenêtres : tiers gauche / centre / droite…|view-column-symbolic|/usr/bin/linxos-dispositions"
+  "Fenêtres : vers l'écran suivant|video-display-symbolic|$A ecran suivant"
+  "Fenêtres : réduire toutes les autres|window-minimize-symbolic|$A reduire-autres"
+  "Fenêtres : vue d'ensemble|view-app-grid-symbolic|/usr/bin/linxos-activites --fenetres"
+  "Bureaux : nouveau bureau virtuel|list-add-symbolic|/usr/bin/linxos-bureaux ajouter"
+  "Bureaux : fermer le dernier bureau|list-remove-symbolic|/usr/bin/linxos-bureaux fermer"
+  "Terminal : nouveau terminal|utilities-terminal-symbolic|xfce4-terminal"
+  "Terminal : terminal déroulant (Super+²)|utilities-terminal-symbolic|xfce4-terminal --drop-down"
+  "Terminal : session root (pkexec)|dialog-password-symbolic|xfce4-terminal -x pkexec bash -l"
+  "Système : Centre Expert (réglages avancés)|preferences-system-symbolic|/usr/bin/linxos-centre-expert"
+  "Système : diagnostic|utilities-system-monitor-symbolic|xfce4-terminal --title=Diagnostic --geometry=100x40 -x /usr/libexec/linxos/docteur-fenetre"
+  "Système : créer un instantané maintenant|document-save-symbolic|pkexec /usr/sbin/linxos-instantane creer manuel >/dev/null && zenity --notification --text='Instantané créé : le système pourra revenir à cet état.'"
+  "Système : restauration (instantanés)|document-revert-symbolic|/usr/bin/linxos-restauration"
+  "Système : nettoyage|edit-clear-symbolic|/usr/bin/linxos-nettoyage"
+  "Système : gestionnaire des tâches|utilities-system-monitor-symbolic|/usr/bin/linxos-taches"
+  "Système : journal du système (en direct)|text-x-generic-symbolic|xfce4-terminal --title=Journal -x journalctl -f -n 200"
+  "Système : services en échec|dialog-warning-symbolic|xfce4-terminal --title=Services -x sh -c 'systemctl --failed; echo; read -r -p Entrée _'"
+  "Système : temps de démarrage détaillé|appointment-soon-symbolic|xfce4-terminal --title=Démarrage --geometry=110x40 -x sh -c 'systemd-analyze; systemd-analyze blame | head -30; echo; read -r -p Entrée _'"
+  "Système : mettre à jour maintenant|software-update-available-symbolic|xfce4-terminal --title='Mise à jour' -x sh -c 'pkexec sh -c \"apt-get update && apt-get full-upgrade -y\"; flatpak update -y; echo; read -r -p Entrée _'"
+  "Système : outils Expert (cyber, dev, VM)|applications-engineering-symbolic|/usr/bin/linxos-interface --outils-expert"
+  "Réseau : partage de connexion (QR code)|network-wireless-hotspot-symbolic|/usr/bin/linxos-partage-connexion"
+  "Réseau : connexions et ports ouverts|network-workgroup-symbolic|xfce4-terminal --title=Réseau --geometry=120x40 -x sh -c 'ip -br a; echo; ss -tunap 2>/dev/null | head -60; echo; read -r -p Entrée _'"
+  "Réseau : paramètres|preferences-system-network-symbolic|nm-connection-editor"
+  "Affichage : éclairage nocturne activé|weather-clear-night-symbolic|/usr/bin/linxos-jour-nuit eclairage oui"
+  "Affichage : éclairage nocturne automatique|weather-clear-night-symbolic|/usr/bin/linxos-jour-nuit eclairage auto"
+  "Affichage : éclairage nocturne désactivé|weather-clear-symbolic|/usr/bin/linxos-jour-nuit eclairage non"
+  "Affichage : écrans|video-display-symbolic|xfce4-display-settings"
+  "Affichage : mode performances (effets)|power-profile-performance-symbolic|/usr/bin/linxos-interface --performances"
+  "Affichage : moniteur sur le bureau|utilities-system-monitor-symbolic|/usr/bin/linxos-interface --moniteur"
+  "Capture : zone, copiée|camera-photo-symbolic|xfce4-screenshooter -r -c"
+  "Capture : écran entier|camera-photo-symbolic|xfce4-screenshooter -f"
+  "Interface : changer (Expert, Windows, macOS, Lite)|preferences-desktop-theme-symbolic|/usr/bin/linxos-interface"
+  "Fichiers : dossier personnel|user-home-symbolic|thunar"
+  "Fichiers : transfert depuis Windows|drive-harddisk-symbolic|/usr/bin/linxos-migration"
+  "Applications : magasin (Flathub)|system-software-install-symbolic|/usr/bin/linxos-applis"
+  "Session : verrouiller|system-lock-screen-symbolic|xflock4"
+  "Session : se déconnecter|system-log-out-symbolic|xfce4-session-logout --logout"
+  "Session : redémarrer|system-reboot-symbolic|xfce4-session-logout --reboot"
+  "Session : éteindre|system-shutdown-symbolic|xfce4-session-logout --halt"
+)
+ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo Adwaita)
+i=$(for a in "${ACTIONS[@]}"; do IFS='|' read -r l ic _ <<<"$a"; printf '%s\0icon\x1f%s\n' "$l" "$ic"; done \
+    | rofi -kb-cancel "Escape,Control+g,Super_L,Super_R" -dmenu -i -p "›" -no-custom -show-icons -icon-theme "$ICONES" \
+           -matching fuzzy -sort -sorting-method fzf -format i -theme /usr/share/linxos/rofi/palette.rasi) || exit 0
+[ -n "$i" ] || exit 0
+IFS='|' read -r _ _ cmd <<<"${ACTIONS[$i]}"
+exec sh -c "$cmd"

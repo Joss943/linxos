@@ -22,3 +22,9 @@ until pgrep -x xfce4-panel >/dev/null || pgrep -x enlightenment >/dev/null; do s
 sleep 45
 mesure "session ouverte"
 { echo "=== EFFETS"; pgrep -a picom || echo "picom ne tourne pas"; for j in /home/*/.cache/linxos-picom.log; do echo "-- $j"; tail -8 "$j"; done; echo "=== FIN"; } > /dev/ttyS0 2>&1
+{ echo "=== INSTANTANES"; findmnt -no FSTYPE,SOURCE /; /usr/sbin/linxos-instantane liste
+  echo "--- création d'un instantané manuel"; /usr/sbin/linxos-instantane creer manuel; /usr/sbin/linxos-instantane liste
+  echo "--- entrées du menu de démarrage : $(grep -c "menuentry 'Instantané" /boot/grub/grub.cfg)"
+  echo "--- docteur"; /usr/bin/linxos-docteur 2>&1 | tail -45
+  echo "--- DNS"; resolvectl status 2>&1 | head -8; getent hosts deb.debian.org
+  echo "=== FIN"; } > /dev/ttyS0 2>&1

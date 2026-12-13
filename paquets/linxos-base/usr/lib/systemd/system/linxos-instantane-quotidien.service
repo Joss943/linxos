@@ -1,0 +1,10 @@
+[Unit]
+Description=Lynx OS : instantané quotidien du système
+ConditionPathIsMountPoint=/.instantanes
+ConditionKernelCommandLine=!linxos.instantane
+
+[Service]
+Type=oneshot
+Nice=19
+IOSchedulingClass=idle
+ExecStart=/usr/sbin/linxos-instantane creer quotidien

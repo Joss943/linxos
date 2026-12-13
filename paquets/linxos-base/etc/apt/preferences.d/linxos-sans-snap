@@ -1,0 +1,4 @@
+# Lynx OS : pas de Snap (les applications viennent de Flathub, isolées et légères)
+Package: snapd
+Pin: release *
+Pin-Priority: -10

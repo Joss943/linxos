@@ -1,0 +1,18 @@
+#!/bin/sh
+# Lynx OS : bureaux virtuels façon Windows 11 (Win+Ctrl+D, Win+Ctrl+F4).
+#   linxos-bureaux ajouter   nouveau bureau, affiché tout de suite
+#   linxos-bureaux fermer    ferme le dernier bureau (ses fenêtres vont sur le précédent)
+n=$(xfconf-query -c xfwm4 -p /general/workspace_count 2>/dev/null || echo 1)
+case "$1" in
+  ajouter)
+    [ "$n" -lt 10 ] || exit 0
+    xfconf-query -c xfwm4 -p /general/workspace_count -s $((n + 1))
+    sleep 0.2; /usr/bin/linxos-ancrage bureau "$n" ;;
+  fermer)
+    [ "$n" -gt 1 ] || exit 0
+    c=$(/usr/bin/linxos-ancrage bureau-courant 2>/dev/null || echo 0)
+    xfconf-query -c xfwm4 -p /general/workspace_count -s $((n - 1))
+    [ "$c" -ge $((n - 1)) ] && /usr/bin/linxos-ancrage bureau $((n - 2)) ;;
+  *) echo "usage : linxos-bureaux ajouter|fermer" >&2; exit 2 ;;
+esac
+exit 0

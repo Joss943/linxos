@@ -4,10 +4,14 @@ Architecture: all
 Maintainer: Joss943 <https://github.com/Joss943/linxos>
 Section: admin
 Priority: optional
-Depends: systemd-zram-generator, systemd-oomd, ca-certificates, nftables, apparmor, unattended-upgrades
+Depends: systemd-zram-generator, systemd-oomd, ca-certificates, nftables, apparmor, unattended-upgrades,
+ btrfs-progs, grub-common, util-linux
+Recommends: systemd-resolved
 Homepage: https://github.com/Joss943/linxos
 Description: Lynx OS - base du système
  Réglages mémoire (zram zstd, MGLRU, swappiness), allègement d'APT et de dpkg,
  identité Lynx OS et dépôt de mises à jour Lynx. Sécurité : pare-feu nftables
  (entrées refusées), AppArmor, durcissement du noyau, correctifs de sécurité
- automatiques.
+ automatiques, DNS chiffré, Snap bloqué. Instantanés du système (btrfs) avant
+ chaque mise à jour et chaque jour, retour arrière depuis le menu de démarrage,
+ diagnostic (linxos-docteur) et entretien.

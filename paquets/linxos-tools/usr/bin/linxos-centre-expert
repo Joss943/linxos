@@ -1,0 +1,312 @@
+#!/usr/bin/python3
+"""Lynx OS : Centre Expert, tous les réglages avancés au même endroit.
+
+Fenêtres et bureaux, réseau et confidentialité, mémoire, sécurité, instantanés,
+outils. Les réglages de session s'appliquent tout de suite (xfconf) ; ceux du
+système passent par pkexec et linxos-entretien (mot de passe administrateur).
+Rien ne tourne en arrière-plan : la fenêtre se ferme, tout est libéré.
+"""
+import os
+import platform
+import shutil
+import subprocess
+import threading
+
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import GLib, Gtk  # noqa: E402
+
+ENTRETIEN = "/usr/sbin/linxos-entretien"
+CONF = os.path.expanduser("~/.config/linxos")
+
+
+def sortie(*args):
+    try:
+        return subprocess.run(list(args), capture_output=True, text=True, timeout=30).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def xfconf(canal, prop, defaut=""):
+    v = sortie("xfconf-query", "-c", canal, "-p", prop)
+    return v if v else defaut
+
+
+def xfconf_ecrire(canal, prop, type_, valeur):
+    subprocess.run(["xfconf-query", "-c", canal, "-p", prop, "-n", "-t", type_, "-s", str(valeur)],
+                   capture_output=True)
+
+
+def raccourci(touche, commande):
+    p = f"/commands/custom/{touche}"
+    if commande:
+        xfconf_ecrire("xfce4-keyboard-shortcuts", p, "string", commande)
+    else:
+        subprocess.run(["xfconf-query", "-c", "xfce4-keyboard-shortcuts", "-p", p, "-r"], capture_output=True)
+
+
+def lancer(*cmd):
+    subprocess.Popen(list(cmd), start_new_session=True)
+
+
+class Centre(Gtk.Window):
+    def __init__(self):
+        super().__init__(title="Centre Expert")
+        self.set_default_size(820, 600)
+        self.set_position(Gtk.WindowPosition.CENTER)
+        self.set_icon_name("preferences-system")
+        self.connect("destroy", Gtk.main_quit)
+        self.etat = dict(l.split("=", 1) for l in sortie(ENTRETIEN, "etat").splitlines() if "=" in l)
+        self.occupe = False
+
+        boite = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.add(boite)
+        corps = Gtk.Box()
+        boite.pack_start(corps, True, True, 0)
+        self.pile = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=120)
+        cote = Gtk.StackSidebar(stack=self.pile)
+        cote.set_size_request(200, -1)
+        corps.pack_start(cote, False, False, 0)
+        corps.pack_start(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL), False, False, 0)
+        corps.pack_start(self.pile, True, True, 0)
+        self.barre = Gtk.Label(xalign=0, margin=8)
+        self.barre.get_style_context().add_class("dim-label")
+        boite.pack_end(self.barre, False, False, 0)
+        boite.pack_end(Gtk.Separator(), False, False, 0)
+
+        self.page_fenetres()
+        self.page_reseau()
+        self.page_systeme()
+        self.page_securite()
+        self.page_outils()
+        self.page_infos()
+        self.show_all()
+
+    # --- construction ---------------------------------------------------------
+    def page(self, nom, titre):
+        defil = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=18)
+        defil.add(b)
+        self.pile.add_titled(defil, nom, titre)
+        return b
+
+    def section(self, page, texte):
+        l = Gtk.Label(xalign=0, margin_top=10)
+        l.set_markup(f"<b>{GLib.markup_escape_text(texte)}</b>")
+        page.pack_start(l, False, False, 0)
+        lb = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+        cadre = Gtk.Frame()
+        cadre.add(lb)
+        page.pack_start(cadre, False, False, 0)
+        return lb
+
+    def ligne(self, lb, titre, aide, widget):
+        r = Gtk.Box(spacing=12, margin=10)
+        t = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        t.pack_start(Gtk.Label(label=titre, xalign=0), False, False, 0)
+        if aide:
+            a = Gtk.Label(label=aide, xalign=0, wrap=True, max_width_chars=60)
+            a.get_style_context().add_class("dim-label")
+            t.pack_start(a, False, False, 0)
+        r.pack_start(t, True, True, 0)
+        widget.set_valign(Gtk.Align.CENTER)
+        r.pack_end(widget, False, False, 0)
+        lb.add(r)
+
+    def interrupteur(self, lb, titre, aide, actif, rappel):
+        s = Gtk.Switch(active=actif)
+        s.connect("notify::active", lambda w, _p: rappel(w.get_active()))
+        self.ligne(lb, titre, aide, s)
+        return s
+
+    def choix(self, lb, titre, aide, options, actuel, rappel):
+        c = Gtk.ComboBoxText()
+        for cle, texte in options:
+            c.append(cle, texte)
+        c.set_active_id(actuel)
+        c.connect("changed", lambda w: rappel(w.get_active_id()))
+        self.ligne(lb, titre, aide, c)
+        return c
+
+    def bouton(self, lb, titre, aide, texte, rappel):
+        b = Gtk.Button(label=texte)
+        b.connect("clicked", lambda *_: rappel())
+        self.ligne(lb, titre, aide, b)
+
+    # --- réglages système (pkexec) ----------------------------------------------
+    def systeme(self, cle, valeur):
+        if self.occupe:
+            return
+        self.occupe = True
+        self.barre.set_text(f"Application : {cle} → {valeur}…")
+
+        def travail():
+            r = subprocess.run(["pkexec", ENTRETIEN, "regler", cle, valeur], capture_output=True, text=True)
+            msg = (r.stdout + r.stderr).strip().splitlines()
+            GLib.idle_add(fin, r.returncode, msg[-1] if msg else "")
+
+        def fin(code, msg):
+            self.occupe = False
+            if code == 0:
+                self.etat[cle] = valeur
+                self.barre.set_text("Appliqué. " + msg)
+            else:
+                self.barre.set_text("Non appliqué (" + (msg or "annulé") + ").")
+        threading.Thread(target=travail, daemon=True).start()
+
+    # --- pages ------------------------------------------------------------------
+    def page_fenetres(self):
+        p = self.page("fenetres", "Fenêtres et bureaux")
+        lb = self.section(p, "Bureaux virtuels")
+        n = Gtk.SpinButton.new_with_range(1, 10, 1)
+        n.set_value(int(xfconf("xfwm4", "/general/workspace_count", "4")))
+        n.connect("value-changed", lambda w: xfconf_ecrire("xfwm4", "/general/workspace_count", "int", int(w.get_value())))
+        self.ligne(lb, "Nombre de bureaux", "Super+Page préc./suiv. pour passer de l'un à l'autre.", n)
+        self.interrupteur(lb, "Passer au bureau voisin au bord de l'écran",
+                          "En y faisant glisser une fenêtre.",
+                          xfconf("xfwm4", "/general/wrap_windows", "true") == "true",
+                          lambda v: xfconf_ecrire("xfwm4", "/general/wrap_windows", "bool", str(v).lower()))
+        lb = self.section(p, "Comportement")
+        self.interrupteur(lb, "Le focus suit la souris",
+                          "La fenêtre sous le pointeur reçoit le clavier, sans clic.",
+                          xfconf("xfwm4", "/general/click_to_focus", "true") == "false",
+                          lambda v: xfconf_ecrire("xfwm4", "/general/click_to_focus", "bool", str(not v).lower()))
+        self.interrupteur(lb, "Déplacer avec Super + glisser",
+                          "Super + clic gauche pour déplacer, Super + clic droit pour redimensionner.",
+                          xfconf("xfwm4", "/general/easy_click", "Alt") == "Super",
+                          lambda v: xfconf_ecrire("xfwm4", "/general/easy_click", "string", "Super" if v else "Alt"))
+        self.interrupteur(lb, "Ancrage aux bords et aux autres fenêtres", None,
+                          xfconf("xfwm4", "/general/snap_to_windows", "true") == "true",
+                          lambda v: (xfconf_ecrire("xfwm4", "/general/snap_to_windows", "bool", str(v).lower()),
+                                     xfconf_ecrire("xfwm4", "/general/tile_on_move", "bool", str(v).lower())))
+        lb = self.section(p, "Touche Super seule")
+        actuel = xfconf("xfce4-keyboard-shortcuts", "/commands/custom/Super_L", "/usr/bin/linxos-activites")
+        opts = [("/usr/bin/linxos-activites", "Vue d'ensemble (Activités)"),
+                ("/usr/bin/linxos-palette", "Palette de commandes"),
+                ("/usr/bin/linxos-spotlight", "Recherche")]
+        self.choix(lb, "Action", None, opts, actuel if actuel in dict(opts) else opts[0][0],
+                   lambda v: raccourci("Super_L", v))
+        lb = self.section(p, "Raccourcis Expert")
+        for touches, quoi in [("Super+Maj+P", "palette de commandes"), ("Super+T", "mosaïque des fenêtres"),
+                              ("Super+²", "terminal déroulant"), ("Super+Entrée", "terminal"),
+                              ("Super+flèches", "moitiés, quarts, agrandir"), ("Super+Maj+←/→", "vers l'autre écran"),
+                              ("Super+Origine", "réduire les autres fenêtres"), ("Super+Z", "dispositions"),
+                              ("Super+1…4", "aller au bureau 1 à 4"), ("Super+Maj+1…4", "envoyer la fenêtre au bureau")]:
+            self.ligne(lb, quoi, None, Gtk.Label(label=touches))
+
+    def page_reseau(self):
+        p = self.page("reseau", "Réseau et vie privée")
+        lb = self.section(p, "Noms de domaine (DNS)")
+        self.choix(lb, "Serveur DNS", "Quad9 (Suisse) bloque aussi les domaines malveillants connus.",
+                   [("quad9", "Quad9 (par défaut)"), ("cloudflare", "Cloudflare"), ("mullvad", "Mullvad"),
+                    ("fai", "Celui du réseau (box)")], self.etat.get("dns", "quad9"),
+                   lambda v: self.systeme("dns", v))
+        self.choix(lb, "DNS chiffré (DNS sur TLS)",
+                   "Strict : jamais de DNS en clair, mais certains réseaux publics peuvent bloquer.",
+                   [("opportuniste", "Quand c'est possible"), ("strict", "Toujours (strict)")],
+                   self.etat.get("dot", "opportuniste"), lambda v: self.systeme("dot", v))
+        lb = self.section(p, "Confidentialité")
+        self.interrupteur(lb, "Adresse MAC différente par réseau Wi-Fi",
+                          "Les bornes Wi-Fi ne peuvent plus suivre l'ordinateur d'un lieu à l'autre.",
+                          self.etat.get("mac") == "aleatoire",
+                          lambda v: self.systeme("mac", "aleatoire" if v else "fixe"))
+        lb = self.section(p, "Accès à distance")
+        if self.etat.get("ssh") == "absent":
+            self.interrupteur(lb, "Serveur SSH", "Sera installé (openssh-server). Ouvert au réseau local seulement.",
+                              False, lambda v: self.systeme("ssh", "oui" if v else "non"))
+        else:
+            self.interrupteur(lb, "Serveur SSH", "Port 22 ouvert au réseau local seulement.",
+                              self.etat.get("ssh") == "oui", lambda v: self.systeme("ssh", "oui" if v else "non"))
+        self.bouton(lb, "Partage de connexion", "Point d'accès Wi-Fi avec QR code.", "Ouvrir",
+                    lambda: lancer("/usr/bin/linxos-partage-connexion"))
+
+    def page_systeme(self):
+        p = self.page("systeme", "Mémoire et performances")
+        lb = self.section(p, "Mémoire")
+        self.choix(lb, "Taille de la mémoire compressée (zram)", "Pris en compte au prochain démarrage.",
+                   [("25", "25 % de la mémoire"), ("50", "50 %"), ("100", "100 % (par défaut)"), ("150", "150 %")],
+                   self.etat.get("zram", "100"), lambda v: self.systeme("zram", v))
+        s = Gtk.SpinButton.new_with_range(10, 200, 10)
+        s.set_value(int(self.etat.get("swappiness", "180") or 180))
+        b = Gtk.Box(spacing=6)
+        b.pack_start(s, False, False, 0)
+        ok = Gtk.Button(label="Appliquer")
+        ok.connect("clicked", lambda *_: self.systeme("swappiness", str(int(s.get_value()))))
+        b.pack_start(ok, False, False, 0)
+        self.ligne(lb, "Swappiness", "Haut (180) : compresse tôt, garde le cache de fichiers. Bas : l'inverse.", b)
+        lb = self.section(p, "Effets et affichage")
+        self.interrupteur(lb, "Mode performances", "Coupe transparence, ombres et animations.",
+                          os.path.exists(os.path.join(CONF, "performances")),
+                          lambda v: lancer("/usr/bin/linxos-interface", "--performances", "on" if v else "off"))
+        self.interrupteur(lb, "Moniteur sur le bureau", "Processeur, mémoire, réseau sur le fond d'écran.",
+                          not os.path.exists(os.path.join(CONF, "sans-moniteur")),
+                          lambda v: lancer("/usr/bin/linxos-interface", "--moniteur", "on" if v else "off"))
+        nuit = "auto" if os.path.exists(os.path.join(CONF, "eclairage-auto")) else \
+            "oui" if os.path.exists(os.path.join(CONF, "eclairage-nocturne")) else "non"
+        self.choix(lb, "Éclairage nocturne", "Teinte chaude le soir.",
+                   [("non", "Désactivé"), ("oui", "Activé"), ("auto", "Automatique (coucher du soleil)")], nuit,
+                   lambda v: lancer("/usr/bin/linxos-jour-nuit", "eclairage", v))
+        lb = self.section(p, "Analyse")
+        self.bouton(lb, "Temps de démarrage", "Détail service par service.", "Afficher",
+                    lambda: lancer("xfce4-terminal", "--title=Démarrage", "--geometry=110x40", "-x", "sh", "-c",
+                                   "systemd-analyze; echo; systemd-analyze blame | head -40; echo; "
+                                   "systemd-analyze critical-chain; read -r -p 'Entrée pour fermer ' _"))
+        self.bouton(lb, "Gestionnaire des tâches", None, "Ouvrir", lambda: lancer("/usr/bin/linxos-taches"))
+
+    def page_securite(self):
+        p = self.page("securite", "Sécurité et restauration")
+        lb = self.section(p, "Instantanés du système")
+        dispo = subprocess.run(["/usr/sbin/linxos-instantane", "disponible"]).returncode == 0
+        if dispo:
+            self.interrupteur(lb, "Instantané quotidien", "En plus de ceux pris avant chaque mise à jour.",
+                              self.etat.get("instantanes") == "oui",
+                              lambda v: self.systeme("instantanes", "oui" if v else "non"))
+        self.bouton(lb, "Restauration du système", None if dispo else "Indisponible : système installé sans btrfs.",
+                    "Ouvrir", lambda: lancer("/usr/bin/linxos-restauration"))
+        lb = self.section(p, "Santé")
+        self.bouton(lb, "Diagnostic", "Une vingtaine de vérifications, avec correctifs sûrs.", "Lancer",
+                    lambda: lancer("xfce4-terminal", "--title=Diagnostic", "--geometry=100x40", "-x",
+                                   "/usr/libexec/linxos/docteur-fenetre"))
+        self.bouton(lb, "Nettoyage", "Caches, anciens noyaux, journal.", "Lancer", lambda: lancer("/usr/bin/linxos-nettoyage"))
+        lb = self.section(p, "Protections actives")
+        for texte in ["Pare-feu : connexions entrantes refusées", "AppArmor : programmes confinés",
+                      "Noyau durci (pointeurs, ptrace, BPF, kexec)", "Correctifs de sécurité automatiques",
+                      "Snap bloqué ; applications Flathub isolées"]:
+            self.ligne(lb, texte, None, Gtk.Image.new_from_icon_name("emblem-ok-symbolic", Gtk.IconSize.BUTTON))
+
+    def page_outils(self):
+        p = self.page("outils", "Outils Expert")
+        lb = self.section(p, "Paquets")
+        installe = shutil.which("nmap") is not None
+        self.bouton(lb, "Outils Expert", "Cybersécurité, développement, bases de données, virtualisation (~600 Mo).",
+                    "Installés" if installe else "Installer",
+                    lambda: lancer("/usr/bin/linxos-interface", "--outils-expert"))
+        self.bouton(lb, "Kali Linux dans un conteneur", "Tous les outils de Kali, isolés du système.", "Ouvrir",
+                    lambda: lancer("/usr/bin/linxos-kali"))
+        self.bouton(lb, "Magasin d'applications", "Flathub (Bazaar).", "Ouvrir", lambda: lancer("/usr/bin/linxos-applis"))
+        lb = self.section(p, "Terminal")
+        self.bouton(lb, "Terminal déroulant", "Super+² l'ouvre et le referme.", "Ouvrir",
+                    lambda: lancer("xfce4-terminal", "--drop-down"))
+        self.bouton(lb, "Session administrateur", "Terminal root (mot de passe demandé).", "Ouvrir",
+                    lambda: lancer("xfce4-terminal", "-x", "pkexec", "bash", "-l"))
+        self.bouton(lb, "Journal du système", "En direct.", "Ouvrir",
+                    lambda: lancer("xfce4-terminal", "--title=Journal", "-x", "journalctl", "-f", "-n", "200"))
+
+    def page_infos(self):
+        p = self.page("infos", "Informations")
+        lb = self.section(p, "Ce système")
+        mem = sortie("free", "-h", "--si").splitlines()
+        racine = sortie("findmnt", "-no", "FSTYPE,SOURCE", "/")
+        for titre, valeur in [("Noyau", platform.release()),
+                              ("Démarré depuis", sortie("uptime", "-p").replace("up ", "")),
+                              ("Mémoire", " ".join(mem[1].split()[1:3]) if len(mem) > 1 else "?"),
+                              ("Système de fichiers", racine),
+                              ("Interface", open(os.path.join(CONF, "interface")).read().strip()
+                               if os.path.exists(os.path.join(CONF, "interface")) else "expert")]:
+            l = Gtk.Label(label=valeur, selectable=True)
+            self.ligne(lb, titre, None, l)
+
+
+if __name__ == "__main__":
+    Centre()
+    Gtk.main()
