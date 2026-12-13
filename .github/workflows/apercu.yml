@@ -33,6 +33,7 @@ jobs:
       - name: Lancer chaque interface, captures et RAM
         run: |
           useradd -m -s /bin/bash -G video,audio -c "Camille Martin" lynx
+          [ "$(/usr/libexec/linxos/linxos-calcul-mode --eval '2*(3+4)')" = 14 ]
           mkdir -p /home/lynx/.config/linxos
           touch /home/lynx/.config/linxos/bienvenue-ok /home/lynx/.config/linxos/interface-ok /home/lynx/.config/linxos/expert-propose
           chown -R lynx:lynx /home/lynx
@@ -51,7 +52,7 @@ jobs:
               printf "%6d  %s\n" $((kb/1024)) "$n"
             done | sort -rn > "/tmp/ram-$1.txt"
             cat "/tmp/ram-$1.txt"
-            awk '{s+=$1} END{print "TOTAL " s " Mo (serveur graphique compris)"}' "/tmp/ram-$1.txt"
+            awk '$2=="Xvfb"{x+=$1; next} {s+=$1} END{printf "TOTAL_SESSION_HORS_XVFB %d Mo\nTOTAL_AVEC_XVFB %d Mo\n",s,s+x}' "/tmp/ram-$1.txt"
             echo "Processus : $(wc -l < "/tmp/ram-$1.txt")  |  greffons à part (wrapper) : $(grep -c wrapper "/tmp/ram-$1.txt")"
             echo
           } >> captures/ram.txt
@@ -95,6 +96,23 @@ jobs:
               /tmp/ram.sh "$I"
               case $I in
                 expert)
+                  grep -q 'linxos-moniteur' "/tmp/ram-$I.txt" || { echo "Moniteur Expert absent"; exit 1; }
+                  echo "Moniteur Expert : visible par défaut OK" >> captures/ram.txt ;;
+                windows)
+                  grep -q 'linxos-moniteur' "/tmp/ram-$I.txt" && { echo "Moniteur Windows visible par défaut"; exit 1; }
+                  linxos-interface --moniteur on; sleep 1
+                  pgrep -x linxos-moniteur >/dev/null || { echo "Activation manuelle du moniteur échouée"; exit 1; }
+                  linxos-interface --moniteur relancer; sleep 1
+                  pgrep -x linxos-moniteur >/dev/null || { echo "La préférence manuelle on n'est pas persistante"; exit 1; }
+                  linxos-interface --moniteur auto; sleep 1
+                  pgrep -x linxos-moniteur >/dev/null && { echo "Le profil Windows n'a pas rétabli auto"; exit 1; }
+                  echo "Moniteur Windows : caché en auto, réactivation manuelle et retour auto OK" >> captures/ram.txt ;;
+                macos)
+                  grep -q 'linxos-moniteur' "/tmp/ram-$I.txt" && { echo "Moniteur macOS visible par défaut"; exit 1; }
+                  echo "Moniteur macOS : masqué par défaut OK" >> captures/ram.txt ;;
+              esac
+              case $I in
+                expert)
                   linxos-activites & sleep 5; cap 2-expert-activites; pkill -x rofi; sleep 1
                   # Mosaïque (Super+T), palette de commandes (Super+Maj+P), Centre Expert
                   thunar /usr & sleep 3; thunar /etc & sleep 3; mousepad & sleep 4
@@ -120,6 +138,11 @@ jobs:
                   else echo "!! Menu Démarrer : lancement KO" >> captures/ram.txt; fi
                   pkill -x xfce4-terminal; pkill -x rofi; sleep 1
                   linxos-reglages-rapides & sleep 3; cap 5d-windows-reglages-rapides; pkill -x rofi; sleep 1
+                  linxos-reglages-rapides & sleep 3
+                  W=$(xdotool getwindowfocus); WIDTH=$(xdotool getwindowgeometry --shell "$W" | awk -F= '/^WIDTH=/{print $2}')
+                  [ "${WIDTH:-0}" -ge 420 ] || { echo "Réglages rapides Windows : largeur ${WIDTH:-0}px"; exit 1; }
+                  echo "Réglages rapides Windows : grille capturée (${WIDTH}px)" >> captures/ram.txt
+                  pkill -x rofi; sleep 1
                   linxos-menu-rapide & sleep 3; cap 5e-windows-menu-rapide; pkill -x rofi; sleep 1
                   linxos-demarrer --securite & sleep 3; cap 5g-windows-ctrl-alt-suppr; pkill -x rofi; sleep 1
                   thunar /home/lynx & sleep 4; cap 5f-windows-explorateur; pkill -x thunar; sleep 1
@@ -147,8 +170,16 @@ jobs:
                 macos)
                   thunar /home/lynx & sleep 5; cap 6a-macos-fichiers
                   xwininfo -root -tree | grep -iE "xfce4-panel|wrapper" | grep -v "10x10" > /tmp/barre-macos.txt 2>&1
-                  linxos-spotlight & sleep 3; cap 6b-macos-spotlight; pkill -x rofi; sleep 1
-                  linxos-reglages-rapides & sleep 3; cap 6d-macos-centre-controle; pkill -x rofi; sleep 1
+                  linxos-spotlight & sleep 3; xdotool type --delay 80 '2*(3+4)'; sleep 2
+                  cap 6b-macos-spotlight; xdotool key Return; sleep 2
+                  CALC=$(xclip -o -selection clipboard 2>/dev/null || true)
+                  [ "$CALC" = 14 ] || { echo "Spotlight calcul/copie : attendu 14, obtenu '${CALC}'"; exit 1; }
+                  echo "Spotlight calcul/copie : 2*(3+4) = $CALC" >> captures/ram.txt
+                  linxos-reglages-rapides & sleep 3
+                  W=$(xdotool getwindowfocus); WIDTH=$(xdotool getwindowgeometry --shell "$W" | awk -F= '/^WIDTH=/{print $2}')
+                  [ "${WIDTH:-0}" -ge 420 ] || { echo "Centre de contrôle macOS : largeur ${WIDTH:-0}px"; exit 1; }
+                  echo "Centre de contrôle macOS : grille capturée (${WIDTH}px)" >> captures/ram.txt
+                  cap 6d-macos-centre-controle; pkill -x rofi; sleep 1
                   xfce4-popup-applicationsmenu & sleep 3; cap 6c-macos-menu-logo; xdotool key Escape; sleep 1
                   pkill -x thunar; sleep 1
                   taches super+alt+Escape 6e-macos-forcer-quitter --forcer; pkill -x linxos-taches; sleep 1
@@ -195,7 +226,7 @@ jobs:
             kill $G 2>/dev/null; sleep 1
           done
           { echo "== bibliothèques chargées seulement par l écran de connexion Windows"; comm -23 /tmp/so-windows.txt /tmp/so-macos.txt; } >> captures/ram.txt 2>&1
-          echo "Serveur graphique de test (Xvfb, compté ci-dessus) : $(( $(awk '/^Pss:/{print $2}' /proc/$XP/smaps_rollup)/1024 )) Mo" >> captures/ram.txt
+          echo "Serveur graphique de test Xvfb (référence séparée) : $(( $(awk '/^Pss:/{print $2}' /proc/$XP/smaps_rollup)/1024 )) Mo" >> captures/ram.txt
           SESSION
           chmod +x /tmp/session.sh
           su lynx -c /tmp/session.sh
@@ -214,6 +245,9 @@ jobs:
           grep -q "mosaïque 0x[0-9a-f]* : gauche" captures/ram.txt || { echo "Super+T : pas de mosaïque"; exit 1; }
           grep -q "bureaux après Win+Ctrl+D : 2, affiché 1" captures/ram.txt || { echo "Win+Ctrl+D : pas de nouveau bureau"; exit 1; }
           for i in expert windows macos lite; do grep -q "== $i :" captures/ram.txt || { echo "Mesure manquante : $i"; exit 1; }; done
+          [ "$(grep -c 'TOTAL_SESSION_HORS_XVFB' captures/ram.txt)" -ge 4 ] || { echo "Total hors Xvfb manquant"; exit 1; }
+          grep -q "Spotlight calcul/copie : 2\*(3+4) = 14" captures/ram.txt || { echo "La calculatrice Spotlight échoue"; exit 1; }
+          for p in Expert Windows macOS; do grep -q "Moniteur $p :" captures/ram.txt || { echo "Test du moniteur manquant : $p"; exit 1; }; done
 
       - uses: actions/upload-artifact@v4
         with:

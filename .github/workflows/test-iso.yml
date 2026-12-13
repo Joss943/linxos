@@ -110,6 +110,10 @@ jobs:
           cat captures/disque-gui.txt
           grep -q "raison=installation" captures/disque-gui.txt || { echo "Instantané d'installation absent"; exit 1; }
           grep -q "menuentry 'Instantané 1" captures/disque-gui.txt || { echo "Instantané absent du menu de démarrage"; exit 1; }
+          CALC=$(sudo chroot /mnt/g /usr/libexec/linxos/linxos-calcul-mode --eval '2*(3+4)')
+          echo "QEMU installée : 2*(3+4) = $CALC" | tee captures/calcul-qemu.txt
+          [ "$CALC" = 14 ] || { echo "Calculatrice Rust absente ou incorrecte dans le système installé"; exit 1; }
+          sudo chroot /mnt/g dpkg-query -W -f='${Status}\n' xclip | grep -q 'install ok installed' || { echo "xclip absent du système installé"; exit 1; }
           sudo sh tests/injecter-sonde.sh /mnt/g   # sonde de mémoire (test seulement)
           sudo umount -R /mnt/g; sudo losetup -d "$L"
       - name: Démarrer le disque installé, écran de connexion puis session (UEFI sur 4 Go, BIOS sur 384 Mo)
