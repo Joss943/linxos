@@ -74,7 +74,7 @@ jobs:
           cap() { import -window root "captures/$1.png"; }
           for I in expert windows macos; do
             # 1. Choisir l'interface, puis fermer la session
-            dbus-run-session -- bash -c "startxfce4 >/tmp/xfce-\$0.log 2>&1 & sleep 30; linxos-interface \$0 >/tmp/\$0.log 2>&1; sleep 10" $I
+            dbus-run-session -- bash -c "startxfce4 >/tmp/xfce-\$0.log 2>&1 & sleep 30; linxos-interface \$0 >/tmp/\$0.log 2>&1; sleep 14; import -window root captures/0-\$0-apres-changement.png; echo \"barres après changement (\$0) : \$(xfconf-query -c xfce4-panel -p /panels | grep -E '^[0-9]+\$' | tr '\n' ' ')\" >> captures/ram.txt; pkill -x zenity; sleep 2" $I
             fin
             # 2. Session neuve : ce que voit l'utilisateur à la connexion suivante
             dbus-run-session -- bash -c '
@@ -211,6 +211,7 @@ jobs:
           grep -q "lancement OK" captures/ram.txt || { echo "Le menu Démarrer ne lance pas les applications"; exit 1; }
           grep -q "ancrage Win+Gauche : gauche" captures/ram.txt || { echo "Win+Gauche n ancre pas la fenêtre"; exit 1; }
           grep -q "ancrage Win+Haut : haut-gauche" captures/ram.txt || { echo "Win+Haut ne passe pas au quart"; exit 1; }
+          grep -q "barres après changement (expert) : 1 3" captures/ram.txt || { echo "Expert : dock absent après changement d interface"; exit 1; }
           grep -q "mosaïque 0x[0-9a-f]* : gauche" captures/ram.txt || { echo "Super+T : pas de mosaïque"; exit 1; }
           grep -q "bureaux après Win+Ctrl+D : 2, affiché 1" captures/ram.txt || { echo "Win+Ctrl+D : pas de nouveau bureau"; exit 1; }
           for i in expert windows macos lite; do grep -q "== $i :" captures/ram.txt || { echo "Mesure manquante : $i"; exit 1; }; done

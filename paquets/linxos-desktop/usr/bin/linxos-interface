@@ -79,12 +79,30 @@ lancer_panneau() {
   setsid xfce4-panel >>"$HOME/.cache/linxos-panneau.log" 2>&1 &
   # picom ne redessine pas une barre apparue après lui : il relit l'écran une fois la barre prête
   ( sleep 4; pkill -USR1 -u "$USER" -x picom 2>/dev/null
-    sleep 2; greffons_ok || { echo "greffon manquant : relance" >> "$HOME/.cache/linxos-panneau.log"
-      xfce4-panel -r; sleep 4; pkill -USR1 -u "$USER" -x picom 2>/dev/null; } ) &
+    sleep 2
+    # Toutes les barres de l'interface (dont le dock) doivent être dans la configuration chargée :
+    # sinon l'ancienne configuration a été réécrite par-dessus (xfconfd), on la remet
+    if ! barres_ok; then
+      echo "barre manquante (dock ?) : configuration remise" >> "$HOME/.cache/linxos-panneau.log"
+      panneau "$(actuelle)"; setsid xfce4-panel >>"$HOME/.cache/linxos-panneau.log" 2>&1 &
+      sleep 5; pkill -USR1 -u "$USER" -x picom 2>/dev/null
+    elif ! greffons_ok; then
+      echo "greffon manquant : relance" >> "$HOME/.cache/linxos-panneau.log"
+      xfce4-panel -r; sleep 4; pkill -USR1 -u "$USER" -x picom 2>/dev/null
+    fi ) &
   return 0
 }
 
 # Vrai si chaque greffon externe de la barre a bien son processus (appmenu)
+# Barres prévues par l'interface (panel-1, panel-3…) bien présentes dans la configuration chargée
+barres_ok() {
+  local f="$DIR/$(actuelle)/xfce4-panel.xml" n
+  [ -f "$f" ] || return 0
+  for n in $(sed -n 's/.*<property name="panel-\([0-9]*\)" type="empty">.*/\1/p' "$f"); do
+    xfconf-query -c xfce4-panel -p /panels 2>/dev/null | grep -qx "$n" || return 1
+  done
+  return 0
+}
 greffons_ok() {
   local id nom
   for id in $(xfconf-query -c xfce4-panel -p /panels/panel-1/plugin-ids 2>/dev/null | grep -E '^[0-9]+$'); do
@@ -643,8 +661,7 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
       notifications 2
       pave_tactile false 1
       presse_papiers off
-      reglages_expert
-      [ -n "${DISPLAY:-}" ] && outils_expert auto ;;
+      reglages_expert ;;
     windows)
       panneau windows
       themes_interface windows
@@ -696,6 +713,9 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
   sleep 1
   lancer_panneau
   moniteur relancer          # aux couleurs de la nouvelle interface
+  # Expert : outils proposés une fois la barre et le dock revenus (jamais avant)
+  [ "$1" = expert ] && [ -n "${DISPLAY:-}" ] && { ( sleep 8; outils_expert auto ) >/dev/null 2>&1 & }
+  return 0
 }
 
 case "${1:-}" in
