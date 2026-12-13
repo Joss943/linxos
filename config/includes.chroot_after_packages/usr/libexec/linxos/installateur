@@ -382,13 +382,19 @@ class Installateur(Gtk.Window):
                       "Cet assistant installe Lynx OS sur ton ordinateur, sans Internet. "
                       "Rien n'est modifié avant que tu cliques sur « Installer maintenant ».")
         g = Gtk.Grid(column_spacing=14, row_spacing=12, margin_top=10)
-        points = [("preferences-desktop-locale", "Ta langue, ton clavier et ton fuseau horaire"),
-                  ("drive-harddisk", "Le disque : tout effacer, ou à côté de Windows"),
-                  ("preferences-desktop-theme", "Ton interface : Windows 11, macOS, Expert ou Lite"),
-                  ("system-users", "Ton compte : ce sera le seul de l'ordinateur"),
-                  ("emblem-ok-symbolic", "Environ 10 minutes, puis tu redémarres")]
-        for n, (ic, t) in enumerate(points):
-            g.attach(Gtk.Image.new_from_icon_name(ic, Gtk.IconSize.DND), 0, n, 1, 1)
+        # Plusieurs noms possibles : le premier présent dans le thème d'icônes est pris
+        points = [(("preferences-desktop-locale",), "Ta langue, ton clavier et ton fuseau horaire"),
+                  (("drive-harddisk",), "Le disque : tout effacer, ou à côté de Windows"),
+                  (("preferences-desktop-theme", "preferences-desktop-wallpaper", "video-display",
+                    "preferences-desktop-appearance-symbolic"), "Ton interface : Windows 11, macOS, Expert ou Lite"),
+                  (("system-users",), "Ton compte : ce sera le seul de l'ordinateur"),
+                  (("alarm-symbolic", "appointment-soon", "document-open-recent", "document-open-recent-symbolic",
+                    "emblem-ok-symbolic", "object-select-symbolic"), "Environ 10 minutes, puis tu redémarres")]
+        theme = Gtk.IconTheme.get_default()
+        for n, (noms, t) in enumerate(points):
+            ic = next((x for x in noms if theme.has_icon(x)), None)
+            if ic:
+                g.attach(Gtk.Image.new_from_icon_name(ic, Gtk.IconSize.DND), 0, n, 1, 1)
             g.attach(Gtk.Label(label=t, xalign=0), 1, n, 1, 1)
         b.pack_start(g, False, False, 0)
         info = Gtk.Label(xalign=0, wrap=True, margin_top=16)
