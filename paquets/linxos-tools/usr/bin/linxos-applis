@@ -1,49 +1,44 @@
 #!/bin/bash
-# Lynx OS : choisis les applications à installer (Flathub, sans mot de passe).
-# Rien n'est imposé : un vieux PC reste léger.
+# Lynx OS : magasin d'applications. C'est Bazaar (logiciel libre, Flathub), installé
+# depuis Flathub au premier lancement : rien dans l'ISO, applications isolées du
+# système (Flatpak), sans mot de passe, mises à jour par Flathub.
+#   linxos-applis                     ouvre le magasin (l'installe d'abord si besoin)
+#   linxos-applis --premier-demarrage propose le magasin une seule fois
 set -uo pipefail
+BAZAAR=io.github.kolunmi.Bazaar
 MARK="$HOME/.config/linxos/bienvenue-ok"
-[ "${1:-}" = "--premier-demarrage" ] && [ -f "$MARK" ] && exit 0
-grep -qw 'boot=live' /proc/cmdline && [ "${1:-}" = "--premier-demarrage" ] && exit 0
+TITRE="Magasin d'applications"
 
-# Carte NVIDIA sans pilote officiel : on propose de l'installer
-if [ "${1:-}" = "--premier-demarrage" ] && lspci 2>/dev/null | grep -iE 'vga|3d|display' | grep -qi nvidia \
-   && ! lsmod | grep -q '^nvidia '; then
-  zenity --question --width=420 --title="Lynx OS" \
-    --text="Une carte graphique NVIDIA est détectée.\n\nInstaller le pilote officiel NVIDIA ? (recommandé pour les jeux)" \
-    && xfce4-terminal --title="Pilote NVIDIA" -x /usr/bin/linxos-nvidia
+if [ "${1:-}" = "--premier-demarrage" ]; then
+  [ -f "$MARK" ] && exit 0
+  grep -qw 'boot=live' /proc/cmdline && exit 0
+  mkdir -p "$(dirname "$MARK")"; touch "$MARK"
+  # Carte NVIDIA sans pilote officiel : on propose de l'installer
+  if lspci 2>/dev/null | grep -iE 'vga|3d|display' | grep -qi nvidia && ! lsmod | grep -q '^nvidia '; then
+    zenity --question --width=420 --title="Lynx OS" \
+      --text="Une carte graphique NVIDIA est détectée.\n\nInstaller le pilote officiel NVIDIA ? (recommandé pour les jeux)" \
+      && xfce4-terminal --title="Pilote NVIDIA" -x /usr/bin/linxos-nvidia
+  fi
+  zenity --question --width=440 --title="Bienvenue dans Lynx OS" --ok-label="Ouvrir le magasin" --cancel-label="Plus tard" \
+    --text="Lynx OS reste léger : aucune application en plus n'est imposée.\n\nLe magasin d'applications permet d'installer navigateurs, jeux, bureautique, logiciels créatifs… Il est toujours dans le menu." \
+    || exit 0
 fi
 
-CHOIX=$(zenity --list --checklist --width=620 --height=520 \
-  --title="Bienvenue dans Lynx OS" \
-  --text="Coche les applications à installer (tu pourras relancer cet outil depuis le menu : « Applications Lynx »)." \
-  --column="" --column="ID" --column="Application" --column="Catégorie" \
-  --hide-column=2 --print-column=2 --separator=" " \
-  FALSE org.mozilla.firefox              "Firefox"               "Navigateur" \
-  FALSE org.chromium.Chromium            "Chromium"              "Navigateur" \
-  FALSE com.valvesoftware.Steam          "Steam"                 "Jeux" \
-  FALSE net.lutris.Lutris                "Lutris"                "Jeux" \
-  FALSE com.heroicgameslauncher.hgl      "Heroic (Epic, GOG)"    "Jeux" \
-  FALSE org.libreoffice.LibreOffice      "LibreOffice"           "Bureautique" \
-  FALSE org.onlyoffice.desktopeditors    "OnlyOffice"            "Bureautique" \
-  FALSE org.mozilla.Thunderbird          "Thunderbird"           "Mail" \
-  FALSE org.videolan.VLC                 "VLC"                   "Multimédia" \
-  FALSE org.gimp.GIMP                    "GIMP"                  "Image" \
-  FALSE org.kde.kdenlive                 "Kdenlive"              "Vidéo" \
-  FALSE com.obsproject.Studio            "OBS Studio"            "Vidéo" \
-  FALSE com.discordapp.Discord           "Discord"               "Communication" \
-  FALSE com.visualstudio.code            "VS Code"               "Développement" \
-  FALSE org.wireshark.Wireshark          "Wireshark"             "Cyber" \
-  FALSE com.usebottles.bottles           "Bottles (jeux Windows)" "Windows" \
-  FALSE com.github.tchx84.Flatseal       "Flatseal"              "Outils" \
-) || { mkdir -p "$(dirname "$MARK")"; touch "$MARK"; exit 0; }
-
-mkdir -p "$(dirname "$MARK")"; touch "$MARK"
-[ -z "$CHOIX" ] && exit 0
-
-flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-# shellcheck disable=SC2086
-( flatpak install --user --noninteractive -y flathub $CHOIX 2>&1 | stdbuf -oL tr '\r' '\n' | sed -u 's/^/# /' ) \
-  | zenity --progress --pulsate --auto-close --no-cancel --width=520 \
-      --title="Lynx OS" --text="Installation en cours…"
-zenity --info --width=360 --title="Lynx OS" --text="Installation terminée."
+if ! flatpak info "$BAZAAR" >/dev/null 2>&1; then
+  if [ "${1:-}" != "--premier-demarrage" ]; then
+    zenity --question --width=440 --title="$TITRE" --ok-label="Installer" --cancel-label="Annuler" \
+      --text="Le magasin d'applications (Bazaar, logiciel libre) va être téléchargé depuis Flathub.\n\nLa première fois, environ 400 Mo sont téléchargés : la base commune à beaucoup d'applications. Ensuite, chaque application est plus rapide à installer." \
+      || exit 0
+  fi
+  flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+  ( flatpak install --user --noninteractive -y flathub "$BAZAAR" 2>&1 | stdbuf -oL tr '\r' '\n' \
+      | stdbuf -oL grep -oE '[0-9]{1,3}%' | stdbuf -oL tr -d '%' ) \
+    | zenity --progress --auto-close --no-cancel --width=480 --title="$TITRE" \
+        --text="Installation du magasin d'applications…"
+  if ! flatpak info "$BAZAAR" >/dev/null 2>&1; then
+    zenity --error --width=400 --title="$TITRE" \
+      --text="Le magasin n'a pas pu être installé. Vérifie la connexion à Internet, puis réessaie."
+    exit 1
+  fi
+fi
+exec flatpak run "$BAZAAR"

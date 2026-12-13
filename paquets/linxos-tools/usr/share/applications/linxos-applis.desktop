@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Applications Lynx
-Comment=Installer des jeux, la bureautique, des outils créatifs ou cyber
+Name=Magasin d'applications
+Comment=Installer des applications depuis Flathub (Bazaar)
 Exec=/usr/bin/linxos-applis
 Icon=system-software-install
 Categories=System;Settings;
