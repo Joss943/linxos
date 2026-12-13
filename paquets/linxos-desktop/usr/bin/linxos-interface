@@ -6,7 +6,7 @@
 #   linxos-interface --actuelle           affiche l'interface en cours
 #   linxos-interface --outils-expert      installe les outils Expert
 #   linxos-interface --performances [on|off]  coupe ou rétablit les effets
-#   linxos-interface --moniteur [on|off]  processeur, mémoire… sur le fond d'écran
+#   linxos-interface --moniteur [on|off|auto]  processeur, mémoire… sur le fond d'écran
 #   linxos-interface --variante [clair|sombre|auto|maj]  thème clair ou sombre (Windows, macOS) ;
 #                                         auto : clair le jour, sombre après le coucher du soleil
 # Tout se fait dans la session de l'utilisateur : aucun mot de passe, rien d'installé.
@@ -291,9 +291,33 @@ performances() { # on|off|bascule
 }
 
 # Moniteur posé sur le fond d'écran (processeur, mémoire, disque, réseau) : ~3 Mo
-moniteur() { # on|off|bascule|relancer
-  local m=$1
-  [ "$m" = bascule ] && { [ -f "$CONF/sans-moniteur" ] && m=on || m=off; }
+moniteur() { # on|off|auto|bascule|relancer
+  local m=$1 choix
+  case "$m" in
+    bascule)
+      [ -f "$CONF/sans-moniteur" ] && m=on || m=off
+      printf '%s\n' "$m" > "$CONF/moniteur-preference" ;;
+    on|off) printf '%s\n' "$m" > "$CONF/moniteur-preference" ;;
+    auto|relancer)
+      choix=$(cat "$CONF/moniteur-preference" 2>/dev/null || true)
+      # Les anciennes versions n'avaient que sans-moniteur : préserver ce choix manuel.
+      if [ -z "$choix" ] && [ -f "$CONF/sans-moniteur" ]; then
+        choix=off
+        printf 'off\n' > "$CONF/moniteur-preference"
+      elif [ -z "$choix" ]; then
+        choix=auto
+        printf 'auto\n' > "$CONF/moniteur-preference"
+      fi
+      if [ "$m" = auto ]; then
+        choix=auto
+        printf 'auto\n' > "$CONF/moniteur-preference"
+      fi
+      case "$choix" in
+        on|off) m=$choix ;;
+        *) case "$(actuelle)" in windows|macos) m=off ;; *) m=on ;; esac ;;
+      esac ;;
+    *) return 2 ;;
+  esac
   case "$m" in
     on)  rm -f "$CONF/sans-moniteur" ;;
     off) touch "$CONF/sans-moniteur"; pkill -u "$(id -u)" -x linxos-moniteur; return 0 ;;
