@@ -43,9 +43,11 @@ libre=$(df -h --output=avail / | tail -1 | tr -d ' ')
 if [ "$pct" -ge 90 ]; then alerte "Disque presque plein ($pct %, $libre libres) : lance « Nettoyage »" nettoyer
 else bon "Place libre : $libre ($pct % utilisés)"; fi
 if [ "$(findmnt -no FSTYPE /)" = btrfs ]; then
-  err=$(btrfs device stats / 2>/dev/null | awk '$2 != 0' | wc -l)
-  [ "$err" = 0 ] && bon "Aucune erreur de lecture ou d'écriture du disque" \
-    || alerte "Le disque signale des erreurs : sauvegarde tes fichiers"
+  if [ "$(id -u)" = 0 ]; then   # compteurs d'erreurs lisibles par l'administrateur seulement
+    err=$(btrfs device stats / 2>/dev/null | awk '$2 != 0' | wc -l)
+    [ "$err" = 0 ] && bon "Aucune erreur de lecture ou d'écriture du disque" \
+      || alerte "Le disque signale des erreurs : sauvegarde tes fichiers"
+  fi
   n=$(/usr/sbin/linxos-instantane liste 2>/dev/null | wc -l)
   dernier=$(/usr/sbin/linxos-instantane liste 2>/dev/null | head -1 | cut -f2)
   [ "$n" -gt 0 ] && bon "$n instantanés du système (dernier : ${dernier:-?})" \

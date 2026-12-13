@@ -101,7 +101,7 @@ purger() {
   local n r date garder_maj=5 garder_quot=7 garder_man=10
   declare -A vus=()
   for n in $(numeros | sort -rn); do
-    r=$(champ "$n" raison); vus[$r]=$(( ${vus[$r]:-0} + 1 ))
+    r=$(champ "$n" raison); r=${r:-manuel}; vus[$r]=$(( ${vus[$r]:-0} + 1 ))
     case "$r" in
       installation) continue ;;
       maj) [ "${vus[$r]}" -le $garder_maj ] && continue ;;

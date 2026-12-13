@@ -28,7 +28,7 @@ for n in $LISTE; do
   date=$(sed -n 's/^date=//p' "$D/$n.info" 2>/dev/null | tr -cd '0-9: -')
   case "$(sed -n 's/^raison=//p' "$D/$n.info" 2>/dev/null)" in
     maj) quoi="avant une mise à jour" ;; quotidien) quoi="automatique" ;;
-    installation) quoi="état d'installation" ;; *) quoi="manuel" ;;
+    installation) quoi="état d’origine" ;; *) quoi="manuel" ;;
   esac
   # Noyau : celui de l'instantané ; /boot séparé : un noyau de /boot dont l'instantané a les modules
   if [ "$SEPARE" = 1 ]; then
