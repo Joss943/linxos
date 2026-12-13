@@ -19,6 +19,13 @@ if [ "${1:-}" = "--premier-demarrage" ]; then
       --text="Une carte graphique NVIDIA est détectée.\n\nInstaller le pilote officiel NVIDIA ? (recommandé pour les jeux)" \
       && xfce4-terminal --title="Pilote NVIDIA" -x /usr/bin/linxos-nvidia
   fi
+  # Windows aussi sur ce PC (double démarrage) : proposer d'en récupérer les fichiers
+  if [ ! -f "$HOME/.config/linxos/migration-faite" ] \
+     && lsblk -rnbo SIZE,FSTYPE 2>/dev/null | awk '$2 ~ /^ntfs/ && $1 > 15e9 {t=1} END {exit !t}'; then
+    zenity --question --width=440 --title="Bienvenue dans Lynx OS" --ok-label="Récupérer mes fichiers" --cancel-label="Non merci" \
+      --text="Windows est aussi installé sur cet ordinateur.\n\nRécupérer tes documents, photos, musique, favoris et ton fond d'écran ? Windows ne sera pas modifié.\n\n(Plus tard : « Transfert depuis Windows » dans le menu.)" \
+      && /usr/bin/linxos-migration
+  fi
   zenity --question --width=440 --title="Bienvenue dans Lynx OS" --ok-label="Ouvrir le magasin" --cancel-label="Plus tard" \
     --text="Lynx OS reste léger : aucune application en plus n'est imposée.\n\nLe magasin d'applications permet d'installer navigateurs, jeux, bureautique, logiciels créatifs… Il est toujours dans le menu." \
     || exit 0

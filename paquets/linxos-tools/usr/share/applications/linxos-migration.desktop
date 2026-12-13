@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Transfert depuis Windows
+Comment=Récupérer documents, photos, musique, favoris et fond d'écran depuis Windows
+Keywords=windows;migration;transfert;importer;fichiers;favoris;
+Exec=/usr/bin/linxos-migration
+Icon=drive-harddisk
+Categories=System;Utility;

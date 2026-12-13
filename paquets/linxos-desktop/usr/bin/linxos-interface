@@ -177,11 +177,14 @@ nettoyer_raccourcis() {
   for k in "<Super>r" "<Super>i" "<Super>v" "<Super>x" "<Super>p" "<Super>a" "<Super>s" "<Super><Shift>s" "<Super>Print" "<Super>Tab" \
            "<Super>comma" "<Super><Shift>3" "<Super><Shift>4" "<Super><Shift>5" "<Super><Alt>Escape" \
            "<Primary>Up" "<Super>Return" "<Super>l" "<Super>space" "<Primary><Alt>Delete" "<Super>Pause" \
-           "<Primary><Super>q" "<Super><Shift>q" "<Super><Alt>space" "<Super><Alt>d" "<Super>period"; do
+           "<Primary><Super>q" "<Super><Shift>q" "<Super><Alt>space" "<Super><Alt>d" "<Super>period" \
+           "<Super>Left" "<Super>Right" "<Super>Up" "<Super>Down" "<Super>z" "<Primary><Super>Left" \
+           "<Primary><Super>Right" "<Primary><Super>Up" "<Primary><Super>Down" "<Primary><Super>f" \
+           "<Primary><Super>c" "<Primary><Super>r"; do
     xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/$k" -r 2>/dev/null || true
   done
   for k in "<Super>q" "<Super>w" "<Super>m" "<Super>h" "<Super>Tab" "<Primary>Left" "<Primary>Right" \
-           "<Super>Page_Up" "<Super>Page_Down" "<Super>Down"; do
+           "<Super>Page_Up" "<Super>Page_Down" "<Super>Down" "<Super>Left" "<Super>Right" "<Super>Up"; do
     xfconf-query -c xfce4-keyboard-shortcuts -p "/xfwm4/custom/$k" -r 2>/dev/null || true
   done
 }
@@ -260,6 +263,7 @@ session_lite() { # session proposée par défaut à la prochaine connexion
 # Fond d'écran sur tous les écrans et espaces de travail existants
 fond_ecran() {
   local img=/usr/share/backgrounds/linxos/$1.png prop m ws
+  case "$1" in /*) img=$1 ;; esac          # image personnelle (Transfert depuis Windows)
   [ -f "$img" ] || img=/usr/share/backgrounds/linxos/linxos.png
   # Même fond (flouté) sur l'écran de connexion
   dbus-send --system --print-reply --dest=org.freedesktop.Accounts \
@@ -379,6 +383,25 @@ curseur() {
 
 raccourci() { xq xfce4-keyboard-shortcuts "/commands/custom/$1" string "$2"; }
 raccourci_fenetre() { xq xfce4-keyboard-shortcuts "/xfwm4/custom/$1" string "$2"; }
+# Ancrage des fenêtres façon Windows 11 : Win+flèches (moitiés, quarts, agrandir, réduire)
+# et Win+Z (dispositions, puis Assistant d'ancrage pour remplir les autres places)
+ancrage_windows() {
+  raccourci "<Super>Left" "/usr/bin/linxos-ancrage gauche"
+  raccourci "<Super>Right" "/usr/bin/linxos-ancrage droite"
+  raccourci "<Super>Up" "/usr/bin/linxos-ancrage haut"
+  raccourci "<Super>Down" "/usr/bin/linxos-ancrage bas"
+  raccourci "<Super>z" /usr/bin/linxos-dispositions
+}
+# Disposition des fenêtres comme macOS Tahoe (Fn+Ctrl sur Mac ; Ctrl+Cmd ici)
+ancrage_macos() {
+  raccourci "<Primary><Super>Left" "/usr/bin/linxos-ancrage zone gauche"
+  raccourci "<Primary><Super>Right" "/usr/bin/linxos-ancrage zone droite"
+  raccourci "<Primary><Super>Up" "/usr/bin/linxos-ancrage zone haut"
+  raccourci "<Primary><Super>Down" "/usr/bin/linxos-ancrage zone bas"
+  raccourci "<Primary><Super>f" "/usr/bin/linxos-ancrage zone plein"
+  raccourci "<Primary><Super>c" "/usr/bin/linxos-ancrage zone centre"
+  raccourci "<Primary><Super>r" "/usr/bin/linxos-ancrage zone libre"
+}
 sans_raccourci() { xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/$1" -r 2>/dev/null || true; }
 
 # Réglages communs (toutes les interfaces Xfce)
@@ -422,10 +445,7 @@ reglages_windows() {
   xfconf-query -c xfce4-keyboard-shortcuts -p "/xfwm4/custom/<Super>Tab" -r 2>/dev/null || true
   raccourci "<Super>l" "xflock4"
   raccourci_fenetre "<Super>d" show_desktop_key
-  raccourci_fenetre "<Super>Up" maximize_window_key
-  raccourci_fenetre "<Super>Down" hide_window_key
-  raccourci_fenetre "<Super>Left" tile_left_key
-  raccourci_fenetre "<Super>Right" tile_right_key
+  ancrage_windows
   raccourci_fenetre "<Alt>F4" close_window_key
   raccourci "<Super><Shift>s" "xfce4-screenshooter -r -c"
   raccourci "<Super>v" /usr/bin/linxos-presse-papiers
@@ -469,6 +489,7 @@ reglages_macos() {
   raccourci_fenetre "<Super>Tab" cycle_windows_key
   xq xfwm4 /general/title_alignment string center
   raccourci_fenetre "<Super>d" show_desktop_key
+  ancrage_macos
 }
 
 # Expert : espaces de travail, vue Activités, raccourcis de tuilage, terminal en un geste
@@ -485,9 +506,7 @@ reglages_expert() {
   xq xsettings /Gtk/FontName string "Inter 10"
   raccourci "<Super>Return" xfce4-terminal
   raccourci "<Super>e" thunar
-  raccourci_fenetre "<Super>Left" tile_left_key
-  raccourci_fenetre "<Super>Right" tile_right_key
-  raccourci_fenetre "<Super>Up" maximize_window_key
+  ancrage_windows
   raccourci_fenetre "<Super>Page_Up" up_workspace_key
   raccourci_fenetre "<Super>Page_Down" down_workspace_key
   sans_raccourci "<Super>space"
@@ -596,6 +615,17 @@ case "${1:-}" in
   --outils-expert) outils_expert demande ;;
   --performances) performances "${2:-bascule}" ;;
   --moniteur) moniteur "${2:-bascule}" ;;
+  --fond) # image personnelle, pour toutes les interfaces Xfce (pas la session Lite)
+    [ -f "${2:-}" ] && [ "$(actuelle)" != lite ] && fond_ecran "$(readlink -f "$2")" ;;
+  --ancrage) # comptes créés avant l'ancrage façon Windows 11 : raccourcis ajoutés sans rien changer d'autre
+    case "$(actuelle)" in
+      windows|expert)
+        for k in "<Super>Left" "<Super>Right" "<Super>Up" "<Super>Down"; do
+          xfconf-query -c xfce4-keyboard-shortcuts -p "/xfwm4/custom/$k" -r 2>/dev/null || true
+        done
+        ancrage_windows ;;
+      macos) ancrage_macos ;;
+    esac ;;
   --en-attente) # appelé à l'ouverture de la session Xfce
     [ -f "$CONF/interface-a-appliquer" ] || exit 0
     c=$(cat "$CONF/interface-a-appliquer"); rm -f "$CONF/interface-a-appliquer"

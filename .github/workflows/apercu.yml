@@ -18,7 +18,7 @@ jobs:
           sed -i 's/Components: main/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources
           apt-get update --error-on=any
           apt-get install -y --no-install-recommends ca-certificates cargo rustc dpkg-dev librsvg2-bin \
-            git sassc libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache gcc pkg-config libgtk-3-dev libx11-dev libxext-dev
+            git sassc libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache gcc pkg-config libgtk-3-dev libx11-dev libxext-dev libxrandr-dev
           # Les paquets Lynx de la branche testée, pas ceux déjà publiés
           cargo test --offline --manifest-path rust/linxos-lanceur/Cargo.toml
           paquets/build-debs.sh "$(cat paquets/VERSION)~apercu"
@@ -110,6 +110,18 @@ jobs:
                   linxos-menu-rapide & sleep 3; cap 5e-windows-menu-rapide; pkill -x rofi; sleep 1
                   linxos-demarrer --securite & sleep 3; cap 5g-windows-ctrl-alt-suppr; pkill -x rofi; sleep 1
                   thunar /home/lynx & sleep 4; cap 5f-windows-explorateur; pkill -x thunar; sleep 1
+                  # Ancrage : Win+Gauche, Win+Haut (quart), Win+Z puis Assistant d ancrage
+                  mousepad & sleep 4; thunar /home/lynx & sleep 4
+                  xdotool key super+Left; sleep 2; echo "ancrage Win+Gauche : $(linxos-ancrage zone-de)" >> captures/ram.txt; cap 5k-windows-ancrage-gauche
+                  xdotool key super+Up; sleep 2; echo "ancrage Win+Haut : $(linxos-ancrage zone-de)" >> captures/ram.txt
+                  xdotool key super+Down; sleep 2; echo "ancrage Win+Bas : $(linxos-ancrage zone-de)" >> captures/ram.txt
+                  linxos-ancrage zone libre; sleep 1
+                  xdotool key super+z; sleep 3; cap 5l-windows-dispositions
+                  pgrep -x rofi >/dev/null || { echo "!! Win+Z sans effet : lancement direct" >> captures/ram.txt; linxos-dispositions & sleep 3; }
+                  xdotool type --delay 60 "droite"; xdotool key Return; sleep 3; cap 5m-windows-assistant-ancrage
+                  xdotool key Return; sleep 3; cap 5n-windows-ancrage-fini
+                  for w in $(linxos-ancrage autres 0); do case $w in 0x*) echo "fenêtre $w : $(linxos-ancrage zone-de $w)" >> captures/ram.txt ;; esac; done
+                  pkill -x thunar; pkill -x mousepad; pkill -x rofi; sleep 1
                   taches ctrl+shift+Escape 5h-windows-gestionnaire-taches; pkill -x linxos-taches; sleep 1
                   linxos-taches --performances & sleep 6; cap 5i-windows-performances; pkill -x linxos-taches; sleep 1 ;;
                 macos)
@@ -162,11 +174,13 @@ jobs:
           echo "--- lite"; cat /tmp/lite.log || true
           ls -l captures
           # Le contrôle échoue s'il manque une capture ou une mesure
-          for c in 1-expert 2-expert-activites 4-windows 5-windows-demarrer 5h-windows-gestionnaire-taches 5i-windows-performances 6-macos 6b-macos-spotlight 6e-macos-forcer-quitter 6f-macos-moniteur-activite 7-lite 9-connexion-windows 9b-connexion-windows 9-connexion-macos 9-connexion-expert; do
+          for c in 1-expert 2-expert-activites 4-windows 5-windows-demarrer 5h-windows-gestionnaire-taches 5i-windows-performances 5k-windows-ancrage-gauche 5l-windows-dispositions 5m-windows-assistant-ancrage 6-macos 6b-macos-spotlight 6e-macos-forcer-quitter 6f-macos-moniteur-activite 7-lite 9-connexion-windows 9b-connexion-windows 9-connexion-macos 9-connexion-expert; do
             [ -s "captures/$c.png" ] || { echo "Capture manquante : $c"; exit 1; }
           done
           cmp -s captures/5-windows-demarrer.png captures/5b-windows-toutes.png && { echo "Alt+2 sans effet dans le menu Démarrer"; exit 1; }
           grep -q "lancement OK" captures/ram.txt || { echo "Le menu Démarrer ne lance pas les applications"; exit 1; }
+          grep -q "ancrage Win+Gauche : gauche" captures/ram.txt || { echo "Win+Gauche n ancre pas la fenêtre"; exit 1; }
+          grep -q "ancrage Win+Haut : haut-gauche" captures/ram.txt || { echo "Win+Haut ne passe pas au quart"; exit 1; }
           for i in expert windows macos lite; do grep -q "== $i :" captures/ram.txt || { echo "Mesure manquante : $i"; exit 1; }; done
 
       - uses: actions/upload-artifact@v4

@@ -1,0 +1,626 @@
+#!/usr/bin/python3
+"""Lynx OS : Transfert depuis Windows.
+
+Retrouve Windows sur ce PC (double démarrage), l'ouvre en LECTURE SEULE et copie dans
+le dossier personnel : Bureau, Documents, Téléchargements, Images, Musique, Vidéos,
+OneDrive (fichiers présents sur le PC), le fond d'écran et les favoris d'Edge, Chrome
+et Firefox (fichier à importer dans le navigateur).
+
+Sûreté : rien n'est jamais écrit sur Windows ; un fichier déjà présent n'est jamais
+remplacé ; les liens et raccourcis de dossiers Windows ne sont pas suivis ; tout reste
+dans le dossier personnel. Aucun service : le programme se ferme à la fin.
+"""
+import html
+import json
+import os
+import shutil
+import sqlite3
+import subprocess
+import tempfile
+import threading
+
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import GLib, Gtk, Pango  # noqa: E402
+
+TITRE = "Transfert depuis Windows"
+MAISON = os.path.expanduser("~")
+# (dossier Windows, dossier XDG, libellé)
+DOSSIERS = [
+    ("Desktop", "DESKTOP", "Bureau"),
+    ("Documents", "DOCUMENTS", "Documents"),
+    ("Downloads", "DOWNLOAD", "Téléchargements"),
+    ("Pictures", "PICTURES", "Images"),
+    ("Music", "MUSIC", "Musique"),
+    ("Videos", "VIDEOS", "Vidéos"),
+]
+IGNORES = {"desktop.ini", "thumbs.db", "ntuser.dat", "ntuser.ini", "$recycle.bin", ".ds_store"}
+PAS_DES_COMPTES = {"default", "default user", "public", "all users", "defaultapppool",
+                   "wdagutilityaccount", "defaultaccount", "guest", "invité"}
+BLOC = 1024 * 1024
+
+
+def xdg(nom):
+    try:
+        p = subprocess.run(["xdg-user-dir", nom], capture_output=True, text=True, timeout=5).stdout.strip()
+        if p and p != MAISON and os.path.realpath(p).startswith(MAISON + os.sep):
+            return p
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return os.path.join(MAISON, {"DESKTOP": "Bureau", "DOWNLOAD": "Téléchargements", "PICTURES": "Images",
+                                 "MUSIC": "Musique", "VIDEOS": "Vidéos"}.get(nom, "Documents"))
+
+
+def entree(dossier, nom):
+    """Sous-dossier sans tenir compte de la casse (Users, users…), sans suivre de lien."""
+    try:
+        for e in os.scandir(dossier):
+            if e.name.lower() == nom.lower() and e.is_dir(follow_symlinks=False):
+                return e.path
+    except OSError:
+        pass
+    return None
+
+
+def chemin(base, *noms):
+    for n in noms:
+        base = entree(base, n) if base else None
+    return base
+
+
+def taille_go(o):
+    if o >= 1e9:
+        return f"{o / 1e9:.1f} Go".replace(".", ",")
+    if o >= 1e6:
+        return f"{o / 1e6:.0f} Mo"
+    return f"{max(o, 0) / 1e3:.0f} ko"
+
+
+def parcourir(racine):
+    """(chemin relatif, entrée) de chaque fichier ordinaire, sans suivre les liens."""
+    pile = [""]
+    while pile:
+        rel = pile.pop()
+        try:
+            it = list(os.scandir(os.path.join(racine, rel)))
+        except OSError:
+            continue
+        for e in it:
+            if e.name.lower() in IGNORES or e.name.startswith("~$"):
+                continue
+            try:
+                if e.is_symlink():
+                    continue            # jonctions « Ma musique »… et liens : jamais suivis
+                if e.is_dir(follow_symlinks=False):
+                    pile.append(os.path.join(rel, e.name))
+                elif e.is_file(follow_symlinks=False):
+                    yield os.path.join(rel, e.name), e
+            except OSError:
+                continue
+
+
+def taille_dossier(racine, arret):
+    t = n = 0
+    for _, e in parcourir(racine):
+        if arret.is_set():
+            break
+        try:
+            t += e.stat(follow_symlinks=False).st_size
+            n += 1
+        except OSError:
+            pass
+    return t, n
+
+
+# ------------------------------------------------------------------ disques Windows
+def partitions_ntfs():
+    try:
+        sortie = subprocess.run(["lsblk", "-J", "-b", "-o", "PATH,FSTYPE,SIZE,LABEL,MOUNTPOINT"],
+                                capture_output=True, text=True, timeout=10).stdout
+        arbre = json.loads(sortie).get("blockdevices", [])
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return [], False
+    parts, bitlocker = [], False
+
+    def voir(noeuds):
+        nonlocal bitlocker
+        for d in noeuds:
+            fs = (d.get("fstype") or "").lower()
+            if fs in ("ntfs", "ntfs3") and int(d.get("size") or 0) > 15e9:
+                parts.append(d)
+            elif fs == "bitlocker":
+                bitlocker = True
+            voir(d.get("children") or [])
+    voir(arbre)
+    return parts, bitlocker
+
+
+def point_montage(dev):
+    try:
+        r = subprocess.run(["findmnt", "-nro", "TARGET", "-S", dev], capture_output=True, text=True, timeout=5)
+        return r.stdout.splitlines()[0] if r.stdout.strip() else None
+    except (OSError, subprocess.SubprocessError, IndexError):
+        return None
+
+
+def monter(dev):
+    """Monte en lecture seule par udisks (mot de passe demandé si besoin)."""
+    for essai in (["-t", "ntfs3", "-o", "ro"], ["-o", "ro"]):
+        try:
+            subprocess.run(["udisksctl", "mount", "-b", dev] + essai, capture_output=True, timeout=120)
+        except (OSError, subprocess.SubprocessError):
+            pass
+        m = point_montage(dev)
+        if m:
+            return m
+    return None
+
+
+def demonter(dev):
+    try:
+        subprocess.run(["udisksctl", "unmount", "-b", dev], capture_output=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+# ------------------------------------------------------------------ favoris
+def favoris_chromium(fichier):
+    try:
+        with open(fichier, encoding="utf-8") as f:
+            racines = json.load(f).get("roots", {})
+    except (OSError, ValueError):
+        return []
+
+    def noeud(n):
+        if n.get("type") == "url":
+            return ("url", n.get("name") or n.get("url", ""), n.get("url", ""))
+        return ("dossier", n.get("name") or "Dossier", [noeud(c) for c in n.get("children", [])])
+    return [noeud(racines[k]) for k in ("bookmark_bar", "other", "synced") if isinstance(racines.get(k), dict)]
+
+
+def favoris_firefox(places):
+    tmp = tempfile.mkdtemp(prefix="linxos-favoris-")
+    try:
+        for suffixe in ("", "-wal"):
+            if os.path.isfile(places + suffixe):
+                shutil.copyfile(places + suffixe, os.path.join(tmp, "places.sqlite" + suffixe))
+        con = sqlite3.connect(f"file:{os.path.join(tmp, 'places.sqlite')}?mode=ro", uri=True)
+        lignes = con.execute("SELECT b.id, b.type, b.parent, b.title, p.url, b.guid FROM moz_bookmarks b "
+                             "LEFT JOIN moz_places p ON p.id = b.fk ORDER BY b.parent, b.position").fetchall()
+        con.close()
+    except (OSError, sqlite3.Error):
+        return []
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    enfants = {}
+    for ligne in lignes:
+        enfants.setdefault(ligne[2], []).append(ligne)
+
+    def noeud(l, prof=0):
+        if l[1] == 1:
+            return ("url", l[3] or l[4] or "", l[4] or "")
+        return ("dossier", l[3] or "Dossier", [noeud(c, prof + 1) for c in enfants.get(l[0], []) if prof < 30])
+    racines = [l for l in enfants.get(1, []) if l[5] != "tags________"]
+    noms = {"toolbar_____": "Barre personnelle", "menu________": "Menu des marque-pages",
+            "unfiled_____": "Autres marque-pages", "mobile______": "Marque-pages du mobile"}
+    return [("dossier", noms.get(l[5], l[3] or "Dossier"), noeud(l)[2]) for l in racines]
+
+
+def html_favoris(groupes):
+    sortie = ['<!DOCTYPE NETSCAPE-Bookmark-file-1>',
+              '<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">',
+              '<TITLE>Favoris de Windows</TITLE>', '<H1>Favoris de Windows</H1>', '<DL><p>']
+    compte = 0
+
+    def ecrire(n, retrait):
+        nonlocal compte
+        if n[0] == "url":
+            if n[2].lower().startswith(("http://", "https://", "ftp://")):
+                sortie.append(f'{retrait}<DT><A HREF="{html.escape(n[2])}">{html.escape(n[1])}</A>')
+                compte += 1
+        else:
+            sortie.append(f'{retrait}<DT><H3>{html.escape(n[1])}</H3>')
+            sortie.append(f'{retrait}<DL><p>')
+            for c in n[2]:
+                ecrire(c, retrait + "    ")
+            sortie.append(f'{retrait}</DL><p>')
+    for nom, noeuds in groupes:
+        ecrire(("dossier", nom, noeuds), "    ")
+    sortie.append('</DL><p>')
+    return "\n".join(sortie) + "\n", compte
+
+
+def tous_les_favoris(profil):
+    groupes = []
+    local = chemin(profil, "AppData", "Local")
+    for nom, ch in (("Microsoft Edge", ("Microsoft", "Edge", "User Data")),
+                    ("Google Chrome", ("Google", "Chrome", "User Data")),
+                    ("Brave", ("BraveSoftware", "Brave-Browser", "User Data"))):
+        donnees = chemin(local, *ch) if local else None
+        if not donnees:
+            continue
+        for p in sorted(os.listdir(donnees)):
+            f = os.path.join(donnees, p, "Bookmarks")
+            if (p == "Default" or p.startswith("Profile")) and os.path.isfile(f) and not os.path.islink(f):
+                n = favoris_chromium(f)
+                if n:
+                    groupes.append((nom if p == "Default" else f"{nom} ({p})", n))
+    profils = chemin(profil, "AppData", "Roaming", "Mozilla", "Firefox", "Profiles")
+    if profils:
+        for p in sorted(os.listdir(profils)):
+            f = os.path.join(profils, p, "places.sqlite")
+            if os.path.isfile(f) and not os.path.islink(f):
+                n = favoris_firefox(f)
+                if n:
+                    deja = any(g[0].startswith("Firefox") for g in groupes)
+                    groupes.append((f"Firefox ({p})" if deja else "Firefox", n))
+    return groupes
+
+
+def fond_windows(profil):
+    f = chemin(profil, "AppData", "Roaming", "Microsoft", "Windows", "Themes")
+    f = os.path.join(f, "TranscodedWallpaper") if f else None
+    return f if f and os.path.isfile(f) and not os.path.islink(f) else None
+
+
+# ------------------------------------------------------------------ fenêtre
+class Assistant(Gtk.Window):
+    def __init__(self):
+        super().__init__(title=TITRE)
+        self.set_default_size(560, 520)
+        self.set_position(Gtk.WindowPosition.CENTER)
+        self.set_icon_name("drive-harddisk")
+        self.connect("delete-event", self.quitter)
+        self.arret = threading.Event()
+        self.montes = []          # partitions montées par nous : démontées à la fin
+        self.racine = None        # dossier Users de Windows
+        self.choix = []           # (case, source, destination, étiquette de taille)
+        self.tailles = {}
+
+        css = Gtk.CssProvider()
+        css.load_from_data(b"""
+            .titre { font-size: 20px; font-weight: 600; }
+            .gris { opacity: 0.7; }
+            .ligne { padding: 6px 2px; }
+        """)
+        Gtk.StyleContext.add_provider_for_screen(self.get_screen(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+        boite = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin=24)
+        self.add(boite)
+        haut = Gtk.Box(spacing=14)
+        haut.pack_start(Gtk.Image.new_from_icon_name("drive-harddisk", Gtk.IconSize.DIALOG), False, False, 0)
+        textes = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        t = Gtk.Label(label=TITRE, xalign=0)
+        t.get_style_context().add_class("titre")
+        self.sous_titre = Gtk.Label(label="Récupère tes fichiers et tes favoris depuis Windows.", xalign=0, wrap=True)
+        self.sous_titre.get_style_context().add_class("gris")
+        textes.pack_start(t, False, False, 0)
+        textes.pack_start(self.sous_titre, False, False, 0)
+        haut.pack_start(textes, True, True, 0)
+        boite.pack_start(haut, False, False, 0)
+
+        self.pages = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
+        boite.pack_start(self.pages, True, True, 0)
+        self.boutons = Gtk.Box(spacing=8)
+        boite.pack_end(self.boutons, False, False, 0)
+
+        # Recherche
+        p = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, valign=Gtk.Align.CENTER)
+        sp = Gtk.Spinner(); sp.start()
+        self.texte_recherche = Gtk.Label(label="Recherche de Windows sur cet ordinateur…", wrap=True)
+        p.pack_start(sp, False, False, 0); p.pack_start(self.texte_recherche, False, False, 0)
+        self.pages.add_named(p, "recherche")
+
+        # Message (erreur ou fin)
+        p = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, valign=Gtk.Align.CENTER)
+        self.icone_message = Gtk.Image()
+        self.texte_message = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER, selectable=True)
+        self.texte_message.set_max_width_chars(60)
+        p.pack_start(self.icone_message, False, False, 0); p.pack_start(self.texte_message, False, False, 0)
+        self.pages.add_named(p, "message")
+
+        # Choix
+        p = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.ligne_compte = Gtk.Box(spacing=10)
+        self.ligne_compte.pack_start(Gtk.Label(label="Compte Windows :"), False, False, 0)
+        self.comptes = Gtk.ComboBoxText()
+        self.comptes.connect("changed", self.compte_change)
+        self.ligne_compte.pack_start(self.comptes, True, True, 0)
+        p.pack_start(self.ligne_compte, False, False, 0)
+        self.liste = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        defil = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        defil.add(self.liste)
+        cadre = Gtk.Frame(); cadre.add(defil)
+        p.pack_start(cadre, True, True, 0)
+        self.texte_place = Gtk.Label(xalign=0, wrap=True)
+        self.texte_place.get_style_context().add_class("gris")
+        p.pack_start(self.texte_place, False, False, 0)
+        self.pages.add_named(p, "choix")
+
+        # Copie
+        p = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, valign=Gtk.Align.CENTER)
+        self.barre = Gtk.ProgressBar(show_text=True)
+        self.texte_copie = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.MIDDLE)
+        self.texte_copie.get_style_context().add_class("gris")
+        p.pack_start(Gtk.Label(label="Copie en cours. Windows n'est pas modifié.", xalign=0), False, False, 0)
+        p.pack_start(self.barre, False, False, 0); p.pack_start(self.texte_copie, False, False, 0)
+        self.pages.add_named(p, "copie")
+
+        self.boutons_page([("Annuler", self.quitter, False)])
+        self.show_all()
+        threading.Thread(target=self.chercher, daemon=True).start()
+
+    # -------------------------------------------------------------- outils
+    def boutons_page(self, liste):
+        for b in self.boutons.get_children():
+            self.boutons.remove(b)
+        for texte, action, principal in liste:
+            b = Gtk.Button.new_with_mnemonic(texte)
+            b.connect("clicked", lambda _b, a=action: a())
+            if principal:
+                b.get_style_context().add_class("suggested-action")
+                self.boutons.pack_end(b, False, False, 0)
+            else:
+                self.boutons.pack_start(b, False, False, 0)
+        self.boutons.show_all()
+
+    def message(self, icone, texte, boutons=None):
+        self.icone_message.set_from_icon_name(icone, Gtk.IconSize.DIALOG)
+        self.texte_message.set_markup(texte)
+        self.pages.set_visible_child_name("message")
+        self.boutons_page(boutons or [("_Fermer", self.quitter, True)])
+
+    def quitter(self, *_):
+        self.arret.set()
+        for dev in self.montes:
+            demonter(dev)
+        Gtk.main_quit()
+        return False
+
+    # -------------------------------------------------------------- recherche
+    def chercher(self):
+        parts, bitlocker = partitions_ntfs()
+        for d in parts:
+            if self.arret.is_set():
+                return
+            m = d.get("mountpoint") or point_montage(d["path"])
+            if not m:
+                GLib.idle_add(self.texte_recherche.set_text,
+                              f"Ouverture de {d.get('label') or d['path']} en lecture seule…\n"
+                              "Ton mot de passe peut être demandé.")
+                m = monter(d["path"])
+                if m:
+                    self.montes.append(d["path"])
+            if not m:
+                continue
+            if chemin(m, "Windows", "System32") and entree(m, "Users"):
+                self.racine = entree(m, "Users")
+                break
+            if d["path"] in self.montes:
+                demonter(d["path"]); self.montes.remove(d["path"])
+        GLib.idle_add(self.resultat_recherche, bool(parts), bitlocker)
+
+    def resultat_recherche(self, ntfs, bitlocker):
+        if not self.racine:
+            if bitlocker:
+                t = ("<b>Windows est chiffré (BitLocker).</b>\n\nIl ne peut pas être ouvert d'ici. Démarre Windows et "
+                     "copie tes fichiers sur une clé USB, ou désactive BitLocker, puis réessaie.")
+            elif ntfs:
+                t = ("<b>Windows n'a pas pu être ouvert.</b>\n\nSouvent, c'est le « démarrage rapide » de Windows "
+                     "qui le verrouille : démarre Windows, choisis <b>Redémarrer</b> (pas Arrêter), "
+                     "puis reviens sur Lynx OS au redémarrage et réessaie.")
+            else:
+                t = "<b>Aucun Windows trouvé sur cet ordinateur.</b>\n\nPour un autre PC, copie tes fichiers sur une clé USB."
+            self.message("dialog-information", t)
+            return
+        comptes = []
+        for e in sorted(os.scandir(self.racine), key=lambda e: e.name.lower()):
+            if e.is_dir(follow_symlinks=False) and not e.is_symlink() and e.name.lower() not in PAS_DES_COMPTES \
+                    and not e.name.startswith((".", "$")) and (entree(e.path, "Documents") or entree(e.path, "Desktop")):
+                comptes.append(e.name)
+        if not comptes:
+            self.message("dialog-information", "<b>Windows est là, mais aucun compte avec des fichiers n'a été trouvé.</b>")
+            return
+        for c in comptes:
+            self.comptes.append_text(c)
+        self.ligne_compte.set_visible(len(comptes) > 1)
+        self.comptes.set_active(0)
+        self.pages.set_visible_child_name("choix")
+        self.boutons_page([("Annuler", self.quitter, False), ("_Transférer", self.transferer, True)])
+
+    # -------------------------------------------------------------- choix
+    def compte_change(self, *_):
+        nom = self.comptes.get_active_text()
+        if not nom:
+            return
+        profil = os.path.join(self.racine, nom)
+        self.profil = profil
+        for w in self.liste.get_children():
+            self.liste.remove(w)
+        self.choix = []
+        a_mesurer = []
+        for win, cle, libelle in DOSSIERS:
+            src = entree(profil, win)
+            if src:
+                a_mesurer.append(self.ajouter_ligne(libelle, f"vers {os.path.basename(xdg(cle))}", src, xdg(cle)))
+        od = entree(profil, "OneDrive")
+        if od:
+            a_mesurer.append(self.ajouter_ligne("OneDrive", "fichiers déjà présents sur le PC, vers OneDrive",
+                                                od, os.path.join(MAISON, "OneDrive"), actif=False))
+        if fond_windows(profil):
+            self.ajouter_ligne("Fond d'écran", "le même que sous Windows", "fond", None)
+        self.ajouter_ligne("Favoris des navigateurs", "Edge, Chrome, Firefox : fichier à importer", "favoris", None)
+        self.liste.show_all()
+        self.maj_place()
+        threading.Thread(target=self.mesurer, args=(a_mesurer,), daemon=True).start()
+
+    def ajouter_ligne(self, titre, detail, src, dest, actif=True):
+        ligne = Gtk.Box(spacing=10)
+        ligne.get_style_context().add_class("ligne")
+        case = Gtk.CheckButton(active=actif, margin_start=8)
+        case.connect("toggled", lambda *_: self.maj_place())
+        textes = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        textes.pack_start(Gtk.Label(label=titre, xalign=0), False, False, 0)
+        d = Gtk.Label(label=detail, xalign=0)
+        d.get_style_context().add_class("gris")
+        textes.pack_start(d, False, False, 0)
+        taille = Gtk.Label(label="calcul…" if dest else "", margin_end=10)
+        taille.get_style_context().add_class("gris")
+        ligne.pack_start(case, False, False, 0)
+        ligne.pack_start(textes, True, True, 0)
+        ligne.pack_end(taille, False, False, 0)
+        self.liste.pack_start(ligne, False, False, 0)
+        item = [case, src, dest, taille]
+        self.choix.append(item)
+        return item
+
+    def mesurer(self, items):
+        for item in items:
+            if self.arret.is_set():
+                return
+            if item[1] not in self.tailles:
+                self.tailles[item[1]] = taille_dossier(item[1], self.arret)
+            GLib.idle_add(self.afficher_taille, item)
+
+    def afficher_taille(self, item):
+        t, n = self.tailles[item[1]]
+        item[3].set_text(f"{taille_go(t)} · {n} fichier{'s' if n > 1 else ''}" if n else "vide")
+        self.maj_place()
+
+    def maj_place(self):
+        besoin = sum(self.tailles.get(i[1], (0, 0))[0] for i in self.choix if i[2] and i[0].get_active())
+        libre = shutil.disk_usage(MAISON).free
+        self.texte_place.set_text(f"À copier : {taille_go(besoin)} · espace libre sur Lynx OS : {taille_go(libre)}")
+
+    # -------------------------------------------------------------- copie
+    def transferer(self):
+        items = [i for i in self.choix if i[0].get_active()]
+        if not items:
+            return
+        dossiers = [i for i in items if i[2]]
+        if any(i[1] not in self.tailles for i in dossiers):
+            self.texte_place.set_text("Un instant : calcul de la taille des dossiers…")
+            GLib.timeout_add(700, lambda: self.transferer() and False)
+            return
+        besoin = sum(self.tailles[i[1]][0] for i in dossiers)
+        if besoin > shutil.disk_usage(MAISON).free - 500e6:
+            self.texte_place.set_markup("<b>Pas assez de place sur Lynx OS.</b> Décoche des dossiers (Vidéos, OneDrive…).")
+            return
+        self.pages.set_visible_child_name("copie")
+        self.boutons_page([("Arrêter", self.arreter_copie, False)])
+        threading.Thread(target=self.copier, args=(items, besoin), daemon=True).start()
+
+    def arreter_copie(self):
+        self.arret.set()
+
+    def copier(self, items, total):
+        fait = copies = deja = 0
+        erreurs = []
+        notes = []
+        for _case, src, dest, _t in items:
+            if self.arret.is_set():
+                break
+            if src == "fond":
+                f = fond_windows(self.profil)
+                try:
+                    with open(f, "rb") as e:
+                        tete = e.read(8)
+                    ext = ".png" if tete.startswith(b"\x89PNG") else ".jpg"
+                    cible = os.path.join(xdg("PICTURES"), "Fond d'écran Windows" + ext)
+                    os.makedirs(os.path.dirname(cible), exist_ok=True)
+                    shutil.copyfile(f, cible)
+                    subprocess.run(["/usr/bin/linxos-interface", "--fond", cible], timeout=60,
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    notes.append("Le fond d'écran de Windows est appliqué.")
+                except (OSError, subprocess.SubprocessError):
+                    erreurs.append("fond d'écran")
+                continue
+            if src == "favoris":
+                groupes = tous_les_favoris(self.profil)
+                texte, n = html_favoris(groupes)
+                if n:
+                    cible = os.path.join(xdg("DOCUMENTS"), "Favoris de Windows.html")
+                    try:
+                        os.makedirs(os.path.dirname(cible), exist_ok=True)
+                        with open(cible, "w", encoding="utf-8") as s:
+                            s.write(texte)
+                        notes.append(f"{n} favoris sont dans Documents › « Favoris de Windows.html ».\n"
+                                     "Pour les ajouter au navigateur : menu › Importer et exporter › "
+                                     "Importer les favoris › Fichier HTML.")
+                    except OSError:
+                        erreurs.append("favoris")
+                else:
+                    notes.append("Aucun favori trouvé dans Edge, Chrome ou Firefox.")
+                continue
+            for rel, e in parcourir(src):
+                if self.arret.is_set():
+                    break
+                cible = os.path.join(dest, rel)
+                try:
+                    taille = e.stat(follow_symlinks=False).st_size
+                except OSError:
+                    taille = 0
+                if os.path.lexists(cible):
+                    deja += 1
+                    fait += taille
+                    continue
+                GLib.idle_add(self.progression, fait, total, rel)
+                tmp = cible + ".lynx-partiel"
+                try:
+                    os.makedirs(os.path.dirname(cible), exist_ok=True)
+                    if os.path.lexists(tmp):            # reste d'un transfert interrompu
+                        os.unlink(tmp)
+                    with open(e.path, "rb") as lu, open(tmp, "xb") as ecrit:
+                        while not self.arret.is_set():
+                            bloc = lu.read(BLOC)
+                            if not bloc:
+                                break
+                            ecrit.write(bloc)
+                            fait += len(bloc)
+                            if len(bloc) == BLOC:
+                                GLib.idle_add(self.progression, fait, total, rel)
+                    if self.arret.is_set():
+                        os.unlink(tmp)
+                        break
+                    st = e.stat(follow_symlinks=False)
+                    os.utime(tmp, ns=(st.st_atime_ns, st.st_mtime_ns))
+                    os.rename(tmp, cible)
+                    copies += 1
+                except OSError:
+                    erreurs.append(rel)
+                    try:
+                        os.unlink(tmp)
+                    except OSError:
+                        pass
+        GLib.idle_add(self.fin, copies, deja, erreurs, notes)
+
+    def progression(self, fait, total, rel):
+        self.barre.set_fraction(min(fait / total, 1.0) if total else 1.0)
+        self.barre.set_text(f"{taille_go(fait)} sur {taille_go(total)}")
+        self.texte_copie.set_text(rel)
+
+    def fin(self, copies, deja, erreurs, notes):
+        arrete = self.arret.is_set()
+        self.arret.clear()
+        lignes = [f"<b>{'Transfert arrêté' if arrete else 'Transfert terminé'}</b>", "",
+                  f"{copies} fichier{'s' if copies > 1 else ''} copié{'s' if copies > 1 else ''}."]
+        if deja:
+            lignes.append(f"{deja} déjà présent{'s' if deja > 1 else ''} : laissé{'s' if deja > 1 else ''} tel{'s' if deja > 1 else ''} quel{'s' if deja > 1 else ''}.")
+        if erreurs:
+            lignes.append(f"{len(erreurs)} illisible{'s' if len(erreurs) > 1 else ''} (par exemple des fichiers OneDrive "
+                          f"restés en ligne) : {GLib.markup_escape_text(', '.join(erreurs[:3]))}"
+                          + ("…" if len(erreurs) > 3 else ""))
+        lignes += [""] + [GLib.markup_escape_text(n) for n in notes]
+        self.message("emblem-ok-symbolic" if not erreurs else "dialog-information", "\n".join(lignes),
+                     [("Ouvrir mes _fichiers", lambda: subprocess.Popen(["xdg-open", MAISON]), False),
+                      ("_Fermer", self.quitter, True)])
+        try:
+            os.makedirs(os.path.join(MAISON, ".config", "linxos"), exist_ok=True)
+            open(os.path.join(MAISON, ".config", "linxos", "migration-faite"), "a").close()
+        except OSError:
+            pass
+
+
+if __name__ == "__main__":
+    Assistant()
+    Gtk.main()

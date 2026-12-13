@@ -2,7 +2,7 @@
 # Construit les paquets Lynx dans dist/.
 # Usage : paquets/build-debs.sh [VERSION]   (à lancer dans Debian 13 :
 #         cargo, rustc, dpkg-dev, librsvg2-bin, git, sassc, libglib2.0-dev-bin, gtk-update-icon-cache,
-#         gcc, pkg-config, libgtk-3-dev, libx11-dev et libxext-dev nécessaires)
+#         gcc, pkg-config, libgtk-3-dev, libx11-dev, libxext-dev et libxrandr-dev nécessaires)
 set -euo pipefail
 ROOT=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
 VERSION=${1:-"$(cat "$ROOT/paquets/VERSION")~local"}
@@ -33,6 +33,9 @@ for pkg in linxos-base linxos-desktop linxos-tools linxos-interfaces linxos-expe
       # Moniteur du fond d'écran : sans GTK (Xlib + cairo + pango), quelques Mo
       gcc -Os -s -Wall -Wl,--as-needed -o "$d/usr/bin/linxos-moniteur" \
         "$ROOT/paquets/sources/linxos-moniteur.c" $(pkg-config --cflags --libs pangocairo cairo-xlib x11 xext) -lm
+      # Ancrage des fenêtres (Win+flèches, Win+Z) : Xlib seule, se termine aussitôt
+      gcc -Os -s -Wall -Wl,--as-needed -o "$d/usr/bin/linxos-ancrage" \
+        "$ROOT/paquets/sources/linxos-ancrage.c" $(pkg-config --cflags --libs x11 xrandr)
       rsvg-convert -w 300 "$d/usr/share/linxos/logo-texte.svg" -o "$d/usr/share/linxos/logo-texte.png"
       rsvg-convert -w 128 -h 128 "$d/usr/share/icons/hicolor/scalable/apps/linxos-logo.svg" \
         -o "$d/usr/share/plymouth/themes/linxos/watermark.png" ;;

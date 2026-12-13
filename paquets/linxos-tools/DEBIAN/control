@@ -4,9 +4,10 @@ Architecture: amd64
 Maintainer: Joss943 <https://github.com/Joss943/linxos>
 Section: utils
 Priority: optional
-Depends: libc6, zenity, flatpak, wine, pciutils
+Depends: libc6, zenity, flatpak, wine, pciutils, python3, python3-gi, gir1.2-gtk-3.0, udisks2, xdg-user-dirs
 Recommends: mokutil, nvidia-detect, distrobox, podman, xfce4-terminal
 Homepage: https://github.com/Joss943/linxos
 Description: Lynx OS - outils Lynx
- linxos-exe (lanceur Rust des programmes Windows), magasin d'applications (Bazaar)
- (applis au choix), assistant pilote NVIDIA compatible Secure Boot, linxos-kali.
+ linxos-exe (lanceur Rust des programmes Windows), magasin d'applications
+ (Bazaar), transfert des fichiers et favoris depuis Windows, assistant pilote
+ NVIDIA compatible Secure Boot, linxos-kali.

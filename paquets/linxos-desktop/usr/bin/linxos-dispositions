@@ -1,0 +1,52 @@
+#!/bin/bash
+# Lynx OS : dispositions d'ancrage (Win+Z, comme Windows 11), puis Assistant d'ancrage :
+# les autres fenêtres sont proposées pour remplir les places libres.
+pkill -x rofi 2>/dev/null && exit 0
+A=/usr/bin/linxos-ancrage
+T=/usr/share/linxos/rofi/dispositions.rasi
+K=(-kb-cancel "Escape,Control+g,Super_L,Super_R")
+W=$($A active) || exit 0
+[ "$($A zone-de "$W" 2>/dev/null)" ] || exit 0
+
+declare -A NOM=(
+  [gauche]="Moitié gauche" [droite]="Moitié droite" [haut]="Moitié haute" [bas]="Moitié basse"
+  [haut-gauche]="Quart en haut à gauche" [haut-droite]="Quart en haut à droite"
+  [bas-gauche]="Quart en bas à gauche" [bas-droite]="Quart en bas à droite"
+  [tiers-gauche]="Tiers gauche" [tiers-centre]="Tiers central" [tiers-droite]="Tiers droit"
+  [deux-tiers-gauche]="Deux tiers à gauche" [deux-tiers-droite]="Deux tiers à droite"
+  [plein]="Agrandir" [centre]="Au centre" [libre]="Taille d'origine")
+ORDRE=(gauche droite haut-gauche haut-droite bas-gauche bas-droite tiers-gauche tiers-centre tiers-droite
+       deux-tiers-gauche deux-tiers-droite haut bas plein centre libre)
+declare -A DESSIN=(
+  [gauche]="▌ " [droite]=" ▐" [haut]="▀▀" [bas]="▄▄" [haut-gauche]="▘ " [haut-droite]=" ▝"
+  [bas-gauche]="▖ " [bas-droite]=" ▗" [tiers-gauche]="▍  " [tiers-centre]=" ▍ " [tiers-droite]="  ▍"
+  [deux-tiers-gauche]="█▏ " [deux-tiers-droite]=" ▕█" [plein]="██" [centre]="▫" [libre]="↺")
+
+choix=$(for z in "${ORDRE[@]}"; do printf '%s\t%s\t%s\n' "$z" "${DESSIN[$z]}" "${NOM[$z]}"; done |
+  rofi "${K[@]}" -dmenu -i -p "Ancrer la fenêtre" -mesg "Choisis où placer la fenêtre" \
+       -display-columns 2,3 -display-column-separator '\t' -theme "$T") || exit 0
+Z=${choix%%$'\t'*}
+[ -n "${NOM[$Z]:-}" ] || exit 0
+$A zone "$Z" "$W"
+
+# Assistant d'ancrage : places restantes de la disposition
+case "$Z" in
+  gauche) RESTE=(droite) ;; droite) RESTE=(gauche) ;; haut) RESTE=(bas) ;; bas) RESTE=(haut) ;;
+  haut-gauche) RESTE=(haut-droite bas-gauche bas-droite) ;; haut-droite) RESTE=(haut-gauche bas-gauche bas-droite) ;;
+  bas-gauche) RESTE=(haut-gauche haut-droite bas-droite) ;; bas-droite) RESTE=(haut-gauche haut-droite bas-gauche) ;;
+  tiers-gauche) RESTE=(tiers-centre tiers-droite) ;; tiers-centre) RESTE=(tiers-gauche tiers-droite) ;;
+  tiers-droite) RESTE=(tiers-gauche tiers-centre) ;;
+  deux-tiers-gauche) RESTE=(tiers-droite) ;; deux-tiers-droite) RESTE=(tiers-gauche) ;;
+  *) exit 0 ;;
+esac
+PLACEES="$W"
+for R in "${RESTE[@]}"; do
+  liste=$($A autres "$W" | grep -vE "^(${PLACEES// /|})"$'\t')
+  [ -n "$liste" ] || break
+  sleep 0.15
+  f=$(printf '%s\n' "$liste" | rofi "${K[@]}" -dmenu -i -p "${NOM[$R]}" \
+        -mesg "Choisis la fenêtre à placer ici (Échap : terminer)" \
+        -display-columns 2 -display-column-separator '\t' -theme "$T") || break
+  id=${f%%$'\t'*}
+  $A zone "$R" "$id" && PLACEES="$PLACEES $id"
+done
