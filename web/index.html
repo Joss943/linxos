@@ -169,9 +169,10 @@
         <span class="ram">≈ 340 Mo au repos</span>
         <ul>
           <li><b>Barre des tâches centrée</b>, menu Démarrer avec recherche</li>
-          <li>Ordinateur, dossier personnel et corbeille sur le bureau</li>
-          <li>Raccourcis Windows : Super+E, Super+D, Super+R, Alt+F4</li>
-          <li>Thème Fluent aux coins arrondis</li>
+          <li><b>Ancrage des fenêtres</b> : Win+flèches, dispositions Win+Z, Win+Maj+flèches vers l'autre écran</li>
+          <li><b>Bureaux virtuels</b> : Win+Ctrl+D, Win+Ctrl+F4, Win+Tab</li>
+          <li>Raccourcis Windows : Win+E, D, R, L, V, X, A, Alt+F4, Ctrl+Maj+Échap</li>
+          <li>Thème Fluent clair, sombre ou <b>automatique</b> (sombre le soir)</li>
         </ul>
       </div>
     </div>
@@ -184,8 +185,9 @@
         <ul>
           <li><b>Barre de menus</b> en haut, <b>dock</b> qui grossit au survol</li>
           <li>Boutons des fenêtres à gauche, comme sur Mac</li>
-          <li>Super+Espace pour chercher, Super+Q pour quitter</li>
-          <li>Thème MacTahoe</li>
+          <li>Super+Espace pour chercher, Super+Q pour quitter, Cmd+² entre les fenêtres d'une application</li>
+          <li>Disposition des fenêtres : Ctrl+Cmd+flèches, comme sur macOS Tahoe</li>
+          <li>Thème MacTahoe clair, sombre ou <b>automatique</b></li>
         </ul>
       </div>
     </div>
@@ -196,8 +198,10 @@
         <h3>Expert</h3>
         <span class="ram">≈ 320 Mo au repos</span>
         <ul>
-          <li>Barre du haut <b>Activités</b>, dock, 4 bureaux virtuels</li>
-          <li>Super+Entrée = terminal, tuilage au clavier</li>
+          <li>Barre du haut <b>Activités</b>, dock, icônes Sevi, bureaux virtuels (Super+1…4)</li>
+          <li><b>Palette de commandes</b> (Super+Maj+P) : tout le système au clavier</li>
+          <li><b>Mosaïque</b> des fenêtres (Super+T), terminal déroulant (Super+²)</li>
+          <li><b>Centre Expert</b> : DNS chiffré au choix, adresse MAC aléatoire, SSH, zram, swappiness, focus qui suit la souris…</li>
           <li><b>Outils Expert</b> en option : nmap, tshark, hashcat, sqlmap, gcc, Python, Node.js, PostgreSQL, QEMU, podman…</li>
         </ul>
       </div>
@@ -240,7 +244,7 @@
       <div class="carte">
         <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></div>
         <h3>Sécurisé</h3>
-        <p>Pare-feu actif, AppArmor, noyau durci et mises à jour de sécurité automatiques.</p>
+        <p>Pare-feu actif, AppArmor, noyau durci, DNS chiffré et mises à jour de sécurité automatiques.</p>
       </div>
       <div class="carte">
         <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9S14.5 18.3 12 21c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg></div>
@@ -266,6 +270,26 @@
         <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="4"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M18 13h.01"/></svg></div>
         <h3>Jeux</h3>
         <p>Steam, Lutris et Heroic au choix au premier démarrage. Pilote NVIDIA proposé automatiquement.</p>
+      </div>
+      <div class="carte">
+        <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></div>
+        <h3>Retour arrière</h3>
+        <p>Un instantané du système avant chaque mise à jour : une mise à jour ratée s'annule depuis le menu de démarrage. Tes fichiers ne bougent pas.</p>
+      </div>
+      <div class="carte">
+        <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 8L9 4l-3 8H2"/></svg></div>
+        <h3>Diagnostic et entretien</h3>
+        <p>Vérification du système en langage clair avec correctifs sûrs, nettoyage en un clic, contrôle mensuel du disque.</p>
+      </div>
+      <div class="carte">
+        <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0"/><circle cx="12" cy="19.5" r="1"/></svg></div>
+        <h3>Partage de connexion</h3>
+        <p>Le Wi-Fi du PC devient un point d'accès : le téléphone s'y connecte en scannant un QR code.</p>
+      </div>
+      <div class="carte">
+        <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4M17 12h4M3 6h18M3 18h18"/><rect x="8" y="9" width="8" height="6" rx="1"/></svg></div>
+        <h3>Transfert depuis Windows</h3>
+        <p>Documents, images, favoris et fond d'écran récupérés depuis l'ancien Windows du PC, sans rien y modifier.</p>
       </div>
     </div>
   </div>
