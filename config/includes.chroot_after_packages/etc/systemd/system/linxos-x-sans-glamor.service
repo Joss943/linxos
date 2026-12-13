@@ -1,0 +1,11 @@
+[Unit]
+Description=Lynx OS : serveur X sans rendu logiciel sur carte graphique virtuelle
+After=systemd-udev-trigger.service systemd-modules-load.service
+Before=display-manager.service linxos-installation.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/linxos/x-sans-glamor
+
+[Install]
+WantedBy=graphical.target

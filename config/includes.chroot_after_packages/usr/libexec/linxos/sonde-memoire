@@ -1,0 +1,20 @@
+#!/bin/sh
+# Lynx OS : mesure de la mémoire, écrite sur le port série. Seulement si le démarrage
+# contient « linxos.sonde » (tests). Rien n'est envoyé ailleurs.
+mesure() {
+  {
+    echo "=== MESURE $1"
+    free -m
+    for p in /proc/[0-9]*; do
+      n=$(cat "$p/comm" 2>/dev/null) || continue
+      s=$(awk '/^Pss:/{print $2}' "$p/smaps_rollup" 2>/dev/null)
+      [ -n "$s" ] && echo "$s $n"
+    done > /run/sonde.txt
+    echo "--- programmes (PSS, Mo)"
+    awk '{t[$2]+=$1} END{for(k in t) printf "%6d %s\n", t[k]/1024, k}' /run/sonde.txt | sort -rn | head -25
+    awk '{T+=$1} END{printf "TOTAL programmes : %d Mo\n", T/1024}' /run/sonde.txt
+    grep -E "^(Shmem|Buffers|Cached|SwapTotal|SwapFree|Slab|KernelStack|PageTables):" /proc/meminfo
+    echo "=== FIN"
+  } > /dev/ttyS0 2>&1
+}
+for t in 60 120 180; do sleep 60; mesure "$t s"; done

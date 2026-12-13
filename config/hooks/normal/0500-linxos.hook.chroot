@@ -27,6 +27,9 @@ echo 'LANG=fr_FR.UTF-8' > /etc/default/locale
 
 # --- Clé USB : installateur Lynx au démarrage (sans compte ni écran de connexion) ---
 systemctl enable linxos-installation.service
+systemctl enable linxos-sonde.service linxos-x-sans-glamor.service
+systemctl disable blueman-mechanism.service 2>/dev/null || true   # démarré à la demande (D-Bus)
+chmod 755 /usr/libexec/linxos/sonde-memoire /usr/libexec/linxos/x-sans-glamor
 chmod 755 /usr/libexec/linxos/installateur /usr/libexec/linxos/installer-systeme /usr/libexec/linxos/session-installation
 
 # --- Services : le strict minimum au démarrage ---

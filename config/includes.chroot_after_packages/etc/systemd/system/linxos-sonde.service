@@ -1,0 +1,11 @@
+# Lynx OS : mesure de la mémoire pour les tests (option de démarrage linxos.sonde)
+[Unit]
+Description=Lynx OS : sonde de mémoire (tests)
+ConditionKernelCommandLine=linxos.sonde
+
+[Service]
+Type=simple
+ExecStart=/usr/libexec/linxos/sonde-memoire
+
+[Install]
+WantedBy=multi-user.target

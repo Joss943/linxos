@@ -1,0 +1,21 @@
+#!/bin/sh
+# Lynx OS : sur une carte graphique virtuelle sans 3D (QEMU, VirtualBox, VMware, écran
+# simple du noyau), l'accélération « glamor » du serveur X passe par le rendu OpenGL
+# logiciel (llvmpipe, ~40 Mo de mémoire) sans rien accélérer. Elle est coupée ici.
+C=/etc/X11/xorg.conf.d/20-linxos-sans-glamor.conf
+# Attendre que les pilotes graphiques soient chargés (ils ne sont plus dans l'initrd)
+udevadm settle --timeout=10 2>/dev/null || true
+virtuel=0
+for d in /sys/class/drm/card[0-9]*/device/driver; do
+  [ -e "$d" ] || continue
+  case "$(basename "$(readlink -f "$d")")" in
+    bochs-drm|bochs|cirrus|cirrus-qemu|qxl|virtio-pci|virtio_gpu|vboxvideo|vmwgfx) virtuel=1 ;;
+    *) virtuel=0; break ;;  # une vraie carte graphique : on garde l'accélération
+  esac
+done
+if [ $virtuel = 1 ]; then
+  mkdir -p /etc/X11/xorg.conf.d
+  printf 'Section "Device"\n  Identifier "Lynx sans glamor"\n  Driver "modesetting"\n  Option "AccelMethod" "none"\nEndSection\n' > "$C"
+else
+  rm -f "$C"
+fi
