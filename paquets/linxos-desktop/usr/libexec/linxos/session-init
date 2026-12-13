@@ -15,6 +15,12 @@ if [ -f "$HOME/.config/linxos/session-v4" ] && [ ! -f "$HOME/.config/linxos/sess
   touch "$HOME/.config/linxos/session-v5"
   /usr/bin/linxos-interface --ancrage >/dev/null 2>&1 &
 fi
+# Lynx OS 0.4 : icônes Sevi pour l'interface Expert (comptes existants)
+if [ -f "$HOME/.config/linxos/session-v4" ] && [ ! -f "$HOME/.config/linxos/session-v6" ]; then
+  touch "$HOME/.config/linxos/session-v6"
+  [ "$(cat "$HOME/.config/linxos/interface" 2>/dev/null)" = expert ] && [ -f /usr/share/icons/Sevi-dark/index.theme ] \
+    && xfconf-query -c xsettings -p /Net/IconThemeName -n -t string -s Sevi-dark 2>/dev/null
+fi
 MARK="$HOME/.config/linxos/session-v4"
 [ -f "$MARK" ] && exit 0
 # Touche Super = vue « Activités », comme sur GNOME (pour un nouveau compte)

@@ -542,7 +542,7 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
   case "$1" in
     expert)
       panneau expert
-      apparence "$(theme_gtk Orchis-Dark)" "$(theme_xfwm Orchis-Dark)" "$(theme_icones Conflux Colloid-Dark)" \
+      apparence "$(theme_gtk Orchis-Dark)" "$(theme_xfwm Orchis-Dark)" "$(theme_icones Sevi-dark Conflux Colloid-Dark)" \
         "|HMC" ":minimize,maximize,close"
       xq xfwm4 /general/title_alignment string center
       dock

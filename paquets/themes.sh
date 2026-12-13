@@ -23,6 +23,13 @@ cp -a "$T/conflux" "$ICONES/Conflux"
 sed -i 's/^Inherits=.*/Inherits=Colloid-Dark,Adwaita,hicolor/' "$ICONES/Conflux/index.theme"
 # apps/scalable y est déclaré « Fixed 512 px » : rofi l'ignorerait (vue Activités)
 sed -i '/^\[apps\/scalable\]/,/^$/s/^Type=Fixed/Type=Scalable\nMinSize=16\nMaxSize=512/' "$ICONES/Conflux/index.theme"
+# Icônes de l'interface Expert : Sevi (CC BY-SA 4.0), variantes claire et sombre.
+# Il hérite de Papirus (plus de 100 Mo) : Colloid, déjà là, complète à la place.
+cloner TaylanTatli/Sevi sevi
+installer Sevi bash "$T/sevi/install.sh" -d "$ICONES"
+[ -f "$ICONES/Sevi-dark/index.theme" ] || { echo "Sevi-dark absent"; exit 1; }
+sed -i 's/^Inherits=.*/Inherits=Colloid,Adwaita,hicolor/' "$ICONES/Sevi/index.theme"
+sed -i 's/^Inherits=.*/Inherits=Sevi,Colloid-Dark,Adwaita,hicolor/' "$ICONES/Sevi-dark/index.theme"
 
 # --- Windows 11 : Fluent (coins arrondis) + icônes Fluent ---
 cloner vinceliuice/Fluent-gtk-theme fluent
