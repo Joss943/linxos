@@ -78,8 +78,8 @@ jobs:
             dbus-run-session -- bash -c "startxfce4 >/tmp/xfce-\$0.log 2>&1 & sleep 30; linxos-interface \$0 >/tmp/\$0.log 2>&1; sleep 10" $I
             fin
             # 2. Session neuve : ce que voit l'utilisateur à la connexion suivante
-            dbus-run-session -- bash -c '
-              I=$0
+            LINXOS_INTERFACE="$I" dbus-run-session -- bash -s <<'RUN'
+              I=${LINXOS_INTERFACE:?}
               cap() { import -window root "captures/$1.png"; }
               taches() { # taches <touches> <capture> [options] : ouvre par le raccourci, mesure, capture
                 xdotool key "$1"; sleep 4
@@ -205,7 +205,7 @@ jobs:
                 echo "== $n ($I) : $(pgrep -u lynx -xc $n) processus ; plus grosses zones (PSS Ko)"
                 awk "/^[0-9a-f]+-/{z=\$6} /^Pss:/{t[z]+=\$2} END{for(k in t) print t[k], k}" /proc/$p/smaps 2>&1 | sort -rn | head -6
               done >> captures/diagnostic.txt 2>&1
-            ' $I
+          RUN
             fin
           done
           { echo "== Greffons de la barre (X-XFCE-Internal)"; grep -Hi "X-XFCE-Internal" /usr/share/xfce4/panel/plugins/*.desktop; dpkg-divert --list | grep linxos; cat /tmp/barre-macos.txt; } >> captures/diagnostic.txt 2>&1
