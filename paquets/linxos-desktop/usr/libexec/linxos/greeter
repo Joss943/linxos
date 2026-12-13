@@ -7,6 +7,7 @@
 # Ne tourne que pendant la connexion. En cas d'échec au démarrage, l'écran de
 # connexion GTK de LightDM prend le relais (lightdm-gtk-greeter).
 # Aperçu sans LightDM (tests) : LINXOS_GREETER_APERCU=windows|macos|expert greeter
+import ctypes
 import os
 import sys
 
@@ -163,10 +164,21 @@ def actions_alim():
 
 # ------------------------------------------------------------------ dessin
 def remplir(pb, l, h):
-    """Image mise à l'échelle pour remplir l'écran (recadrée au centre)."""
+    """Image mise à l'échelle pour remplir l'écran (recadrée au centre), sans transparence :
+    une seule copie à la taille de l'écran, 3 octets par point au lieu de 4."""
     s = max(l / pb.get_width(), h / pb.get_height())
-    pb = pb.scale_simple(int(pb.get_width() * s) + 1, int(pb.get_height() * s) + 1, GdkPixbuf.InterpType.BILINEAR)
-    return pb.new_subpixbuf((pb.get_width() - l) // 2, (pb.get_height() - h) // 2, l, h)
+    dest = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, False, 8, l, h)
+    pb.scale(dest, 0, 0, l, h, -(pb.get_width() * s - l) / 2, -(pb.get_height() * s - h) / 2,
+             s, s, GdkPixbuf.InterpType.BILINEAR)
+    return dest
+
+
+def rendre_memoire():
+    """Rend au système la mémoire libérée (décodage des images)."""
+    try:
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except (OSError, AttributeError):
+        pass
 
 
 def flou(pb, l, h):
@@ -469,11 +481,13 @@ class Ecran(Gtk.Window):
         if self.pb_net:
             self.pb_flou = flou(self.pb_net, self.l, self.h)
         self.maj_image(net=bool(self.verrou and self.verrou.get_visible()))
+        GLib.timeout_add(1500, lambda: rendre_memoire() and False)
 
     def maj_image(self, net):
         pb = self.pb_net if net else self.pb_flou
         if pb:
             self.fond.set_from_pixbuf(pb)
+            GLib.timeout_add(800, lambda: rendre_memoire() and False)
 
     # ---------------------------------------------------------------- comptes
     def preparer_comptes(self):
