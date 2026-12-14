@@ -53,3 +53,7 @@ La lecture de chroot_archives dans live-build Debian confirme la cause précise 
 L’artefact de test antérieur contient trois occurrences du mot de passe fictif QEMU dans le journal d’installation chiffrée. Le traçage shell développait les paramètres. Suppression du traçage, journal privé dès sa création, export des seuls marqueurs d’étape et test avant partage. Ce correctif concerne les futures images. Les anciennes installations et sauvegardes peuvent conserver des journaux sensibles.
 
 Le test 49178050069 consacre 174 s à la copie sur environ 209 s d’installation chiffrée. Essai du décompactage parallèle de la source SquashFS avec deux travailleurs et des files bornées. Garder la copie classique pour les sources ordinaires et si moins de 512 Mio sont disponibles. Montage EFI après extraction pour préserver les attributs du système de fichiers FAT. La production de l’initrd reste inchangée pour isoler la mesure.
+
+## 14 décembre 2026 à 18 h 38 (Paris)
+
+Correction affinée après le test local des préférences. La session Lite est strictement identique à celle de main. Xfce n’écrit désormais le drapeau sans-moniteur qu’en cas de choix manuel. Le Centre Expert et les réglages rapides lisent le même état effectif. Les libellés tronqués du panneau Windows ont été raccourcis après inspection de la capture.

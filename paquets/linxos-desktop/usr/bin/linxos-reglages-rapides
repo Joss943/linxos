@@ -8,7 +8,7 @@ CONF="$HOME/.config/linxos"; mkdir -p "$CONF"
 I=$(cat "$CONF/interface" 2>/dev/null || echo expert)
 # Le lanceur du premier appui doit distinguer une fermeture d'un échec Vulkan.
 pkill -u "$(id -u)" -x linxos-verre 2>/dev/null && exit 0
-etat() { [ "$1" = 1 ] && echo "activé" || echo "désactivé"; }
+etat() { [ "$1" = 1 ] && echo "oui" || echo "non"; }
 
 wifi=0;  [ "$(LC_ALL=C nmcli radio wifi 2>/dev/null)" = enabled ] && wifi=1
 bt=0;    bluetoothctl show 2>/dev/null | grep -q "Powered: yes" && bt=1
@@ -17,24 +17,24 @@ nuit=0;  [ -f "$CONF/eclairage-nocturne" ] && nuit=1; [ -f "$CONF/eclairage-auto
 var=$(cat "$CONF/variante" 2>/dev/null || echo clair)
 dnd=0;   [ "$(xfconf-query -c xfce4-notifyd -p /do-not-disturb 2>/dev/null)" = true ] && dnd=1
 perf=0;  [ -f "$CONF/performances" ] && perf=1
-mon=1;   [ -f "$CONF/sans-moniteur" ] && mon=0
+mon=0;   [ "$(linxos-interface --moniteur etat)" = on ] && mon=1
 v=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null)   # « Volume: 0.40 [MUTED] »
-son=$(awk '{printf "%d%%", $2*100}' <<<"$v")
+son=$(awk '$1 == "Volume:" {printf "%d%%", $2*100}' <<<"$v")
 muet=$(grep -q MUTED <<<"$v" && echo " (coupé)")
 
 libelles=(
   "Wi-Fi · $(etat $wifi)"
   "Bluetooth · $(etat $bt)"
   "Avion · $(etat $avion)"
-  "Éclairage nocturne · $(case $nuit in 1) echo activé ;; 2) echo auto ;; *) echo désactivé ;; esac)"
+  "Mode nuit · $([ "$nuit" = 2 ] && echo auto || etat "$nuit")"
   "Ne pas déranger · $(etat $dnd)"
   "Performances · $(etat $perf)"
   "Moniteur · $(etat $mon)"
   "Son · ${son:-?}${muet}"
   "Thème · $(case $var in sombre) echo sombre ;; auto) echo auto ;; *) echo clair ;; esac)"
-  "Partage connexion…"
-  "Paramètres réseau…"
-  "Tous les paramètres…"
+  "Point d’accès…"
+  "Réseau…"
+  "Paramètres…"
 )
 if [[ "${LANG:-}" != fr* ]]; then
   state() { [ "$1" = 1 ] && echo on || echo off; }
