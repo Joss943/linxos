@@ -57,3 +57,7 @@ Le test 49178050069 consacre 174 s à la copie sur environ 209 s d’installatio
 ## 14 décembre 2026 à 18 h 38 (Paris)
 
 Correction affinée après le test local des préférences. La session Lite est strictement identique à celle de main. Xfce n’écrit désormais le drapeau sans-moniteur qu’en cas de choix manuel. Le Centre Expert et les réglages rapides lisent le même état effectif. Les libellés tronqués du panneau Windows ont été raccourcis après inspection de la capture.
+
+## 14 décembre 2026 à 18 h 45 (Paris)
+
+QEMU 49346582679 vert. La référence a mis 197 s en installation graphique et 179 s en installation chiffrée, avec retour arrière réel et contrôle du pare-feu. L’aperçu 49348130976 a réussi. Le greeter Windows passe de 111 à 73 Mio PSS. Le panneau de verre s’ouvre sur Mesa logiciel à 152 Mio PSS mais les textes longs dépassent et la sixième rangée est rognée. Correction de la hauteur à 452 px, libellés courts et essai de clic sur le douzième bouton. Les trois applications ArtCraft ont ouvert une fenêtre dans 49348318494. Le contrôle des associations produisait quatre fichiers vides. Lire la sortie complète de gio avant la première ligne.

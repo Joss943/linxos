@@ -304,6 +304,7 @@ jobs:
           chmod +x /tmp/session.sh
           tini -s -- su lynx -c /tmp/session.sh
           cat captures/ram.txt
+          cat captures/associations-*.txt
           for i in expert windows macos lite; do grep -Fx "$i OK" "captures/associations-$i.txt" || exit 1; done
           echo "--- diagnostic"; cat captures/diagnostic.txt || true
           echo "--- lite"; cat /tmp/lite.log || true
