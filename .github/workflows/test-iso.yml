@@ -129,10 +129,13 @@ jobs:
           sudo bash tests/journal-prive.sh /mnt/g/var/log/linxos-installation.log
           sudo grep -E '^LYNX_ETAPE |^Copie (SquashFS|depuis)' /mnt/g/var/log/linxos-installation.log > captures/etapes-installation.txt || true
           if sudo test -x /mnt/g/usr/libexec/linxos/linxos-diagnostic; then
-            sudo test -x /mnt/g/usr/bin/brave-origin-stable
+            # Le lien Brave pointe vers /opt dans la racine de la VM.
+            sudo chroot /mnt/g /usr/bin/test -x /usr/bin/brave-origin-stable
+            echo "Brave Origin installé dans la racine cible"
             for app in wordcraft gridcraft deckcraft; do
-              sudo test -x "/mnt/g/usr/bin/$app"
-              sudo test ! -f "/mnt/g/usr/bin/$app-cli"
+              sudo chroot /mnt/g /usr/bin/test -x "/usr/bin/$app"
+              sudo chroot /mnt/g /usr/bin/test ! -f "/usr/bin/$app-cli"
+              echo "$app installé sans son outil CLI"
             done
           fi
           sudo sh tests/injecter-sonde.sh /mnt/g   # sonde de mémoire (test seulement)
