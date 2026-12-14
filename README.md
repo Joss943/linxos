@@ -26,13 +26,13 @@ Au premier démarrage (et à tout moment avec « Apparence Lynx »), choisis ton
 
 | Interface | Ressemble à | Réglages propres |
 |---|---|---|
-| **Expert** | GNOME | barre du haut « Activités », dock, icônes Sevi, 4 bureaux virtuels (Super+1…4), **palette de commandes** (Super+Maj+P, calculatrice hors ligne), **mosaïque** des fenêtres (Super+T), terminal déroulant (Super+²), **Centre Expert** (DNS, adresse MAC aléatoire, SSH, zram, swappiness, focus suit la souris…), pack d'outils Expert en option |
+| **Expert** | GNOME | barre du haut « Activités », dock, icônes GNOME Adwaita, 4 bureaux virtuels (Super+1…4), **palette de commandes** (Super+Maj+P, calculatrice hors ligne), **mosaïque** des fenêtres (Super+T), terminal déroulant (Super+²), **Centre Expert** (DNS, adresse MAC aléatoire, SSH, zram, swappiness, focus suit la souris…), pack d'outils Expert en option |
 | **Windows 11** | Windows 11 | thème clair, sombre ou automatique, barre des tâches centrée, menu Démarrer en grille, icônes Win11, réglages rapides en tuiles 2 × 6, ancrage Win+flèches et Win+Z, Win+Maj+flèches (autre écran), bureaux virtuels (Win+Ctrl+D/F4), Win+E/D/R/L/V/X/A/Tab, Alt+F4 |
 | **macOS Tahoe** | macOS | apparence claire, sombre ou automatique, menu du logo façon menu Pomme, barre de menus globale, Spotlight (Super+Espace, applis et calculatrice hors ligne), centre de contrôle rust-glass sur GPU Vulkan avec repli Rofi, grille d'applications Lynx, dock arrondi intégré, disposition des fenêtres Ctrl+Cmd+flèches, Cmd+² |
 | **Lite** | — | Enlightenment, sans dock : pour les très vieux PC |
 
 Partout : le **lynx** de Lynx OS (menu de démarrage, écran de chargement, connexion, fonds d'écran),
-police **Inter**, icônes **Conflux**, effets modernes (picom) qui passent seuls en mode logiciel sur un vieux PC
+police **Inter**, icônes propres à chaque profil, effets modernes (picom) qui passent seuls en mode logiciel sur un vieux PC
 (`touch ~/.config/linxos/sans-effets` pour les couper).
 
 ## Nouveautés du sprint

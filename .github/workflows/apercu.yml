@@ -147,14 +147,21 @@ jobs:
               esac
               case $I in
                 expert)
-                  linxos-activites & sleep 5; cap 2-expert-activites; pkill -x rofi; sleep 1
+                  [ "$(xfconf-query -c xsettings -p /Net/IconThemeName)" = Adwaita ] || exit 1
+                  dpkg-query -W adwaita-icon-theme adwaita-icon-theme-legacy > captures/icones-expert.txt || exit 1
+                  verifier_adwaita() {
+                    pid=$(pgrep -n -x rofi) || exit 1
+                    tr '\0\n' '  ' < "/proc/$pid/cmdline" | tee -a captures/icones-expert.txt | grep -q -- '-icon-theme Adwaita ' || exit 1
+                    echo >> captures/icones-expert.txt
+                  }
+                  linxos-activites & sleep 5; verifier_adwaita; cap 2-expert-activites; pkill -x rofi; sleep 1
                   # Mosaïque (Super+T), palette de commandes (Super+Maj+P), Centre Expert
                   thunar /usr & sleep 3; thunar /etc & sleep 3; mousepad & sleep 4
                   xdotool key super+t; sleep 3; cap 2b-expert-mosaique
                   for w in $(linxos-ancrage autres 0); do case $w in 0x*) echo "mosaïque $w : $(linxos-ancrage zone-de $w)" >> captures/ram.txt ;; esac; done
                   xdotool key super+shift+p; sleep 3
                   pgrep -x rofi >/dev/null || { echo "!! Super+Maj+P sans effet : lancement direct" >> captures/ram.txt; linxos-palette & sleep 3; }
-                  cap 2c-expert-palette; pkill -x rofi; sleep 1
+                  verifier_adwaita; cap 2c-expert-palette; pkill -x rofi; sleep 1
                   pkill -x thunar; pkill -x mousepad; sleep 1
                   linxos-centre-expert & sleep 6; cap 2d-centre-expert
                   P=$(pgrep -f "python3 /usr/bin/linxos-centre-expert" | head -1)
@@ -337,6 +344,7 @@ jobs:
           grep -q "bureaux après Win+Ctrl+D : 2, affiché 1" captures/ram.txt || { echo "Win+Ctrl+D : pas de nouveau bureau"; exit 1; }
           for i in expert windows macos lite; do grep -q "== $i :" captures/ram.txt || { echo "Mesure manquante : $i"; exit 1; }; done
           [ "$(grep -c 'TOTAL_SESSION_HORS_XVFB' captures/ram.txt)" -ge 4 ] || { echo "Total hors Xvfb manquant"; exit 1; }
+          [ "$(grep -c -- '-icon-theme Adwaita ' captures/icones-expert.txt)" -eq 2 ] || exit 1
           grep -q "Spotlight calcul/copie : 2\*(3+4) = 14" captures/ram.txt || { echo "La calculatrice Spotlight échoue"; exit 1; }
           grep -Eq "Spotlight calculatrice : [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Spotlight manquante"; exit 1; }
           grep -Eq "Réglages rapides Windows : grille [0-9]+px, [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS réglages rapides Windows manquante"; exit 1; }

@@ -12,7 +12,7 @@ cloner() { echo ">> $1"; git clone -q --depth 1 "https://github.com/$1.git" "$T/
 # Lance un installeur de thème ; en cas d'échec, affiche son code pour le diagnostic
 installer() { local nom=$1; shift; "$@" </dev/null || { echo "ÉCHEC de l'installation de $nom (code $?)"; exit 1; }; }
 
-# --- Expert : Orchis (fenêtres) + Conflux (icônes), Colloid en secours ---
+# --- Expert : Orchis et Adwaita (Debian). Lite : Conflux et Colloid ---
 cloner vinceliuice/Orchis-theme orchis
 installer Orchis "$T/orchis/install.sh" -d "$THEMES" -c dark -s standard
 cloner vinceliuice/Colloid-icon-theme colloid
@@ -23,14 +23,6 @@ cp -a "$T/conflux" "$ICONES/Conflux"
 sed -i 's/^Inherits=.*/Inherits=Colloid-Dark,Adwaita,hicolor/' "$ICONES/Conflux/index.theme"
 # apps/scalable y est déclaré « Fixed 512 px » : rofi l'ignorerait (vue Activités)
 sed -i '/^\[apps\/scalable\]/,/^$/s/^Type=Fixed/Type=Scalable\nMinSize=16\nMaxSize=512/' "$ICONES/Conflux/index.theme"
-# Icônes de l'interface Expert : Sevi (CC BY-SA 4.0), variantes claire et sombre.
-# Il hérite de Papirus (plus de 100 Mo) : Colloid, déjà là, complète à la place.
-cloner TaylanTatli/Sevi sevi
-installer Sevi bash "$T/sevi/install.sh" -d "$ICONES"
-[ -f "$ICONES/Sevi-dark/index.theme" ] || { echo "Sevi-dark absent"; exit 1; }
-sed -i 's/^Inherits=.*/Inherits=Colloid,Adwaita,hicolor/' "$ICONES/Sevi/index.theme"
-sed -i 's/^Inherits=.*/Inherits=Sevi,Colloid-Dark,Adwaita,hicolor/' "$ICONES/Sevi-dark/index.theme"
-
 # --- Windows 11 : Fluent (coins arrondis) + icônes Fluent ---
 cloner vinceliuice/Fluent-gtk-theme fluent
 installer Fluent "$T/fluent/install.sh" -d "$THEMES" -c light -c dark -s standard --tweaks round
