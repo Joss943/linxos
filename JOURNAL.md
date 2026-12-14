@@ -41,3 +41,7 @@ Branche système créée depuis 0615161. Les exécutions 49346198701 et 49346204
 ## 14 décembre 2026 à 18 h 27 (Paris)
 
 Aperçu 49344224510 vert. Le calcul 2*(3+4) copie 14 et les deux panneaux font 440 px. Le fichier sans-moniteur du profil automatique se propageait à Lite au changement de session. Recalculer le choix dans la session de destination et vérifier le processus Lite. Le premier écran de connexion Windows garde Mesa et LLVM pour 111 Mio PSS, contre 73 et 72 pour les deux suivants. Tester le chemin Cairo sans initialisation GL de GTK dans le seul greeter.
+
+## 14 décembre 2026 à 18 h 29 (Paris)
+
+Échec 49346198701 détecté par le contrôle final de l’image. Les cinq téléchargements sont vérifiés, mais live-build ne sélectionne pas les paquets suggérés. Les inscrire dans la liste d’installation 95-linxos. Le test du verre a trouvé le processus et échoué sur la recherche du titre. Utiliser le PID et archiver la hiérarchie des fenêtres pour distinguer une erreur de titre d’une fenêtre absente.

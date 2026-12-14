@@ -6,3 +6,9 @@ linxos-tools
 systemd-resolved
 # Partage de connexion : QR code
 qrencode
+# Logiciels présents dans le dépôt local de construction (paquets/applications.sh)
+brave-keyring
+brave-origin
+wordcraft
+gridcraft
+deckcraft

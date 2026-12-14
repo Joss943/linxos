@@ -15,7 +15,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: iso-${{ github.ref }}
+  group: iso-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
