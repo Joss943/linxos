@@ -81,6 +81,8 @@ jobs:
             LINXOS_INTERFACE="$I" dbus-run-session -- bash -s <<'RUN'
               set +e
               I=${LINXOS_INTERFACE:?}
+              trap 'rc=$?; echo "RUN_EXIT I=${I:-?} rc=$rc line=$LINENO" >> captures/diagnostic.txt' EXIT
+              trap 'echo "RUN_SIGNAL I=${I:-?} SIGTERM line=$LINENO" >> captures/diagnostic.txt; exit 143' TERM
               cap() { import -window root "captures/$1.png"; }
               taches() { # taches <touches> <capture> [options] : ouvre par le raccourci, mesure, capture
                 xdotool key "$1"; sleep 4
@@ -101,12 +103,25 @@ jobs:
                   echo "Moniteur Expert : visible par défaut OK" >> captures/ram.txt ;;
                 windows)
                   echo "WINDOWS_CASE_START" >> captures/diagnostic.txt
+                  echo "WIN_MONITOR_DEFAULT_CHECK" >> captures/diagnostic.txt
                   grep -q 'linxos-moniteur' "/tmp/ram-$I.txt" && { echo "Moniteur Windows visible par défaut"; exit 1; }
-                  if linxos-interface --moniteur on; then sleep 1; else echo "linxos-interface --moniteur on a échoué ($?)"; exit 1; fi
+                  echo "WIN_MONITOR_ON_BEGIN" >> captures/diagnostic.txt
+                  linxos-interface --moniteur on; rc=$?
+                  echo "WIN_MONITOR_ON_DONE rc=$rc" >> captures/diagnostic.txt
+                  [ "$rc" -eq 0 ] || { echo "linxos-interface --moniteur on a échoué ($rc)"; exit 1; }
+                  sleep 1
                   pgrep -x linxos-moniteur >/dev/null || { echo "Activation manuelle du moniteur échouée"; exit 1; }
-                  if linxos-interface --moniteur relancer; then sleep 1; else echo "Relance du moniteur a échoué ($?)"; exit 1; fi
+                  echo "WIN_MONITOR_RESTART_BEGIN" >> captures/diagnostic.txt
+                  linxos-interface --moniteur relancer; rc=$?
+                  echo "WIN_MONITOR_RESTART_DONE rc=$rc" >> captures/diagnostic.txt
+                  [ "$rc" -eq 0 ] || { echo "Relance du moniteur a échoué ($rc)"; exit 1; }
+                  sleep 1
                   pgrep -x linxos-moniteur >/dev/null || { echo "La préférence manuelle on n'est pas persistante"; exit 1; }
-                  if linxos-interface --moniteur auto; then sleep 1; else echo "Retour moniteur auto a échoué ($?)"; exit 1; fi
+                  echo "WIN_MONITOR_AUTO_BEGIN" >> captures/diagnostic.txt
+                  linxos-interface --moniteur auto; rc=$?
+                  echo "WIN_MONITOR_AUTO_DONE rc=$rc" >> captures/diagnostic.txt
+                  [ "$rc" -eq 0 ] || { echo "Retour moniteur auto a échoué ($rc)"; exit 1; }
+                  sleep 1
                   pgrep -x linxos-moniteur >/dev/null && { echo "Le profil Windows n'a pas rétabli auto"; exit 1; }
                   echo "Moniteur Windows : caché en auto, réactivation manuelle et retour auto OK" >> captures/ram.txt ;;
                 macos)
