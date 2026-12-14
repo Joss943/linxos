@@ -35,6 +35,6 @@ fi
 ( sleep 4
   /usr/libexec/linxos/reseau >/dev/null 2>&1 &
   /usr/libexec/linxos/bienvenue >/dev/null 2>&1 &
-  ( sleep 6; exec /usr/bin/linxos-moniteur ) >/dev/null 2>&1 &
+  ( sleep 6; exec /usr/libexec/linxos/lance-moniteur-session lite ) >/dev/null 2>&1 &
 ) &
 exec enlightenment_start

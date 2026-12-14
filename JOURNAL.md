@@ -37,3 +37,7 @@ La demande ArtCraft remplace les choix bureautiques précédents. Les trois paqu
 ## 14 décembre 2026 à 18 h 25 (Paris)
 
 Branche système créée depuis 0615161. Les exécutions 49346198701 et 49346204588 construisent la variante ArtCraft et Brave Origin. La référence 49176075754 repasse dans QEMU (49346582679) avec une panne du Docteur sur un disque temporaire, sélection de l’entrée de restauration de GRUB et vérification de /home. Le nouveau diagnostic Rust utilise des lectures locales, sans service résident. La construction automatique de la branche système appelle le test de l’image du même lancement.
+
+## 14 décembre 2026 à 18 h 27 (Paris)
+
+Aperçu 49344224510 vert. Le calcul 2*(3+4) copie 14 et les deux panneaux font 440 px. Le fichier sans-moniteur du profil automatique se propageait à Lite au changement de session. Recalculer le choix dans la session de destination et vérifier le processus Lite. Le premier écran de connexion Windows garde Mesa et LLVM pour 111 Mio PSS, contre 73 et 72 pour les deux suivants. Tester le chemin Cairo sans initialisation GL de GTK dans le seul greeter.
