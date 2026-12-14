@@ -121,10 +121,10 @@ themes_interface() { # interface -> appelle apparence
     windows)
       if [ "$s" = sombre ]; then
         apparence "$(theme_gtk Fluent-round-Dark Fluent-Dark Fluent-round-Light)" "$(theme_xfwm Fluent-round-Dark Fluent-Dark Fluent-round-Light)" \
-          "$(theme_icones Win11-dark Win11 Fluent-dark Fluent)" "O|HMC" "menu:minimize,maximize,close"
+          "$(theme_icones We10X-dark We10X Fluent-dark Fluent)" "O|HMC" "menu:minimize,maximize,close"
       else
         apparence "$(theme_gtk Fluent-round-Light Fluent-Light)" "$(theme_xfwm Fluent-round-Light Fluent-Light)" \
-          "$(theme_icones Win11 Fluent Fluent-light)" "O|HMC" "menu:minimize,maximize,close"
+          "$(theme_icones We10X Fluent Fluent-light)" "O|HMC" "menu:minimize,maximize,close"
       fi ;;
     macos)
       if [ "$s" = sombre ]; then
@@ -652,7 +652,7 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
   case "$1" in
     expert)
       panneau expert
-      apparence "$(theme_gtk Orchis-Dark)" "$(theme_xfwm Orchis-Dark)" Adwaita \
+      apparence "$(theme_gtk Orchis-Dark)" "$(theme_xfwm Orchis-Dark)" "$(theme_icones Qogir-Dark Qogir Colloid-Dark)" \
         "|HMC" ":minimize,maximize,close"
       xq xfwm4 /general/title_alignment string center
       xq xsettings /Gtk/ApplicationPreferDarkTheme bool true

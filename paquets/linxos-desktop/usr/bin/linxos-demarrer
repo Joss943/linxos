@@ -8,7 +8,7 @@
 set -u
 pkill -x rofi 2>/dev/null && exit 0
 T=/usr/share/linxos/rofi
-ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo Win11)
+ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo We10X)
 NOM=$(getent passwd "$USER" | cut -d: -f5 | cut -d, -f1); NOM=${NOM:-$USER}
 NOM=${NOM//\"/}
 AVATAR=avatar-default

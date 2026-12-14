@@ -3,11 +3,11 @@
 #   linxos-activites            grille des applications (Activités, Launchpad)
 #   linxos-activites --fenetres fenêtres ouvertes (Vue des tâches)
 pkill -x rofi 2>/dev/null && exit 0
-ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo Adwaita)
+ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo Qogir-Dark)
 MODE=drun; [ "${1:-}" = --fenetres ] && MODE=window
-# Limiter les ajustements de la grille Adwaita à la vue Activités d’Expert.
+# Limiter les ajustements de la grille Qogir-Dark à la vue Activités d’Expert.
 set --
-if [ "$ICONES" = Adwaita ] && [ "$(cat "$HOME/.config/linxos/interface" 2>/dev/null || echo expert)" = expert ]; then
+if [ "$ICONES" = Qogir-Dark ] && [ "$(cat "$HOME/.config/linxos/interface" 2>/dev/null || echo expert)" = expert ]; then
   set -- -theme-str '
     window { background-color: #202024f7; }
     inputbar { background-color: #ffffff19; border: 0; border-radius: 28px; }

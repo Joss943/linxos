@@ -15,16 +15,20 @@ if [ -f "$HOME/.config/linxos/session-v4" ] && [ ! -f "$HOME/.config/linxos/sess
   touch "$HOME/.config/linxos/session-v5"
   /usr/bin/linxos-interface --ancrage >/dev/null 2>&1 &
 fi
-# Les anciens profils Expert utilisaient Sevi-dark ou Conflux.
-# Ne remplacer que ces valeurs par défaut, une fois par compte.
+# Les thèmes sélectionnés manuellement restent prioritaires.
 conf="$HOME/.config/linxos"
-if [ ! -f "$conf/icones-adwaita" ] && [ "$(cat "$conf/interface" 2>/dev/null || echo expert)" = expert ]; then
-  if theme=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null); then
-    case "$theme" in
-      Sevi-dark|Conflux)
-        xfconf-query -c xsettings -p /Net/IconThemeName -s Adwaita && touch "$conf/icones-adwaita" ;;
-      *) touch "$conf/icones-adwaita" ;;
-    esac
+profil=$(cat "$conf/interface" 2>/dev/null || echo expert)
+marque="$conf/icones-qogir-we10x"
+if [ ! -f "$marque" ] && theme=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null); then
+  case "$profil:$theme" in
+    expert:Sevi-dark|expert:Conflux|expert:Adwaita) cible=Qogir-Dark ;;
+    windows:Win11|windows:Fluent|windows:Fluent-light) cible=We10X ;;
+    windows:Win11-dark|windows:Fluent-dark) cible=We10X-dark ;;
+    *) cible= ;;
+  esac
+  if [ -z "$cible" ] || { [ -f "/usr/share/icons/$cible/index.theme" ] &&
+      xfconf-query -c xsettings -p /Net/IconThemeName -s "$cible"; }; then
+    touch "$marque"
   fi
 fi
 # Lynx OS 0.4 : nouveaux raccourcis (autre écran, bureaux virtuels, palette, mosaïque…)

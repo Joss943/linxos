@@ -110,6 +110,24 @@ jobs:
               startxfce4 >/tmp/xfce2-$I.log 2>&1 &
               sleep 45
               case $I in expert) cap 1-expert ;; windows) cap 4-windows ;; macos) cap 6-macos ;; esac
+              verifier_icones() {
+                local theme
+                theme=$(xfconf-query -c xsettings -p /Net/IconThemeName) || exit 1
+                echo "$theme" >> "captures/icones-$I.txt"
+                [ "$theme" = "$1" ] && [ -s "/usr/share/icons/$theme/index.theme" ] || exit 1
+                python3 -c 'import gi; gi.require_version("Gtk", "3.0"); from gi.repository import Gtk
+          t = Gtk.IconTheme.get_default()
+          for nom in ("folder", "utilities-terminal", "user-trash"):
+              ic = t.lookup_icon(nom, 48, 0)
+              print(nom, ic.get_filename())
+              ic.load_icon()' >> "captures/icones-$I.txt" || exit 1
+              }
+              verifier_rofi() {
+                local pid
+                pid=$(pgrep -n -x rofi) || exit 1
+                tr '\0\n' '  ' < "/proc/$pid/cmdline" | tee -a "captures/icones-$I.txt" | grep -q -- "-icon-theme $1 " || exit 1
+                echo >> "captures/icones-$I.txt"
+              }
               /tmp/ram.sh "$I"
               bash tests/applications.sh "$I" > "captures/associations-$I.txt"
               case $I in
@@ -147,21 +165,15 @@ jobs:
               esac
               case $I in
                 expert)
-                  [ "$(xfconf-query -c xsettings -p /Net/IconThemeName)" = Adwaita ] || exit 1
-                  dpkg-query -W adwaita-icon-theme adwaita-icon-theme-legacy > captures/icones-expert.txt || exit 1
-                  verifier_adwaita() {
-                    pid=$(pgrep -n -x rofi) || exit 1
-                    tr '\0\n' '  ' < "/proc/$pid/cmdline" | tee -a captures/icones-expert.txt | grep -q -- '-icon-theme Adwaita ' || exit 1
-                    echo >> captures/icones-expert.txt
-                  }
-                  linxos-activites & sleep 5; verifier_adwaita; cap 2-expert-activites; pkill -x rofi; sleep 1
+                  verifier_icones Qogir-Dark
+                  linxos-activites & sleep 5; verifier_rofi Qogir-Dark; cap 2-expert-activites; pkill -x rofi; sleep 1
                   # Mosaïque (Super+T), palette de commandes (Super+Maj+P), Centre Expert
                   thunar /usr & sleep 3; thunar /etc & sleep 3; mousepad & sleep 4
                   xdotool key super+t; sleep 3; cap 2b-expert-mosaique
                   for w in $(linxos-ancrage autres 0); do case $w in 0x*) echo "mosaïque $w : $(linxos-ancrage zone-de $w)" >> captures/ram.txt ;; esac; done
                   xdotool key super+shift+p; sleep 3
                   pgrep -x rofi >/dev/null || { echo "!! Super+Maj+P sans effet : lancement direct" >> captures/ram.txt; linxos-palette & sleep 3; }
-                  verifier_adwaita; cap 2c-expert-palette; pkill -x rofi; sleep 1
+                  verifier_rofi Qogir-Dark; cap 2c-expert-palette; pkill -x rofi; sleep 1
                   pkill -x thunar; pkill -x mousepad; sleep 1
                   linxos-centre-expert & sleep 6; cap 2d-centre-expert
                   P=$(pgrep -f "python3 /usr/bin/linxos-centre-expert" | head -1)
@@ -169,7 +181,8 @@ jobs:
                   pkill -f linxos-centre-expert; sleep 1
                   linxos-restauration & sleep 5; cap 2e-restauration; pkill -f linxos-restauration; sleep 1 ;;
                 windows)
-                  linxos-demarrer & sleep 4; cap 5-windows-demarrer
+                  verifier_icones We10X
+                  linxos-demarrer & sleep 4; verifier_rofi We10X; cap 5-windows-demarrer
                   xdotool key alt+2; sleep 4; cap 5b-windows-toutes; pkill -x rofi; sleep 1
                   linxos-demarrer & sleep 3; xdotool key alt+1; sleep 3; cap 5c-windows-alimentation; pkill -x rofi; sleep 1
                   # Recherche puis Entrée : lancement par linxos-lanceur
@@ -208,9 +221,10 @@ jobs:
                   echo "bureaux après Win+Ctrl+D : $(xfconf-query -c xfwm4 -p /general/workspace_count), affiché $(linxos-ancrage bureau-courant)" >> captures/ram.txt
                   xdotool key ctrl+super+F4; sleep 2
                   echo "bureaux après Win+Ctrl+F4 : $(xfconf-query -c xfwm4 -p /general/workspace_count)" >> captures/ram.txt
-                  linxos-interface --variante sombre; sleep 5; thunar /home/lynx & sleep 4; cap 5p-windows-sombre; pkill -x thunar
+                  linxos-interface --variante sombre; sleep 5; thunar /home/lynx & sleep 4; verifier_icones We10X-dark; cap 5p-windows-sombre; pkill -x thunar
                   linxos-interface --variante clair; sleep 3 ;;
                 macos)
+                  verifier_icones MacTahoe
                   thunar /home/lynx & sleep 5; cap 6a-macos-fichiers
                   xwininfo -root -tree | grep -iE "xfce4-panel|wrapper" | grep -v "10x10" > /tmp/barre-macos.txt 2>&1
                   linxos-spotlight & sleep 3; xdotool type --delay 80 "2*(3+4)"; sleep 2
@@ -261,7 +275,7 @@ jobs:
                   pkill -x thunar; sleep 1
                   taches super+alt+Escape 6e-macos-forcer-quitter --forcer; pkill -x linxos-taches; sleep 1
                   linxos-taches & sleep 6; cap 6f-macos-moniteur-activite; pkill -x linxos-taches; sleep 1
-                  linxos-interface --variante sombre; sleep 5; thunar /home/lynx & sleep 4; cap 6g-macos-sombre; pkill -x thunar
+                  linxos-interface --variante sombre; sleep 5; thunar /home/lynx & sleep 4; verifier_icones MacTahoe-dark; cap 6g-macos-sombre; pkill -x thunar
                   linxos-interface --variante clair; sleep 3
                   linxos-partage-connexion & sleep 5; cap 6h-partage-connexion; pkill -f linxos-partage-connexion; sleep 1 ;;
               esac
@@ -344,7 +358,9 @@ jobs:
           grep -q "bureaux après Win+Ctrl+D : 2, affiché 1" captures/ram.txt || { echo "Win+Ctrl+D : pas de nouveau bureau"; exit 1; }
           for i in expert windows macos lite; do grep -q "== $i :" captures/ram.txt || { echo "Mesure manquante : $i"; exit 1; }; done
           [ "$(grep -c 'TOTAL_SESSION_HORS_XVFB' captures/ram.txt)" -ge 4 ] || { echo "Total hors Xvfb manquant"; exit 1; }
-          [ "$(grep -c -- '-icon-theme Adwaita ' captures/icones-expert.txt)" -eq 2 ] || exit 1
+          [ "$(grep -c -- '-icon-theme Qogir-Dark ' captures/icones-expert.txt)" -eq 2 ] || exit 1
+          grep -Fx We10X-dark captures/icones-windows.txt || exit 1
+          grep -Fx MacTahoe-dark captures/icones-macos.txt || exit 1
           grep -q "Spotlight calcul/copie : 2\*(3+4) = 14" captures/ram.txt || { echo "La calculatrice Spotlight échoue"; exit 1; }
           grep -Eq "Spotlight calculatrice : [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Spotlight manquante"; exit 1; }
           grep -Eq "Réglages rapides Windows : grille [0-9]+px, [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS réglages rapides Windows manquante"; exit 1; }

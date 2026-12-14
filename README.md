@@ -26,8 +26,8 @@ Au premier démarrage (et à tout moment avec « Apparence Lynx »), choisis ton
 
 | Interface | Ressemble à | Réglages propres |
 |---|---|---|
-| **Expert** | GNOME | barre du haut « Activités », dock, icônes GNOME Adwaita, 4 bureaux virtuels (Super+1…4), **palette de commandes** (Super+Maj+P, calculatrice hors ligne), **mosaïque** des fenêtres (Super+T), terminal déroulant (Super+²), **Centre Expert** (DNS, adresse MAC aléatoire, SSH, zram, swappiness, focus suit la souris…), pack d'outils Expert en option |
-| **Windows 11** | Windows 11 | thème clair, sombre ou automatique, barre des tâches centrée, menu Démarrer en grille, icônes Win11, réglages rapides en tuiles 2 × 6, ancrage Win+flèches et Win+Z, Win+Maj+flèches (autre écran), bureaux virtuels (Win+Ctrl+D/F4), Win+E/D/R/L/V/X/A/Tab, Alt+F4 |
+| **Expert** | GNOME | barre du haut « Activités », dock, icônes Qogir Dark, 4 bureaux virtuels (Super+1…4), **palette de commandes** (Super+Maj+P, calculatrice hors ligne), **mosaïque** des fenêtres (Super+T), terminal déroulant (Super+²), **Centre Expert** (DNS, adresse MAC aléatoire, SSH, zram, swappiness, focus suit la souris…), pack d'outils Expert en option |
+| **Windows 11** | Windows 11 | thème clair, sombre ou automatique, barre des tâches centrée, menu Démarrer en grille, icônes We10X, réglages rapides en tuiles 2 × 6, ancrage Win+flèches et Win+Z, Win+Maj+flèches (autre écran), bureaux virtuels (Win+Ctrl+D/F4), Win+E/D/R/L/V/X/A/Tab, Alt+F4 |
 | **macOS Tahoe** | macOS | apparence claire, sombre ou automatique, menu du logo façon menu Pomme, barre de menus globale, Spotlight (Super+Espace, applis et calculatrice hors ligne), centre de contrôle rust-glass sur GPU Vulkan avec repli Rofi, grille d'applications Lynx, dock arrondi intégré, disposition des fenêtres Ctrl+Cmd+flèches, Cmd+² |
 | **Lite** | — | Enlightenment, sans dock : pour les très vieux PC |
 
@@ -163,7 +163,7 @@ Les fichiers propres à Lynx OS sont livrés sous forme de paquets Debian, publi
 | `linxos-base` | réglages RAM, sécurité (pare-feu, noyau), allègement d'APT et dpkg, nom Lynx OS, source des mises à jour |
 | `linxos-desktop` | les quatre interfaces, « Apparence Lynx », logo, effets, écran de connexion |
 | `linxos-tools` | `linxos-exe` (Rust), Applications Lynx, assistant NVIDIA, `linxos-kali` |
-| `linxos-interfaces` | thèmes des quatre interfaces (Orchis, Fluent, MacTahoe, Win11, Conflux, Colloid) |
+| `linxos-interfaces` | thèmes des quatre interfaces (Orchis, Fluent, MacTahoe, Qogir, We10X, Conflux, Colloid) |
 | `linxos-expert` | outils Expert (installé à la demande) |
 
 Chaque modification de `paquets/` ou `rust/` envoyée sur `main` est construite, testée
@@ -205,4 +205,4 @@ les PC déjà installés continuent de recevoir les mises à jour.
 ## Licence
 
 Lynx OS est distribué sous licence **GNU GPL v3.0 ou ultérieure** : voir [LICENSE](LICENSE).
-Les logiciels inclus (Debian, Xfce, Enlightenment, Orchis, Fluent, MacTahoe, Win11, Conflux, Colloid, Inter, picom, Wine…) gardent leur propre licence.
+Les logiciels inclus (Debian, Xfce, Enlightenment, Orchis, Fluent, MacTahoe, Qogir, We10X, Conflux, Colloid, Inter, picom, Wine…) gardent leur propre licence.

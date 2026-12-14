@@ -53,7 +53,7 @@ ACTIONS=(
   "Session : redémarrer|system-reboot|xfce4-session-logout --reboot"
   "Session : éteindre|system-shutdown|xfce4-session-logout --halt"
 )
-ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo Adwaita)
+ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo Qogir-Dark)
 i=$(for a in "${ACTIONS[@]}"; do IFS='|' read -r l ic _ <<<"$a"; printf '%s\0icon\x1f%s\n' "$l" "$ic"; done \
     | rofi -kb-cancel "Escape,Control+g,Super_L,Super_R" -dmenu -i -p "›" -no-custom -show-icons -icon-theme "$ICONES" \
            -matching fuzzy -sort -sorting-method fzf -format i -theme /usr/share/linxos/rofi/palette.rasi) || exit 0
