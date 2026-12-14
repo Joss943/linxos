@@ -47,3 +47,9 @@ Aperçu 49344224510 vert. Le calcul 2*(3+4) copie 14 et les deux panneaux font 4
 Échec 49346198701 détecté par le contrôle final de l’image. Les cinq téléchargements sont vérifiés, mais live-build ne sélectionne pas les paquets suggérés. Les inscrire dans la liste d’installation 95-linxos. Le test du verre a trouvé le processus et échoué sur la recherche du titre. Utiliser le PID et archiver la hiérarchie des fenêtres pour distinguer une erreur de titre d’une fenêtre absente.
 
 La lecture de chroot_archives dans live-build Debian confirme la cause précise de l’absence des paquets. Seuls les noms terminés par _amd64.deb ou _all.deb sont indexés. Reconstituer le nom Debian depuis les champs vérifiés du paquet, en conservant la liste explicite pour faire échouer tôt toute future omission.
+
+## 14 décembre 2026 à 18 h 35 (Paris)
+
+L’artefact de test antérieur contient trois occurrences du mot de passe fictif QEMU dans le journal d’installation chiffrée. Le traçage shell développait les paramètres. Suppression du traçage, journal privé dès sa création, export des seuls marqueurs d’étape et test avant partage. Ce correctif concerne les futures images. Les anciennes installations et sauvegardes peuvent conserver des journaux sensibles.
+
+Le test 49178050069 consacre 174 s à la copie sur environ 209 s d’installation chiffrée. Essai du décompactage parallèle de la source SquashFS avec deux travailleurs et des files bornées. Garder la copie classique pour les sources ordinaires et si moins de 512 Mio sont disponibles. Montage EFI après extraction pour préserver les attributs du système de fichiers FAT. La production de l’initrd reste inchangée pour isoler la mesure.

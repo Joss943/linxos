@@ -36,4 +36,10 @@
 
 Le centre de contrôle utilise rust-glass à la demande. Mizzle exige un compositeur Wayland avec layer-shell. Le maintien de X11 permet de garder les raccourcis et les anciens pilotes. La comparaison de mémoire entre Mizzle et rust-glass reste ouverte.
 
-La demande finale retient WordCraft, GridCraft et DeckCraft en version Linux native, avec Brave Origin sur les quatre profils. Les variantes web nécessiteraient un hébergement local et compliqueraient l’ouverture depuis le gestionnaire de fichiers. Les paquets seront intégrés dans le sprint système.
+La demande finale retient WordCraft, GridCraft et DeckCraft en version Linux native, avec Brave Origin sur les quatre profils. Les variantes web nécessiteraient un hébergement local et compliqueraient l’ouverture depuis le gestionnaire de fichiers. Les versions et les limites sont décrites dans [Applications](docs/applications.md).
+
+## Installation et confidentialité
+
+Les traces détaillées de Bash exposaient les valeurs développées des commandes, y compris les secrets utilisés par le chiffrement et la création du compte. Le journal conserve la sortie normale des programmes et des marqueurs de durée. Désactiver le traçage sur l’ensemble de l’installation couvre aussi les futurs appels impliquant un secret. Le fichier est privé et les tests n’exportent que les durées filtrées. Voir le [manuel Bash, option -x](https://man7.org/linux/man-pages/man1/bash.1.html).
+
+Sur une source SquashFS montée directement, tester [unsquashfs](https://manpages.debian.org/trixie/squashfs-tools/unsquashfs.1.en.html) avec erreurs strictes et conservation des attributs étendus. Une erreur pendant l’extraction arrête l’installation. Éviter de mélanger les résultats de deux copies après une défaillance. Le chemin traditionnel reste sélectionné avant la copie si les conditions ne sont pas réunies. Les pilotes, Secure Boot, la disposition Btrfs et la génération des instantanés sont conservés.

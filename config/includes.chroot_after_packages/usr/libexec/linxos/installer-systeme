@@ -10,6 +10,8 @@
 # avec le mot de passe du compte ; /boot reste en clair pour le menu de démarrage.
 # Progression sur la sortie standard, au format de yad : « NN » puis « # texte ».
 # Détails dans /var/log/linxos-installation.log.
+# Ne jamais tracer les arguments de chpasswd ou de cryptsetup.
+set +x
 set -euo pipefail
 export LC_ALL=C DEBIAN_FRONTEND=noninteractive
 
@@ -49,11 +51,11 @@ MDP=$(head -n1 "$MDPF" | tr -d '\n'); rm -f "$MDPF"
 
 LOG=/var/log/linxos-installation.log
 T=/run/linxos-cible
+install -m 0600 /dev/null "$LOG"
 exec 3>&1 >>"$LOG" 2>&1
-set -x
 # Fenêtre de progression fermée : on continue quand même (ne jamais laisser un disque à moitié installé)
 trap '' PIPE
-etape() { { echo "$1"; echo "# $2"; } >&3 2>/dev/null || true; }
+etape() { echo "LYNX_ETAPE $1 $SECONDS"; { echo "$1"; echo "# $2"; } >&3 2>/dev/null || true; }
 EFI=0; [ -d /sys/firmware/efi ] && EFI=1
 
 demonter() {
@@ -161,12 +163,22 @@ mount -o "subvol=@home,$OPT" "$RACINE" "$T/home"
 mount -o "subvol=@log,$OPT" "$RACINE" "$T/var/log"
 mount -o "subvol=@instantanes,$OPT" "$RACINE" "$T/.instantanes"
 if [ -n "$BOOT" ]; then mkdir -p "$T/boot"; mount "$BOOT" "$T/boot"; fi
-if [ -n "$ESP" ]; then mkdir -p "$T/boot/efi"; mount "$ESP" "$T/boot/efi"; fi
 
 # ---------------------------------------------------------------- 2. Copie
 etape 5 "Copie de Lynx OS sur le disque…"
 TOTAL=$(du -sxB1 "$SOURCE" | cut -f1); [ "$TOTAL" -gt 0 ] || TOTAL=1
-cp -a "$SOURCE/." "$T/" &
+# Quand la source est le montage complet de l’image, lire ses blocs une
+# seule fois et les décompresser en parallèle. Files bornées pour la RAM.
+IMAGE=$(findmnt -rn -t squashfs -o SOURCE -M "$SOURCE" 2>/dev/null || true)
+if [[ "$IMAGE" == /dev/loop* && -b "$IMAGE" ]] && command -v unsquashfs >/dev/null &&
+   awk '/^MemAvailable:/{ok=$2>=524288} END{exit !ok}' /proc/meminfo; then
+  echo "Copie SquashFS parallèle"
+  unsquashfs -strict-errors -no-progress -processors 2 -data-queue 16 -frag-queue 8 \
+    -force -dest "$T" "$IMAGE" &
+else
+  echo "Copie depuis le répertoire monté"
+  cp -a "$SOURCE/." "$T/" &
+fi
 COPIE=$!
 while kill -0 "$COPIE" 2>/dev/null; do
   # Octets écrits par la copie (avant compression : l'espace occupé, lui, est plus petit)
@@ -177,6 +189,8 @@ while kill -0 "$COPIE" 2>/dev/null; do
 done
 wait "$COPIE"
 sync
+# L’extraction des droits Unix doit rester hors de la partition FAT partagée.
+if [ -n "$ESP" ]; then mkdir -p "$T/boot/efi"; mount "$ESP" "$T/boot/efi"; fi
 
 # ---------------------------------------------------------------- 3. Réglages
 etape 77 "Réglage de la langue, du clavier et de l'heure…"
@@ -333,7 +347,7 @@ printf 'date=%s\nraison=installation\nnoyau=%s\n' "$(date '+%Y-%m-%d %H:%M')" "$
 dans grub-mkconfig -o /boot/grub/grub.cfg
 
 etape 99 "Finalisation…"
-cp "$LOG" "$T/var/log/linxos-installation.log" 2>/dev/null || true
+install -m 0600 "$LOG" "$T/var/log/linxos-installation.log" 2>/dev/null || true
 trap - ERR
 demonter
 etape 100 "Lynx OS est installé."

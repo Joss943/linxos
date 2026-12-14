@@ -124,6 +124,9 @@ jobs:
           [ "$CALC" = 14 ] || { echo "Calculatrice Rust absente ou incorrecte dans le système installé"; exit 1; }
           sudo chroot /mnt/g dpkg-query -W -f='${Status}\n' xclip | grep -q 'install ok installed' || { echo "xclip absent du système installé"; exit 1; }
           set -e
+          sudo mount -o subvol=@log "${L}p3" /mnt/g/var/log
+          sudo bash tests/journal-prive.sh /mnt/g/var/log/linxos-installation.log
+          sudo grep -E '^LYNX_ETAPE |^Copie (SquashFS|depuis)' /mnt/g/var/log/linxos-installation.log > captures/etapes-installation.txt || true
           if sudo test -x /mnt/g/usr/libexec/linxos/linxos-diagnostic; then
             sudo test -x /mnt/g/usr/bin/brave-origin-stable
             for app in wordcraft gridcraft deckcraft; do
@@ -159,6 +162,7 @@ jobs:
           sudo mount -o loop,ro ext/live/filesystem.squashfs /mnt/source
           truncate -s 16G chiffre.img
           L=$(sudo losetup -fP --show chiffre.img)
+          install -m 600 /dev/null /tmp/mdp
           printf 'lynxtest\n' > /tmp/mdp
           debut=$SECONDS
           sudo bash config/includes.chroot_after_packages/usr/libexec/linxos/installer-systeme --source /mnt/source --disque "$L" \
@@ -167,7 +171,8 @@ jobs:
             --auto-connexion 0 --maj-auto 0 --performances 1 --sans-nvram --sans-os-prober | tee captures/installation-chiffree.txt
           R=${PIPESTATUS[0]}
           echo "Installation chiffrée $((SECONDS-debut)) s" | tee -a captures/temps.txt
-          sudo cp /var/log/linxos-installation.log captures/linxos-installation-chiffree.log; sudo chmod 644 captures/*.log
+          sudo bash tests/journal-prive.sh /var/log/linxos-installation.log || exit 1
+          sudo grep -E '^LYNX_ETAPE |^Copie (SquashFS|depuis)' /var/log/linxos-installation.log > captures/etapes-chiffrees.txt || exit 1
           printf 'lynxtest' | sudo cryptsetup open --key-file=- "${L}p4" verif && {
             sudo mkdir -p /mnt/c; sudo mount -o subvol=@ /dev/mapper/verif /mnt/c; sudo mount -o subvol=@home /dev/mapper/verif /mnt/c/home
             { echo "== fstab"; cat /mnt/c/etc/fstab; echo "== crypttab"; cat /mnt/c/etc/crypttab
