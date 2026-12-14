@@ -13,6 +13,15 @@ mesure() {
     echo "--- programmes (PSS, Mo)"
     awk '{t[$2]+=$1} END{for(k in t) printf "%6d %s\n", t[k]/1024, k}' /run/sonde.txt | sort -rn | head -30
     awk '{T+=$1} END{printf "TOTAL programmes : %d Mo\n", T/1024}' /run/sonde.txt
+    if [ "$1" = "ecran de connexion" ]; then
+      systemd-analyze time
+      systemd-analyze critical-chain --no-pager
+      systemd-analyze blame --no-pager | head -25
+      zramctl
+      findmnt -no FSTYPE,OPTIONS /
+      cat /sys/kernel/mm/lru_gen/enabled
+      systemctl list-units --type=service --state=running --no-legend --no-pager
+    fi
     echo "=== FIN"
   } > /dev/ttyS0 2>&1
 }

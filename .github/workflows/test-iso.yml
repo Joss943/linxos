@@ -21,18 +21,20 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils ovmf \
-            xorriso squashfs-tools socat imagemagick parted dosfstools cryptsetup
+            xorriso squashfs-tools socat imagemagick parted dosfstools cryptsetup btrfs-progs
           ls -l /dev/kvm || true
           sudo chmod 666 /dev/kvm || true
       - name: Récupérer l'ISO
         env:
           GH_TOKEN: ${{ github.token }}
+          V: ${{ inputs.version }}
         run: |
-          V="${{ github.event.inputs.version }}"; [ -n "$V" ] || V=latest
+          [ -n "$V" ] || V=latest
           if [ "${V#run:}" != "$V" ]; then gh run download "${V#run:}" -R "$GITHUB_REPOSITORY" -n linxos-iso -D iso
           elif [ "$V" = latest ]; then gh release download -R "$GITHUB_REPOSITORY" -p '*.iso' -D iso
           else gh release download "$V" -R "$GITHUB_REPOSITORY" -p '*.iso' -D iso; fi
           ls -lh iso
+          if [ -f iso/SHA256SUMS ]; then (cd iso && sha256sum -c SHA256SUMS); fi
       - name: Lire la configuration de l'image
         run: |
           ISO=$(ls iso/*.iso)
@@ -78,9 +80,11 @@ jobs:
           sleep 2;   cap gui-07-compte
           k alt-s;   sleep 4; cap gui-08-options
           k alt-s;   sleep 4; cap gui-09-resume
+          debut=$SECONDS
           k alt-i;   sleep 90; cap gui-10-installation
           # Fin de l'installation : l'installateur l'écrit dans le journal du noyau
           for i in $(seq 60); do grep -aq "linxos-installateur: installation terminee" captures/serie.log && break; sleep 15; done
+          echo "Installation graphique, détection à 15 s près $((SECONDS-debut)) s" | tee captures/temps.txt
           sleep 5; cap gui-11-fin
           grep -a "linxos-installateur" captures/serie.log || echo "Installation non terminée"
           echo quit | socat - UNIX-CONNECT:/tmp/qemu.sock >/dev/null || true
@@ -133,6 +137,8 @@ jobs:
             echo quit | socat - UNIX-CONNECT:/tmp/q.sock >/dev/null || true
             sleep 3
           done
+      - name: Restauration réelle en démarrant sur l’entrée GRUB de l’état initial
+        run: bash tests/retour-qemu.sh
       - name: Installation chiffrée (moteur de la branche) et démarrage
         run: |
           set +e
@@ -141,11 +147,13 @@ jobs:
           truncate -s 16G chiffre.img
           L=$(sudo losetup -fP --show chiffre.img)
           printf 'lynxtest\n' > /tmp/mdp
+          debut=$SECONDS
           sudo bash config/includes.chroot_after_packages/usr/libexec/linxos/installer-systeme --source /mnt/source --disque "$L" \
             --mode effacer --chiffrement --langue fr_FR.UTF-8 --clavier fr --fuseau Europe/Paris --interface macos \
             --nom "Camille Martin" --identifiant camille --machine lynx-chiffre --mdp-fichier /tmp/mdp \
             --auto-connexion 0 --maj-auto 0 --performances 1 --sans-nvram --sans-os-prober | tee captures/installation-chiffree.txt
           R=${PIPESTATUS[0]}
+          echo "Installation chiffrée $((SECONDS-debut)) s" | tee -a captures/temps.txt
           sudo cp /var/log/linxos-installation.log captures/linxos-installation-chiffree.log; sudo chmod 644 captures/*.log
           printf 'lynxtest' | sudo cryptsetup open --key-file=- "${L}p4" verif && {
             sudo mkdir -p /mnt/c; sudo mount -o subvol=@ /dev/mapper/verif /mnt/c; sudo mount -o subvol=@home /dev/mapper/verif /mnt/c/home
@@ -168,6 +176,13 @@ jobs:
           k l y n x t e s t ret
           sleep 80; cap chiffre-3-session-macos
           echo quit | socat - UNIX-CONNECT:/tmp/q.sock >/dev/null || true
+      - name: Contrôler les sessions et les instantanés
+        run: |
+          for f in captures/gui-uefi.log captures/chiffre.log; do
+            grep -aq "=== MESURE session ouverte" "$f"
+            grep -aEq "entrées du menu de démarrage : [2-9][0-9]*" "$f"
+            grep -aq "Bilan :" "$f"
+          done
       - name: "Consommation globale de la mémoire (système installé : Windows sur 4 Go puis 384 Mo, macOS chiffré sur 3 Go)"
         if: always()
         run: |
