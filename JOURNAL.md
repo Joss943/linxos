@@ -73,3 +73,7 @@ Les deux captures Lite de l’aperçu 49351614318 ont des fichiers non vides et 
 L’aperçu 49406800955 a validé les quatre profils. Les deux captures Lite diffèrent et montrent bien la session puis Thunar. Les mesures de la session seule sont de 105,0 Mio pour Expert, 142,9 pour Windows, 132,9 pour macOS et 77,1 pour Lite. Le test QEMU 49406426186 a réussi sur l’ISO 5cdff20. Installation graphique en 122 s, restauration sur instantané avec contrôle du Docteur et du pare-feu, installation chiffrée en 84 s. Le démarrage UEFI reste plus lent et la VM de 384 Mio présente encore plusieurs échecs de services.
 
 L’empreinte de l’image extraite correspond au SHA-256 de construction. Le README contient les captures, les tableaux Xvfb et QEMU séparés et les liens vers les essais. Les quatre onglets de la galerie locale ont été vérifiés à 320, 390, 1280 et 1920 px. La branche review réunit les trois branches de sprint sans changer main.
+
+## 15 décembre 2026 à 00 h 06 (Paris)
+
+Après un essai d’Adwaita, le choix final est Qogir Dark pour Expert, We10X pour Windows et MacTahoe pour macOS. Les dix cas de migration simulés localement ont réussi. L’aperçu 49412634515 a vérifié quinze chargements GTK répartis sur cinq variantes, la sélection des icônes dans Activités, la palette et Démarrer, puis les quatre sessions. Captures relues et tableaux de mémoire actualisés. La construction 49412634907 a produit l’ISO de 2fdfabd.

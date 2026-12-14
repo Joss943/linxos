@@ -10,6 +10,7 @@
 
 ### Applications et bureau
 
+- Windows adopte We10X, macOS conserve MacTahoe et Expert utilise Qogir Dark dans le dock, la grille Activités et la palette de commandes. Les profils qui conservent les anciens réglages par défaut sont migrés à la connexion.
 - Brave Origin remplace GNOME Web sur les quatre profils de l’ISO.
 - WordCraft, GridCraft et DeckCraft remplacent AbiWord et Gnumeric et ajoutent les présentations. Les variantes en ligne de commande supplémentaires sont exclues de l’image.
 - Spotlight et la palette Expert partagent une calculatrice Rust locale. Entrée copie le résultat.

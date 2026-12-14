@@ -6,7 +6,7 @@ La branche `review` réunit `sprint-24h`, `sprint-interfaces` et `sprint-systeme
 
 ## Image et essais système
 
-L’[ISO du commit 5cdff20](https://github.com/Joss943/linxos/actions/runs/49351614955) a été [retestée dans QEMU](https://github.com/Joss943/linxos/actions/runs/49406426186). Le premier contrôle du disque cherchait la cible d’un lien absolu Brave sur le système hôte. Le test corrigé suit ce lien dans la racine installée. Les changements ultérieurs concernent les tests et la documentation.
+L’[ISO du commit 5cdff20](https://github.com/Joss943/linxos/actions/runs/49351614955) a été [retestée dans QEMU](https://github.com/Joss943/linxos/actions/runs/49406426186). Le premier contrôle du disque cherchait la cible d’un lien absolu Brave sur le système hôte. Le test corrigé suit ce lien dans la racine installée. Le dernier changement de thèmes concerne les paquets de bureau. La [nouvelle image](https://github.com/Joss943/linxos/actions/runs/49412634907) est en cours de test.
 
 SHA-256 de l’image amd64 de cet essai
 
@@ -36,9 +36,9 @@ L’[aperçu de référence](https://github.com/Joss943/linxos/actions/runs/4914
 
 | Profil | Avant, ancienne méthode | Après, ancienne méthode | Après, somme précise |
 |---|---:|---:|---:|
-| Expert | 99 Mio | 100 Mio | 105,0 Mio |
-| Windows 11 | 136 Mio | 132 Mio | 142,9 Mio |
-| macOS Tahoe | 129 Mio | 125 Mio | 132,9 Mio |
+| Expert | 99 Mio | 97 Mio | 103,7 Mio |
+| Windows 11 | 136 Mio | 118 Mio | 127,3 Mio |
+| macOS Tahoe | 129 Mio | 126 Mio | 132,1 Mio |
 | Lite | 74 Mio | 74 Mio | 77,1 Mio |
 
 Les valeurs de session sont sous les seuils de 180, 250 et 300 Mio en environnement virtuel. Les anciens chiffres de 220, 290 et 345 Mo ne donnent pas une base reproductible pour calculer un gain. L’objectif initial de moins de 50 Mo pour le bureau complet dans QEMU reste à démontrer. L’[audit](AUDIT.md) sépare les consommations de la session, des services et de la machine entière.
@@ -47,6 +47,7 @@ Les valeurs de session sont sous les seuils de 180, 250 et 300 Mio en environnem
 
 | Fonction | Contrôle effectué | Documentation et captures |
 |---|---|---|
+| [Qogir, We10X et MacTahoe](docs/icones.md) | Lecture du thème Xfce, chargement des icônes GTK et contrôle de Rofi. | [Activités](web/img/2-expert-activites.png) · [Palette](web/img/2c-expert-palette.png) · [Dock](web/img/1-expert.png) |
 | Brave Origin et ArtCraft | HTML, HTTP, HTTPS, DOCX, XLSX et PPTX dans quatre profils. Ouverture des trois fenêtres dans Xvfb. | [Versions et associations](docs/applications.md) · [WordCraft](web/img/wordcraft.png) · [GridCraft](web/img/gridcraft.png) · [DeckCraft](web/img/deckcraft.png) |
 | Calcul local Rust | Calcul de `2*(3+4)` et copie de `14` depuis Spotlight. | [Guide](docs/calculatrice-hors-ligne.md) · [Spotlight](web/img/6b-macos-spotlight.png) |
 | Douze réglages rapides | Mesure des grilles Rofi et clic sur le douzième bouton de rust-glass sous Vulkan logiciel. | [Guide](docs/reglages-rapides.md) · [Windows](web/img/5d-windows-reglages-rapides.png) · [macOS](web/img/6i-macos-verre.png) |
@@ -56,7 +57,7 @@ Les valeurs de session sont sous les seuils de 180, 250 et 300 Mio en environnem
 | Retour arrière | Panne provoquée sur une copie du disque, démarrage de l’instantané, restauration, redémarrage, contrôle du fichier personnel, de LightDM et du pare-feu. | [Protocole](docs/restauration-qemu.md) · [Test](tests/retour-qemu.sh) |
 | Diagnostic local FR/EN | État, historique, ports, export privé et refus d’écraser un fichier existant. | [Guide](docs/diagnostic.md) · [Test](tests/diagnostic.sh) |
 
-L’[aperçu des quatre sessions](https://github.com/Joss943/linxos/actions/runs/49406800955) a réussi. Le [bureau Lite avec Thunar](web/img/8-lite-fenetre.png) a été contrôlé visuellement après isolation du serveur X de test. Les autres captures de la [galerie](web/index.html) viennent de l’[essai précédent](https://github.com/Joss943/linxos/actions/runs/49351614318).
+L’[aperçu des quatre sessions](https://github.com/Joss943/linxos/actions/runs/49412634515) a réussi. Le [bureau Lite avec Thunar](web/img/8-lite-fenetre.png) a été contrôlé visuellement après isolation du serveur X de test. La [galerie](web/index.html) utilise les captures de ce même essai.
 
 ## Arbitrages et limites
 

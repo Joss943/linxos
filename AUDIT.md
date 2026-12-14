@@ -91,3 +91,14 @@ Le scénario de restauration a produit les trois marqueurs `LYNX_SNAPSHOT_BOOT_O
 | Windows 11 dans QEMU, 4 Gio | macOS dans QEMU, 3 Gio et disque chiffré |
 |---|---|
 | ![Bureau Windows installé](docs/captures/gui-uefi-session.png) | ![Bureau macOS installé](docs/captures/chiffre-3-session-macos.png) |
+
+## Contrôle des thèmes d’icônes et mesure finale
+
+Le [test du commit 2fdfabd](https://github.com/Joss943/linxos/actions/runs/49412634515) vérifie le thème Xfce, les paramètres de Rofi et le chargement des icônes de dossier, de terminal et de corbeille dans GTK. Voir les [thèmes et les variantes](docs/icones.md).
+
+| Profil | Session seule, Kio | Avec Xvfb, Kio | Session seule, Mio |
+|---|---:|---:|---:|
+| Expert | 106 195 | 208 471 | 103,7 |
+| Windows 11 | 130 376 | 251 703 | 127,3 |
+| macOS Tahoe | 135 255 | 266 928 | 132,1 |
+| Lite | 78 909 | 146 792 | 77,1 |

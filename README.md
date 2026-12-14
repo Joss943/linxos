@@ -2,7 +2,7 @@
 
 # Lynx OS
 
-> **Version de développement.** Les [quatre profils](https://github.com/Joss943/linxos/actions/runs/49406800955) et l’[installation avec restauration](https://github.com/Joss943/linxos/actions/runs/49406426186) ont passé les tests du 14 décembre 2026. La page des versions stables peut présenter une image antérieure. Sauvegarde tes fichiers avant toute installation.
+> **Version de développement.** Les [quatre profils avec les nouveaux thèmes](https://github.com/Joss943/linxos/actions/runs/49412634515) ont passé les tests d’affichage. La [validation de l’ISO 2fdfabd](https://github.com/Joss943/linxos/actions/runs/49412634907) est en cours. Les chiffres QEMU ci-dessous concernent l’image précédente. Sauvegarde tes fichiers avant toute installation.
 >
 > **Anciennes installations.** Les journaux d’installation produits avec le traçage Bash actif peuvent contenir le mot de passe du compte et la phrase de chiffrement. Ne partage pas `/var/log/linxos-installation.log`. [Détails et précautions](docs/journal-installation.md).
 
@@ -12,7 +12,7 @@ Jeux, cybersécurité, bureautique, développement, programmes Windows.
 ## Télécharger
 
 - [Version publiée de Lynx OS](https://github.com/Joss943/linxos/releases/latest) pour PC 64 bits.
-- [Image de développement testée, 2,32 Go](https://github.com/Joss943/linxos/actions/runs/49351614955/artifacts/16791389325) · archive temporaire GitHub Actions, connexion GitHub requise. Après extraction, vérifie le [SHA-256 de l’ISO](BILAN.md).
+- [Image précédente, avant Qogir et We10X, 2,32 Go](https://github.com/Joss943/linxos/actions/runs/49351614955/artifacts/16791389325) · archive temporaire GitHub Actions, connexion GitHub requise. Après extraction, vérifie le [SHA-256 de l’ISO](BILAN.md).
 
 Écris-la sur une clé USB avec [Rufus](https://rufus.ie), [Balena Etcher](https://etcher.balena.io) ou GNOME Disques,
 puis démarre le PC sur la clé : l'installateur Lynx s'ouvre tout de suite, sans compte ni session d'essai.
@@ -28,7 +28,7 @@ Au premier démarrage (et à tout moment avec « Apparence Lynx »), choisis ton
 |---|---|---|
 | **Expert** | GNOME | barre du haut « Activités », dock, icônes Qogir Dark, 4 bureaux virtuels (Super+1…4), **palette de commandes** (Super+Maj+P, calculatrice hors ligne), **mosaïque** des fenêtres (Super+T), terminal déroulant (Super+²), **Centre Expert** (DNS, adresse MAC aléatoire, SSH, zram, swappiness, focus suit la souris…), pack d'outils Expert en option |
 | **Windows 11** | Windows 11 | thème clair, sombre ou automatique, barre des tâches centrée, menu Démarrer en grille, icônes We10X, réglages rapides en tuiles 2 × 6, ancrage Win+flèches et Win+Z, Win+Maj+flèches (autre écran), bureaux virtuels (Win+Ctrl+D/F4), Win+E/D/R/L/V/X/A/Tab, Alt+F4 |
-| **macOS Tahoe** | macOS | apparence claire, sombre ou automatique, menu du logo façon menu Pomme, barre de menus globale, Spotlight (Super+Espace, applis et calculatrice hors ligne), centre de contrôle rust-glass sur GPU Vulkan avec repli Rofi, grille d'applications Lynx, dock arrondi intégré, disposition des fenêtres Ctrl+Cmd+flèches, Cmd+² |
+| **macOS Tahoe** | macOS | apparence claire, sombre ou automatique, icônes MacTahoe, menu du logo façon menu Pomme, barre de menus globale, Spotlight (Super+Espace, applis et calculatrice hors ligne), centre de contrôle rust-glass sur GPU Vulkan avec repli Rofi, grille d'applications Lynx, dock arrondi intégré, disposition des fenêtres Ctrl+Cmd+flèches, Cmd+² |
 | **Lite** | — | Enlightenment, sans dock : pour les très vieux PC |
 
 Partout : le **lynx** de Lynx OS (menu de démarrage, écran de chargement, connexion, fonds d'écran),
@@ -37,6 +37,7 @@ police **Inter**, icônes propres à chaque profil, effets modernes (picom) qui 
 
 ## Nouveautés du sprint
 
+- **Icônes par profil**. Expert utilise Qogir Dark, Windows utilise We10X et macOS conserve MacTahoe. Les variantes claires et sombres suivent le réglage de Windows ou de macOS. [Sources, migration et vérification](docs/icones.md).
 - **Applications**. Brave Origin ouvre les liens sur les quatre profils. Les trois applications natives ArtCraft sont intégrées à l’ISO. [Versions et formats associés](docs/applications.md).
 - **Calculatrice hors ligne**. Depuis Spotlight ou la palette Expert, saisis `2*(3+4)` et appuie sur Entrée pour copier `14`. [Opérateurs et limites](docs/calculatrice-hors-ligne.md).
 - **Réglages rapides**. Windows et macOS disposent d’une grille à douze commandes. Le centre de contrôle macOS utilise rust-glass sur matériel compatible. [Fonctionnement et repli](docs/reglages-rapides.md).
@@ -48,14 +49,14 @@ police **Inter**, icônes propres à chaque profil, effets modernes (picom) qui 
 
 Clique sur une capture pour l’ouvrir en pleine résolution. Les consommations à côté des noms correspondent aux sessions au repos, avant l’ouverture des menus et des fenêtres.
 
-| Expert · 105,0 Mio | Windows 11 · 142,9 Mio |
+| Expert · 103,7 Mio | Windows 11 · 127,3 Mio |
 |---|---|
 | [![Activités et recherche](web/img/2-expert-activites.png)](web/img/2-expert-activites.png) | [![Menu Démarrer avec Brave Origin et ArtCraft](web/img/5-windows-demarrer.png)](web/img/5-windows-demarrer.png) |
-| **macOS Tahoe · 132,9 Mio** | **Lite · 77,1 Mio** |
+| **macOS Tahoe · 132,1 Mio** | **Lite · 77,1 Mio** |
 | [![Bureau macOS et dock](web/img/6-macos.png)](web/img/6-macos.png) | [![Bureau Lite avec Thunar](web/img/8-lite-fenetre.png)](web/img/8-lite-fenetre.png) |
 
 <details>
-<summary>Voir les réglages, Spotlight, le Centre Expert et les applications ArtCraft</summary>
+<summary>Voir les thèmes clairs et sombres, le dock, la palette, les réglages et ArtCraft</summary>
 
 | Grille Windows | Centre de contrôle macOS |
 |---|---|
@@ -67,20 +68,30 @@ Clique sur une capture pour l’ouvrir en pleine résolution. Les consommations 
 |---|---|---|
 | [![Texte](web/img/wordcraft.png)](web/img/wordcraft.png) | [![Tableur](web/img/gridcraft.png)](web/img/gridcraft.png) | [![Présentations](web/img/deckcraft.png)](web/img/deckcraft.png) |
 
+| Dock Expert | Palette de commandes |
+|---|---|
+| [![Bureau Expert avec le dock](web/img/1-expert.png)](web/img/1-expert.png) | [![Palette Expert avec les icônes Qogir-Dark](web/img/2c-expert-palette.png)](web/img/2c-expert-palette.png) |
+
+| Windows · We10X | Windows · We10X sombre |
+|---|---|
+| [![Explorateur clair](web/img/5f-windows-explorateur.png)](web/img/5f-windows-explorateur.png) | [![Explorateur sombre](web/img/5p-windows-sombre.png)](web/img/5p-windows-sombre.png) |
+| **macOS · MacTahoe** | **macOS · MacTahoe sombre** |
+| [![Fichiers en clair](web/img/6a-macos-fichiers.png)](web/img/6a-macos-fichiers.png) | [![Fichiers en sombre](web/img/6g-macos-sombre.png)](web/img/6g-macos-sombre.png) |
+
 [Voir la mosaïque Expert](web/img/2b-expert-mosaique.png)
 
 </details>
 
 ## Mémoire au repos
 
-La somme des PSS attribue à chaque processus sa part des pages partagées. L’[aperçu des quatre profils](https://github.com/Joss943/linxos/actions/runs/49406800955) utilise un écran virtuel Xvfb et arrondit après addition. Les mesures de la machine entière dans QEMU figurent dans [l’audit](AUDIT.md).
+La somme des PSS attribue à chaque processus sa part des pages partagées. L’[aperçu des quatre profils](https://github.com/Joss943/linxos/actions/runs/49412634515) utilise un écran virtuel Xvfb et arrondit après addition. Les mesures de la machine entière dans QEMU figurent dans [l’audit](AUDIT.md).
 
 | Interface | Session seule | Avec Xvfb |
 |---|---:|---:|
-| Expert | 105,0 Mio | 196,7 Mio |
-| Windows 11 | 142,9 Mio | 247,8 Mio |
-| macOS Tahoe | 132,9 Mio | 238,2 Mio |
-| Lite | 77,1 Mio | 144,2 Mio |
+| Expert | 103,7 Mio | 203,6 Mio |
+| Windows 11 | 127,3 Mio | 245,8 Mio |
+| macOS Tahoe | 132,1 Mio | 260,7 Mio |
+| Lite | 77,1 Mio | 143,4 Mio |
 
 ### RAM du système installé
 

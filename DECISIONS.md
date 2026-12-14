@@ -43,3 +43,7 @@ La demande finale retient WordCraft, GridCraft et DeckCraft en version Linux nat
 Les traces détaillées de Bash exposaient les valeurs développées des commandes, y compris les secrets utilisés par le chiffrement et la création du compte. Le journal conserve la sortie normale des programmes et des marqueurs de durée. Désactiver le traçage sur l’ensemble de l’installation couvre aussi les futurs appels impliquant un secret. Le fichier est privé et les tests n’exportent que les durées filtrées. Voir le [manuel Bash, option -x](https://man7.org/linux/man-pages/man1/bash.1.html).
 
 Sur une source SquashFS montée directement, tester [unsquashfs](https://manpages.debian.org/trixie/squashfs-tools/unsquashfs.1.en.html) avec erreurs strictes et conservation des attributs étendus. Une erreur pendant l’extraction arrête l’installation. Éviter de mélanger les résultats de deux copies après une défaillance. Le chemin traditionnel reste sélectionné avant la copie si les conditions ne sont pas réunies. Les pilotes, Secure Boot, la disposition Btrfs et la génération des instantanés sont conservés.
+
+## Thèmes d’icônes
+
+Le [choix par profil](docs/icones.md) suit les demandes les plus récentes. Qogir Dark partage les icônes d’applications de Qogir, les pictogrammes sombres de We10X suivent le réglage de Windows et les deux variantes MacTahoe restent utilisées. Les trois sources sont fixées à une révision précise. Les icônes s’installent à la construction et ne nécessitent aucun processus permanent. Le démarrage et le thème de Lite restent inchangés.
