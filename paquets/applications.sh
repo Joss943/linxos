@@ -10,7 +10,12 @@ obtenir() {
   curl --proto '=https' --proto-redir '=https' -fLsS --retry 4 "$url" -o "$temp/$nom.deb"
   echo "$somme  $temp/$nom.deb" | sha256sum -c -
   test "$(dpkg-deb -f "$temp/$nom.deb" Package)" = "$nom"
-  install -m644 "$temp/$nom.deb" "$dest/$nom.deb"
+  # live-build ne copie dans son dépôt que *_amd64.deb et *_all.deb.
+  local arch version
+  arch=$(dpkg-deb -f "$temp/$nom.deb" Architecture)
+  version=$(dpkg-deb -f "$temp/$nom.deb" Version)
+  [[ $arch == amd64 || $arch == all ]]
+  install -m644 "$temp/$nom.deb" "$dest/${nom}_${version}_${arch}.deb"
 }
 brave=https://brave-browser-apt-release.s3.brave.com/pool/main/b
 obtenir brave-keyring "$brave/brave-keyring/brave-keyring_1.20-1.deb" 9ea8725ad4241e4d30bc31b0d5213c7ce24b1dcd5247875b2de1bcba8c4e9b00
