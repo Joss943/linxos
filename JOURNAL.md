@@ -33,3 +33,7 @@ Branche de travail : `sprint-interfaces` (base `main` au commit `f97d554`). Aucu
 L’ISO 49176075754 et le test QEMU 49178050069 ont réussi avant le nouveau panneau. Les aperçus 49180710958 et 49182809110 ont révélé un échec au retour automatique du moniteur et un presse-papiers vide. Le conteneur utilise désormais un sous-processus de collecte des orphelins (tini). Le contrôle exclut les processus zombies. Le lanceur lit le filtre de Rofi à la validation au lieu de supposer un rappel à chaque frappe.
 
 La demande ArtCraft remplace les choix bureautiques précédents. Les trois paquets natifs vérifiés occupent 354 319 164 octets téléchargés. Leurs outils CLI supplémentaires représentent 234 116 968 octets décompressés. Mesurer la variante graphique seule sur l’ISO. Le panneau rust-glass est en construction dans les exécutions 49344748744 et 49344755276.
+
+## 14 décembre 2026 à 18 h 27 (Paris)
+
+Aperçu 49344224510 vert. Le calcul 2*(3+4) copie 14 et les deux panneaux font 440 px. Le fichier sans-moniteur du profil automatique se propageait à Lite au changement de session. Recalculer le choix dans la session de destination et vérifier le processus Lite. Le premier écran de connexion Windows garde Mesa et LLVM pour 111 Mio PSS, contre 73 et 72 pour les deux suivants. Tester le chemin Cairo sans initialisation GL de GTK dans le seul greeter.

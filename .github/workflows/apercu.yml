@@ -217,8 +217,12 @@ jobs:
                   LINXOS_VERRE=test linxos-reglages-rapides & panel=$!
                   sleep 8
                   P=$(pgrep -n -x linxos-verre) || { echo "Panneau Vulkan absent"; exit 1; }
-                  xdotool search --onlyvisible --name "Centre de contrôle" || exit 1
                   cap 6i-macos-verre
+                  xwininfo -root -tree > captures/fenetres-verre.txt
+                  W=$(xdotool search --onlyvisible --pid "$P" | tail -1)
+                  [ -n "$W" ] || W=$(xdotool search --onlyvisible --name "Centre de contr|Control Center" | tail -1)
+                  [ -n "$W" ] || { echo "Fenêtre rust-glass absente"; exit 1; }
+                  xdotool windowactivate --sync "$W"
                   awk '/^Pss:/{print "rust-glass (Vulkan logiciel) " int($2/1024) " Mo PSS"}' "/proc/$P/smaps_rollup" >> captures/ram.txt
                   xdotool key Escape; sleep 2
                   kill -0 "$panel" 2>/dev/null && { echo "Échap sans effet"; exit 1; }
@@ -253,6 +257,7 @@ jobs:
             import -window root captures/8-lite-fenetre.png
           '
           fin
+          grep -q linxos-moniteur /tmp/ram-lite.txt || { echo "Profil automatique hérité de macOS dans Lite"; exit 1; }
           # Écran de connexion, dans les trois styles (mode aperçu, sans LightDM)
           for s in windows macos expert; do
             LINXOS_GREETER_APERCU=$s /usr/libexec/linxos/greeter 2>>captures/diagnostic.txt & G=$!

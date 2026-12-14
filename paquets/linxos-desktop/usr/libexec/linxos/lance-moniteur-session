@@ -1,16 +1,24 @@
 #!/bin/sh
-# Applique la préférence de moniteur avant de lancer son processus de session.
-# La session Lite garde son propre démarrage, séparé de Xfce.
-[ "${XDG_CURRENT_DESKTOP:-}" = LinX-Lite ] && exit 0
+# La préférence manuelle prime. En automatique, recalculer le choix à chaque
+# session, y compris au retour dans Lite après Windows ou macOS.
 CONF="$HOME/.config/linxos"
 I=$(cat "$CONF/interface" 2>/dev/null || echo expert)
+if [ "${XDG_CURRENT_DESKTOP:-}" = LinX-Lite ]; then
+  [ "${1:-}" = lite ] || exit 0
+  I=lite
+fi
 P=$(cat "$CONF/moniteur-preference" 2>/dev/null || true)
 case "$P" in
   off) exit 0 ;;
   on) ;;
   *)
-    # Anciennes préférences et profils automatiques.
-    [ -f "$CONF/sans-moniteur" ] && exit 0
-    case "$I" in windows|macos) exit 0 ;; esac ;;
+    # Préserver un ancien choix explicite sans fichier de préférence.
+    if [ -z "$P" ]; then
+      [ -f "$CONF/sans-moniteur" ] && exit 0
+      mkdir -p "$CONF"
+      printf 'auto\n' > "$CONF/moniteur-preference"
+    fi
+    case "$I" in windows|macos) touch "$CONF/sans-moniteur"; exit 0 ;; esac ;;
 esac
+rm -f "$CONF/sans-moniteur"
 exec /usr/bin/linxos-moniteur
