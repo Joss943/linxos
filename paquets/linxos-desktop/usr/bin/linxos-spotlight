@@ -1,8 +1,13 @@
-#!/bin/sh
-# Lynx OS (interface macOS) : recherche d'apps et calculs, entièrement hors ligne.
-pkill -x rofi 2>/dev/null && exit 0
-ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo MacTahoe-dark)
-exec rofi -kb-cancel "Escape,Control+g,Super_L,Super_R" \
-  -show combi -modi calcul:/usr/libexec/linxos/linxos-calcul-mode,drun \
-  -combi-modi calcul,drun -theme /usr/share/linxos/rofi/spotlight.rasi \
-  -show-icons -icon-theme "$ICONES" -drun-display-format "{name}"
+#!/bin/bash
+# Rofi renvoie l'index (-1 pour une saisie libre) puis le filtre, sans shell intermédiaire.
+pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
+icones=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo Adwaita)
+liste() { [ "$1" = --calcul ] || linxos-lanceur liste toutes; }
+choix=$(liste "$1" | rofi -dmenu -i -format 'i f' -p "" -show-icons -icon-theme "$icones" \
+    -theme /usr/share/linxos/rofi/spotlight.rasi -kb-cancel "Escape,Control+g,Super_L,Super_R") || exit 0
+index=${choix%% *}
+expression=${choix#* }
+if [[ "$1" != --calcul && "$index" =~ ^[0-9]+$ ]]; then
+    exec linxos-lanceur lancer toutes "$index"
+fi
+exec /usr/libexec/linxos/linxos-calcul-mode --copy "$expression"

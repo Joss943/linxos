@@ -1,4 +1,4 @@
-//! Calculatrice hors ligne en mode script Rofi.
+//! Calculatrice hors ligne pour la saisie libre de Rofi.
 //!
 //! Le parseur accepte uniquement des nombres, opérateurs et parenthèses : aucune
 //! commande ni expression n'est transmise à un shell ou à un interpréteur.
@@ -136,15 +136,12 @@ fn copier(s: &str) -> Result<(), String> {
     if let Some(mut entree) = enfant.stdin.take() {
         entree.write_all(s.as_bytes()).map_err(|e| e.to_string())?;
     }
+    if !enfant.wait().map_err(|e| e.to_string())?.success() { return Err("xclip".into()); }
     Ok(())
 }
 
 fn resultat(v: f64) -> String {
     if v == 0.0 { "0".to_string() } else { v.to_string() }
-}
-
-fn ligne_sure(s: &str) -> String {
-    s.chars().map(|c| if c.is_control() || c == '\u{1f}' { ' ' } else { c }).collect()
 }
 
 fn anglais() -> bool {
@@ -158,42 +155,31 @@ fn anglais() -> bool {
 
 fn main() {
     let args: Vec<String> = env::args().collect();
-    if args.get(1).map(String::as_str) == Some("--eval") {
-        let Some(expr) = args.get(2) else { eprintln!("expression attendue"); std::process::exit(2); };
-        match calculer(expr) {
-            Some(v) => println!("{}", resultat(v)),
-            None => std::process::exit(1),
-        }
+    let mode = args.get(1).map(String::as_str);
+    if mode == Some("--help") {
+        println!("linxos-calcul-mode --eval | --copy <expression>  (+ - * / % ^, pi, e)");
         return;
     }
-    if args.get(1).map(String::as_str) == Some("--help") {
-        println!("linxos-calcul-mode : mode calculatrice Rofi / Rofi calculator mode\nSyntaxe / Syntax: + - * / % ^, parenthèses / parentheses, pi et e. Entrée / Enter copies the result.");
-        return;
+    if !matches!(mode, Some("--eval" | "--copy")) || args.len() != 3 {
+        std::process::exit(2);
     }
-
-    if env::var("ROFI_RETV").ok().as_deref() == Some("1") {
-        if let Ok(v) = env::var("ROFI_INFO") {
-            if calculer(&v).is_some() {
-                if let Err(e) = copier(&v) { eprintln!("{e}"); }
-            }
+    let Some(value) = calculer(&args[2]) else {
+        if mode == Some("--copy") {
+            let msg = if anglais() { "No result" } else { "Aucun résultat" };
+            let _ = Command::new("notify-send").args(["Lynx", msg]).status();
         }
-        return; // aucune ligne ferme Rofi après la copie
-    }
-
-    let input = env::var("ROFI_INPUT").unwrap_or_default();
-    let (prompt, message, aide, invalide) = if anglais() {
-        ("Calculate", "Offline · Enter copies the result", "Type an expression (e.g. 2 * (3 + 4))", "Incomplete or invalid expression")
-    } else {
-        ("Calculer", "Hors ligne · Entrée copie le résultat", "Tape une expression (ex. 2 * (3 + 4))", "Expression incomplète ou invalide")
+        std::process::exit(1);
     };
-    println!("\0prompt\x1f{prompt}\n\0message\x1f{message}\n\0no-custom\x1ftrue");
-    if input.trim().is_empty() {
-        println!("{aide}\0nonselectable\x1ftrue");
-    } else if let Some(v) = calculer(&input) {
-        let v = resultat(v);
-        println!("{} = {v}\0icon\x1faccessories-calculator\x1finfo\x1f{v}", ligne_sure(input.trim()));
+    let output = resultat(value);
+    if mode == Some("--eval") {
+        println!("{output}");
     } else {
-        println!("{} · {invalide}\0nonselectable\x1ftrue", ligne_sure(input.trim()));
+        if let Err(e) = copier(&output) {
+            eprintln!("{e}");
+            std::process::exit(1);
+        }
+        let title = if anglais() { "Result copied" } else { "Résultat copié" };
+        let _ = Command::new("notify-send").args(["--", title, &output]).status();
     }
 }
 
