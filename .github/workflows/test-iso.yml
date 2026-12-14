@@ -140,14 +140,18 @@ jobs:
           fi
           sudo sh tests/injecter-sonde.sh /mnt/g   # sonde de mémoire (test seulement)
           sudo umount -R /mnt/g; sudo losetup -d "$L"
-      - name: Démarrer le disque installé, écran de connexion puis session (UEFI sur 4 Go, BIOS sur 384 Mo)
+      - name: Démarrer le disque installé, écran de connexion puis session (UEFI sur 4 Gio, BIOS sur 1 Gio et 384 Mio)
         run: |
           KVM=""; [ -w /dev/kvm ] && KVM="-enable-kvm -cpu host"
           cap() { echo "screendump /tmp/$1.ppm" | socat - UNIX-CONNECT:/tmp/q.sock >/dev/null; sleep 1; convert "/tmp/$1.ppm" "captures/$1.png"; }
           k() { for t in "$@"; do echo "sendkey $t" | socat - UNIX-CONNECT:/tmp/q.sock >/dev/null; sleep 0.4; done; }
-          for mode in uefi bios; do
+          for mode in uefi bios1g bios; do
             FW=""; [ "$mode" = uefi ] && { cp /usr/share/OVMF/OVMF_VARS_4M.fd /tmp/vars.fd; FW="-drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=/tmp/vars.fd"; }
-            MEM=4096; [ "$mode" = bios ] && MEM=384   # petit PC : moins de 512 Mo
+            case "$mode" in
+              uefi) MEM=4096 ;;
+              bios1g) MEM=1024 ;;
+              bios) MEM=384 ;;  # essai sous le seuil de prise en charge
+            esac
             qemu-system-x86_64 $KVM -m $MEM -smp 2 -vga std $FW -drive file=gui.img,format=raw,if=virtio,snapshot=on \
               -display none -serial file:captures/gui-$mode.log -monitor unix:/tmp/q.sock,server,nowait &
             sleep 100; cap "gui-$mode-connexion"
@@ -200,15 +204,18 @@ jobs:
           echo quit | socat - UNIX-CONNECT:/tmp/q.sock >/dev/null || true
       - name: Contrôler les sessions et les instantanés
         run: |
-          for f in captures/gui-uefi.log captures/chiffre.log; do
+          if ! grep -aq "=== MESURE session ouverte" captures/gui-bios.log; then
+            echo "::warning::BIOS à 384 Mio : aucune ouverture de session confirmée"
+          fi
+          for f in captures/gui-uefi.log captures/gui-bios1g.log captures/chiffre.log; do
             grep -aq "=== MESURE session ouverte" "$f"
             grep -aEq "entrées du menu de démarrage : [2-9][0-9]*" "$f"
             grep -aq "Bilan :" "$f"
           done
-      - name: "Consommation globale de la mémoire (système installé : Windows sur 4 Go puis 384 Mo, macOS chiffré sur 3 Go)"
+      - name: "Consommation globale de la mémoire (système installé : Windows sur 4 Gio, 1 Gio et 384 Mio, macOS chiffré sur 3 Gio)"
         if: always()
         run: |
-          for f in captures/gui-uefi.log captures/gui-bios.log captures/chiffre.log; do
+          for f in captures/gui-uefi.log captures/gui-bios1g.log captures/gui-bios.log captures/chiffre.log; do
             [ -f "$f" ] || continue
             echo "##### $f"; grep -aiE "out of memory|oom-kill|killed process" "$f" | head -5; sed -n '/=== \(MESURE\|EFFETS\|INSTANTANES\)/,/=== FIN/p' "$f" | tr -d '\r'
           done | tee captures/memoire-globale.txt
