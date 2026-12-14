@@ -11,7 +11,8 @@ trap 'rm -rf "$WORK"' EXIT
 rm -rf "$OUT"; mkdir -p "$OUT"
 
 # Outils Rust (bibliothèque standard seulement, sans code non sûr)
-for r in linxos-exe linxos-lanceur; do
+cargo test --locked --offline --manifest-path "$ROOT/rust/linxos-diagnostic/Cargo.toml" --target-dir "$WORK/cargo"
+for r in linxos-exe linxos-lanceur linxos-diagnostic; do
   CARGO_TARGET_DIR="$WORK/cargo" cargo build --offline --release --manifest-path "$ROOT/rust/$r/Cargo.toml"
 done
 
@@ -45,6 +46,7 @@ for pkg in linxos-base linxos-desktop linxos-tools linxos-interfaces linxos-expe
       rsvg-convert -w 128 -h 128 "$d/usr/share/icons/hicolor/scalable/apps/linxos-logo.svg" \
         -o "$d/usr/share/plymouth/themes/linxos/watermark.png" ;;
     linxos-base)
+      install -Dm755 "$WORK/cargo/release/linxos-diagnostic" "$d/usr/libexec/linxos/linxos-diagnostic"
       mkdir -p "$d/usr/share/linxos"
       rsvg-convert -w 1024 -h 768 "$ROOT/config/bootloaders/splash.svg" -o "$d/usr/share/linxos/grub.png" ;;
     linxos-tools)

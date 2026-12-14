@@ -5,6 +5,11 @@
 name: Tester l'ISO (QEMU)
 
 on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
   workflow_dispatch:
     inputs:
       version:
@@ -118,6 +123,14 @@ jobs:
           echo "QEMU installée : 2*(3+4) = $CALC" | tee captures/calcul-qemu.txt
           [ "$CALC" = 14 ] || { echo "Calculatrice Rust absente ou incorrecte dans le système installé"; exit 1; }
           sudo chroot /mnt/g dpkg-query -W -f='${Status}\n' xclip | grep -q 'install ok installed' || { echo "xclip absent du système installé"; exit 1; }
+          set -e
+          if sudo test -x /mnt/g/usr/libexec/linxos/linxos-diagnostic; then
+            sudo test -x /mnt/g/usr/bin/brave-origin-stable
+            for app in wordcraft gridcraft deckcraft; do
+              sudo test -x "/mnt/g/usr/bin/$app"
+              sudo test ! -f "/mnt/g/usr/bin/$app-cli"
+            done
+          fi
           sudo sh tests/injecter-sonde.sh /mnt/g   # sonde de mémoire (test seulement)
           sudo umount -R /mnt/g; sudo losetup -d "$L"
       - name: Démarrer le disque installé, écran de connexion puis session (UEFI sur 4 Go, BIOS sur 384 Mo)

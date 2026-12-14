@@ -41,6 +41,7 @@ jobs:
 
       - name: Lancer chaque interface, captures et RAM
         run: |
+          bash tests/diagnostic.sh
           useradd -m -s /bin/bash -G video,audio -c "Camille Martin" lynx
           [ "$(/usr/libexec/linxos/linxos-calcul-mode --eval '2*(3+4)')" = 14 ]
           mkdir -p /home/lynx/.config/linxos
@@ -106,6 +107,7 @@ jobs:
               sleep 45
               case $I in expert) cap 1-expert ;; windows) cap 4-windows ;; macos) cap 6-macos ;; esac
               /tmp/ram.sh "$I"
+              bash tests/applications.sh "$I" > "captures/associations-$I.txt"
               case $I in
                 expert)
                   grep -q 'linxos-moniteur' "/tmp/ram-$I.txt" || { echo "Moniteur Expert absent"; exit 1; }
@@ -250,6 +252,7 @@ jobs:
             sleep 35
             import -window root captures/7-lite.png
             /tmp/ram.sh lite
+            bash tests/applications.sh lite > captures/associations-lite.txt
             thunar /usr/share & sleep 4
             import -window root captures/8-lite-fenetre.png
           '
@@ -270,10 +273,12 @@ jobs:
           done
           { echo "== bibliothèques chargées seulement par l écran de connexion Windows"; comm -23 /tmp/so-windows.txt /tmp/so-macos.txt; } >> captures/ram.txt 2>&1
           echo "Serveur graphique de test Xvfb (référence séparée) : $(( $(awk '/^Pss:/{print $2}' /proc/$XP/smaps_rollup)/1024 )) Mo" >> captures/ram.txt
+          dbus-run-session -- bash tests/applications.sh ouvrir
           SESSION
           chmod +x /tmp/session.sh
           tini -s -- su lynx -c /tmp/session.sh
           cat captures/ram.txt
+          for i in expert windows macos lite; do grep -Fx "$i OK" "captures/associations-$i.txt" || exit 1; done
           echo "--- diagnostic"; cat captures/diagnostic.txt || true
           echo "--- lite"; cat /tmp/lite.log || true
           ls -l captures

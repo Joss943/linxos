@@ -33,3 +33,7 @@ Branche de travail : `sprint-interfaces` (base `main` au commit `f97d554`). Aucu
 L’ISO 49176075754 et le test QEMU 49178050069 ont réussi avant le nouveau panneau. Les aperçus 49180710958 et 49182809110 ont révélé un échec au retour automatique du moniteur et un presse-papiers vide. Le conteneur utilise désormais un sous-processus de collecte des orphelins (tini). Le contrôle exclut les processus zombies. Le lanceur lit le filtre de Rofi à la validation au lieu de supposer un rappel à chaque frappe.
 
 La demande ArtCraft remplace les choix bureautiques précédents. Les trois paquets natifs vérifiés occupent 354 319 164 octets téléchargés. Leurs outils CLI supplémentaires représentent 234 116 968 octets décompressés. Mesurer la variante graphique seule sur l’ISO. Le panneau rust-glass est en construction dans les exécutions 49344748744 et 49344755276.
+
+## 14 décembre 2026 à 18 h 25 (Paris)
+
+Branche système créée depuis 0615161. Les exécutions 49346198701 et 49346204588 construisent la variante ArtCraft et Brave Origin. La référence 49176075754 repasse dans QEMU (49346582679) avec une panne du Docteur sur un disque temporaire, sélection de l’entrée de restauration de GRUB et vérification de /home. Le nouveau diagnostic Rust utilise des lectures locales, sans service résident. La construction automatique de la branche système appelle le test de l’image du même lancement.

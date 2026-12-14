@@ -1,10 +1,10 @@
 Package: linxos-base
 Version: @VERSION@
-Architecture: all
+Architecture: amd64
 Maintainer: Joss943 <https://github.com/Joss943/linxos>
 Section: admin
 Priority: optional
-Depends: systemd-zram-generator, systemd-oomd, ca-certificates, nftables, apparmor, unattended-upgrades,
+Depends: libc6, libgcc-s1, iproute2, gzip, systemd-zram-generator, systemd-oomd, ca-certificates, nftables, apparmor, unattended-upgrades,
  btrfs-progs, grub-common, util-linux
 Recommends: systemd-resolved
 Homepage: https://github.com/Joss943/linxos

@@ -23,6 +23,7 @@ menu=$(sudo awk -F"'" '/^submenu .Instantanés de Lynx OS/{print $2;exit}' "$cfg
 item=$(sudo awk -F"'" '/menuentry .Instantané 1 :/{print $2;exit}' "$cfg")
 [[ -n $menu && -n $item ]]
 printf "\nset default='%s>%s'\nset timeout=1\n" "$menu" "$item" | sudo tee -a "$cfg"
+sudo install -Dm755 tests/diagnostic.sh "$origine/usr/local/sbin/diagnostic-ci"
 sudo install -Dm755 tests/retour-invite.sh "$origine/usr/local/sbin/retour-invite"
 sudo tee "$origine/etc/systemd/system/retour-test.service" >/dev/null <<'EOF'
 [Unit]

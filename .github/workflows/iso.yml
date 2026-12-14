@@ -7,14 +7,16 @@ name: Construire l'ISO
 on:
   workflow_dispatch:
   push:
+    branches: [sprint-systeme]
     tags: ['v*']
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: iso-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   iso:
@@ -108,3 +110,13 @@ jobs:
           NOTES
           gh release create "$GITHUB_REF_NAME" $FICHIERS SHA256SUMS \
             --title "Lynx OS $GITHUB_REF_NAME (bêta)" --notes-file notes.md
+
+  restauration:
+    if: github.ref == 'refs/heads/sprint-systeme'
+    needs: iso
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/test-iso.yml
+    with:
+      version: run:${{ github.run_id }}
