@@ -291,38 +291,35 @@ performances() { # on|off|bascule
 }
 
 # Moniteur posé sur le fond d'écran (processeur, mémoire, disque, réseau) : ~3 Mo
-moniteur() { # on|off|auto|bascule|relancer
-  local m=$1 choix
-  case "$m" in
-    bascule)
-      [ -f "$CONF/sans-moniteur" ] && m=on || m=off
-      printf '%s\n' "$m" > "$CONF/moniteur-preference" ;;
-    on|off) printf '%s\n' "$m" > "$CONF/moniteur-preference" ;;
-    auto|relancer)
-      choix=$(cat "$CONF/moniteur-preference" 2>/dev/null || true)
-      # Les anciennes versions n'avaient que sans-moniteur : préserver ce choix manuel.
-      if [ -z "$choix" ] && [ -f "$CONF/sans-moniteur" ]; then
-        choix=off
-        printf 'off\n' > "$CONF/moniteur-preference"
-      elif [ -z "$choix" ]; then
-        choix=auto
-        printf 'auto\n' > "$CONF/moniteur-preference"
-      fi
-      if [ "$m" = auto ]; then
-        choix=auto
-        printf 'auto\n' > "$CONF/moniteur-preference"
-      fi
-      case "$choix" in
-        on|off) m=$choix ;;
-        *) case "$(actuelle)" in windows|macos) m=off ;; *) m=on ;; esac ;;
-      esac ;;
+moniteur() {
+  local mode=$1 choix effectif
+  choix=$(cat "$CONF/moniteur-preference" 2>/dev/null || true)
+  if [ -z "$choix" ]; then
+    # Anciennes installations, avant les préférences par profil.
+    [ -f "$CONF/sans-moniteur" ] && choix=off || choix=auto
+  fi
+  case "$mode" in
+    bascule) [ "$(moniteur etat)" = on ] && choix=off || choix=on ;;
+    on|off|auto) choix=$mode ;;
+    etat|relancer|session) ;;
     *) return 2 ;;
   esac
-  case "$m" in
-    on)  rm -f "$CONF/sans-moniteur" ;;
-    off) touch "$CONF/sans-moniteur"; pkill -u "$(id -u)" -x linxos-moniteur; return 0 ;;
+  case "$choix" in
+    on|off) effectif=$choix ;;
+    *) choix=auto
+       case "$(actuelle)" in windows|macos) effectif=off ;; *) effectif=on ;; esac ;;
   esac
-  [ -f "$CONF/sans-moniteur" ] || [ -z "${DISPLAY:-}" ] || ( setsid /usr/bin/linxos-moniteur >/dev/null 2>&1 & )
+  if [ "$mode" = etat ]; then echo "$effectif"; return 0; fi
+  printf '%s\n' "$choix" > "$CONF/moniteur-preference"
+  # Seul un arrêt explicite persiste dans ce drapeau partagé avec Lite.
+  if [ "$choix" = off ]; then touch "$CONF/sans-moniteur"; else rm -f "$CONF/sans-moniteur"; fi
+  if [ "$effectif" = off ]; then
+    [ "$mode" = session ] || pkill -u "$(id -u)" -x linxos-moniteur || true
+    return 0
+  fi
+  [ -n "${DISPLAY:-}" ] || return 0
+  if [ "$mode" = session ]; then exec /usr/bin/linxos-moniteur; fi
+  ( setsid /usr/bin/linxos-moniteur >/dev/null 2>&1 & )
 }
 
 touche_super() { xq xfce4-keyboard-shortcuts /commands/custom/Super_L string "$1"; }

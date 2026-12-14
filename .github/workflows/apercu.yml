@@ -28,6 +28,7 @@ jobs:
             git sassc libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache gcc pkg-config libgtk-3-dev libx11-dev libxext-dev libxrandr-dev
           apt-get install -y --no-install-recommends mesa-vulkan-drivers
           # Les paquets Lynx de la branche testée, pas ceux déjà publiés
+          bash tests/moniteur.sh
           cargo test --offline --manifest-path rust/linxos-lanceur/Cargo.toml
           paquets/build-debs.sh "$(cat paquets/VERSION)~apercu"
           ls -lh dist
@@ -130,7 +131,8 @@ jobs:
                   echo "WIN_MONITOR_AUTO_DONE rc=$rc" >> captures/diagnostic.txt
                   [ "$rc" -eq 0 ] || { echo "Retour moniteur auto a échoué ($rc)"; exit 1; }
                   sleep 1
-                  [ -f "$HOME/.config/linxos/sans-moniteur" ] || exit 1
+                  [ ! -f "$HOME/.config/linxos/sans-moniteur" ] || exit 1
+                  [ "$(linxos-interface --moniteur etat)" = off ] || exit 1
                   pgrep -u lynx -r R,S,D -x linxos-moniteur >/dev/null && { echo "Le profil Windows n'a pas rétabli auto"; exit 1; }
                   echo "Moniteur Windows : caché en auto, réactivation manuelle et retour auto OK" >> captures/ram.txt ;;
                 macos)

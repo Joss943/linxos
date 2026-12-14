@@ -37,3 +37,7 @@ La demande ArtCraft remplace les choix bureautiques précédents. Les trois paqu
 ## 14 décembre 2026 à 18 h 27 (Paris)
 
 Aperçu 49344224510 vert. Le calcul 2*(3+4) copie 14 et les deux panneaux font 440 px. Le fichier sans-moniteur du profil automatique se propageait à Lite au changement de session. Recalculer le choix dans la session de destination et vérifier le processus Lite. Le premier écran de connexion Windows garde Mesa et LLVM pour 111 Mio PSS, contre 73 et 72 pour les deux suivants. Tester le chemin Cairo sans initialisation GL de GTK dans le seul greeter.
+
+## 14 décembre 2026 à 18 h 38 (Paris)
+
+Correction affinée après le test local des préférences. La session Lite est strictement identique à celle de main. Xfce n’écrit désormais le drapeau sans-moniteur qu’en cas de choix manuel. Le Centre Expert et les réglages rapides lisent le même état effectif. Les libellés tronqués du panneau Windows ont été raccourcis après inspection de la capture.
