@@ -8,17 +8,25 @@ on:
 jobs:
   apercu:
     runs-on: ubuntu-latest
-    container: debian:trixie
+    container: rust:1-trixie
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            /usr/local/cargo/registry
+            rust/linxos-verre/target
+          key: verre-trixie-v1-${{ hashFiles('rust/linxos-verre/Cargo.lock') }}
 
       - name: Installer le bureau Lynx (paquets construits depuis ce commit)
         run: |
           export DEBIAN_FRONTEND=noninteractive
           sed -i 's/Components: main/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources
           apt-get update --error-on=any
-          apt-get install -y --no-install-recommends ca-certificates cargo rustc dpkg-dev librsvg2-bin \
+          apt-get install -y --no-install-recommends ca-certificates dpkg-dev librsvg2-bin \
             git sassc libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache gcc pkg-config libgtk-3-dev libx11-dev libxext-dev libxrandr-dev
+          apt-get install -y --no-install-recommends mesa-vulkan-drivers
           # Les paquets Lynx de la branche testée, pas ceux déjà publiés
           cargo test --offline --manifest-path rust/linxos-lanceur/Cargo.toml
           paquets/build-debs.sh "$(cat paquets/VERSION)~apercu"
@@ -206,6 +214,14 @@ jobs:
                   PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
                   echo "Centre de contrôle macOS : grille ${WIDTH}px, ${PM} Mo PSS" >> captures/ram.txt
                   cap 6d-macos-centre-controle; pkill -x rofi; sleep 1
+                  LINXOS_VERRE=test linxos-reglages-rapides & panel=$!
+                  sleep 8
+                  P=$(pgrep -n -x linxos-verre) || { echo "Panneau Vulkan absent"; exit 1; }
+                  xdotool search --onlyvisible --name "Centre de contrôle" || exit 1
+                  cap 6i-macos-verre
+                  awk '/^Pss:/{print "rust-glass (Vulkan logiciel) " int($2/1024) " Mo PSS"}' "/proc/$P/smaps_rollup" >> captures/ram.txt
+                  xdotool key Escape; sleep 2
+                  kill -0 "$panel" 2>/dev/null && { echo "Échap sans effet"; exit 1; }
                   xfce4-popup-applicationsmenu & sleep 3; cap 6c-macos-menu-logo; xdotool key Escape; sleep 1
                   pkill -x thunar; sleep 1
                   taches super+alt+Escape 6e-macos-forcer-quitter --forcer; pkill -x linxos-taches; sleep 1
@@ -261,7 +277,7 @@ jobs:
           echo "--- lite"; cat /tmp/lite.log || true
           ls -l captures
           # Le contrôle échoue s'il manque une capture ou une mesure
-          for c in 1-expert 2-expert-activites 2b-expert-mosaique 2c-expert-palette 2d-centre-expert 4-windows 5-windows-demarrer 5h-windows-gestionnaire-taches 5i-windows-performances 5k-windows-ancrage-gauche 5l-windows-dispositions 5m-windows-assistant-ancrage 6-macos 6b-macos-spotlight 6e-macos-forcer-quitter 6f-macos-moniteur-activite 7-lite 9-connexion-windows 9b-connexion-windows 9-connexion-macos 9-connexion-expert; do
+          for c in 1-expert 2-expert-activites 2b-expert-mosaique 2c-expert-palette 2d-centre-expert 4-windows 5-windows-demarrer 5h-windows-gestionnaire-taches 5i-windows-performances 5k-windows-ancrage-gauche 5l-windows-dispositions 5m-windows-assistant-ancrage 6-macos 6b-macos-spotlight 6i-macos-verre 6e-macos-forcer-quitter 6f-macos-moniteur-activite 7-lite 9-connexion-windows 9b-connexion-windows 9-connexion-macos 9-connexion-expert; do
             [ -s "captures/$c.png" ] || { echo "Capture manquante : $c"; exit 1; }
           done
           cmp -s captures/5-windows-demarrer.png captures/5b-windows-toutes.png && { echo "Alt+2 sans effet dans le menu Démarrer"; exit 1; }

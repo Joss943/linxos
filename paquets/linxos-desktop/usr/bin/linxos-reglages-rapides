@@ -3,12 +3,13 @@
 # Wi-Fi, Bluetooth, mode avion, éclairage nocturne, ne pas déranger, performances, moniteur, son.
 # Ne tourne que lorsqu'il est ouvert. Un second appui le ferme.
 set -u
-pkill -x rofi 2>/dev/null && exit 0
+pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
 CONF="$HOME/.config/linxos"; mkdir -p "$CONF"
 I=$(cat "$CONF/interface" 2>/dev/null || echo expert)
+pkill -u "$(id -u)" -x linxos-verre 2>/dev/null && exit 0
 etat() { [ "$1" = 1 ] && echo "activé" || echo "désactivé"; }
 
-wifi=0;  [ "$(nmcli radio wifi 2>/dev/null)" = enabled ] && wifi=1
+wifi=0;  [ "$(LC_ALL=C nmcli radio wifi 2>/dev/null)" = enabled ] && wifi=1
 bt=0;    bluetoothctl show 2>/dev/null | grep -q "Powered: yes" && bt=1
 avion=0; [ -f "$CONF/mode-avion" ] && avion=1
 nuit=0;  [ -f "$CONF/eclairage-nocturne" ] && nuit=1; [ -f "$CONF/eclairage-auto" ] && nuit=2
@@ -20,28 +21,74 @@ v=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null)   # « Volume: 0.40 [MUTE
 son=$(awk '{printf "%d%%", $2*100}' <<<"$v")
 muet=$(grep -q MUTED <<<"$v" && echo " (coupé)")
 
-lignes=(
-  "Wi-Fi · $(etat $wifi)\0icon\x1fnetwork-wireless-symbolic"
-  "Bluetooth · $(etat $bt)\0icon\x1fbluetooth-symbolic"
-  "Avion · $(etat $avion)\0icon\x1fairplane-mode-symbolic"
-  "Éclairage nocturne · $(case $nuit in 1) echo activé ;; 2) echo auto ;; *) echo désactivé ;; esac)\0icon\x1fweather-clear-night-symbolic"
-  "Ne pas déranger · $(etat $dnd)\0icon\x1fnotifications-disabled-symbolic"
-  "Performances · $(etat $perf)\0icon\x1fpower-profile-performance-symbolic"
-  "Moniteur · $(etat $mon)\0icon\x1futilities-system-monitor-symbolic"
-  "Son · ${son:-?}${muet}\0icon\x1faudio-volume-high-symbolic"
-  "Thème · $(case $var in sombre) echo sombre ;; auto) echo auto ;; *) echo clair ;; esac)\0icon\x1fweather-clear-symbolic"
-  "Partage connexion…\0icon\x1fnetwork-wireless-hotspot-symbolic"
-  "Paramètres réseau…\0icon\x1fpreferences-system-network-symbolic"
-  "Tous les paramètres…\0icon\x1fpreferences-system-symbolic"
+libelles=(
+  "Wi-Fi · $(etat $wifi)"
+  "Bluetooth · $(etat $bt)"
+  "Avion · $(etat $avion)"
+  "Éclairage nocturne · $(case $nuit in 1) echo activé ;; 2) echo auto ;; *) echo désactivé ;; esac)"
+  "Ne pas déranger · $(etat $dnd)"
+  "Performances · $(etat $perf)"
+  "Moniteur · $(etat $mon)"
+  "Son · ${son:-?}${muet}"
+  "Thème · $(case $var in sombre) echo sombre ;; auto) echo auto ;; *) echo clair ;; esac)"
+  "Partage connexion…"
+  "Paramètres réseau…"
+  "Tous les paramètres…"
 )
-case "$I" in
-  macos) pos='window { location: north east; anchor: north east; x-offset: -8px; y-offset: 32px; }' ;;
-  windows) pos='window { location: south east; anchor: south east; x-offset: -12px; y-offset: -60px; }' ;;
-  *) pos='window { location: north east; anchor: north east; x-offset: -8px; y-offset: 40px; }' ;;
-esac
-ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo Adwaita)
-c=$(printf '%b\n' "${lignes[@]}" | rofi -kb-cancel "Escape,Control+g,Super_L,Super_R" -dmenu -i -p "" -no-custom -show-icons -icon-theme "$ICONES" \
-    -format i -theme /usr/share/linxos/rofi/reglages-rapides.rasi -theme-str "$pos") || exit 0
+if [[ "${LANG:-}" != fr* ]]; then
+  state() { [ "$1" = 1 ] && echo on || echo off; }
+  libelles=(
+    "Wi-Fi · $(state "$wifi")" "Bluetooth · $(state "$bt")"
+    "Airplane mode · $(state "$avion")" "Night light · $([ "$nuit" = 2 ] && echo auto || state "$nuit")"
+    "Do not disturb · $(state "$dnd")" "Performance · $(state "$perf")"
+    "Monitor · $(state "$mon")" "Sound · ${son:-?}${muet:+ (muted)}"
+    "Theme · $(case "$var" in sombre) echo dark ;; auto) echo auto ;; *) echo light ;; esac)"
+    "Hotspot…" "Network settings…" "All settings…"
+  )
+fi
+icones=(
+  network-wireless-symbolic
+  bluetooth-symbolic
+  airplane-mode-symbolic
+  weather-clear-night-symbolic
+  notifications-disabled-symbolic
+  power-profile-performance-symbolic
+  utilities-system-monitor-symbolic
+  audio-volume-high-symbolic
+  weather-clear-symbolic
+  network-wireless-hotspot-symbolic
+  preferences-system-network-symbolic
+  preferences-system-symbolic
+)
+verre() {
+  [[ "$I" = macos && ! -e "$CONF/sans-effets" && ! -e "$CONF/performances" ]] || return 1
+  [[ -x /usr/libexec/linxos/linxos-verre ]] || return 1
+  if [[ "${LINXOS_VERRE:-auto}" != test ]]; then
+    awk '/^MemTotal:/{exit ($2 < 2000000)}' /proc/meminfo || return 1
+    local device
+    for device in /dev/dri/renderD*; do
+      [[ -r "$device" && -w "$device" ]] && break
+    done
+    [[ -r "$device" && -w "$device" ]] || return 1
+    # Ne pas utiliser le moteur Vulkan logiciel sur les anciens GPU.
+    LC_ALL=C timeout 3 vulkaninfo --summary 2>/dev/null | grep -Eq 'deviceType.*(INTEGRATED|DISCRETE)_GPU' || return 1
+  fi
+  /usr/libexec/linxos/linxos-verre "${libelles[@]}"
+}
+if c=$(verre); then
+  [[ "$c" =~ ^([0-9]|1[01])$ ]] || exit 0
+else
+  lignes=()
+  for n in "${!libelles[@]}"; do lignes+=("${libelles[n]}\0icon\x1f${icones[n]}"); done
+  case "$I" in
+    macos) pos='window { location: north east; anchor: north east; x-offset: -8px; y-offset: 32px; }' ;;
+    windows) pos='window { location: south east; anchor: south east; x-offset: -12px; y-offset: -60px; }' ;;
+    *) pos='window { location: north east; anchor: north east; x-offset: -8px; y-offset: 40px; }' ;;
+  esac
+  ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo Adwaita)
+  c=$(printf '%b\n' "${lignes[@]}" | rofi -kb-cancel "Escape,Control+g,Super_L,Super_R" -dmenu -i -p "" -no-custom -show-icons -icon-theme "$ICONES" \
+      -format i -theme /usr/share/linxos/rofi/reglages-rapides.rasi -theme-str "$pos") || exit 0
+fi
 
 case "$c" in
   0) nmcli radio wifi "$([ $wifi = 1 ] && echo off || echo on)" ;;

@@ -26,13 +26,13 @@ concurrency:
 jobs:
   construire:
     runs-on: ubuntu-latest
-    container: debian:trixie
+    container: rust:1-trixie
     steps:
       - name: Outils
         run: |
           apt-get update --error-on=any
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            git ca-certificates cargo rustc dpkg-dev librsvg2-bin apt-utils gnupg gpgv \
+            git ca-certificates dpkg-dev librsvg2-bin apt-utils gnupg gpgv \
             sassc libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache gcc pkg-config libgtk-3-dev libx11-dev libxext-dev libxrandr-dev
 
       - uses: actions/checkout@v4

@@ -15,6 +15,9 @@ for r in linxos-exe linxos-lanceur; do
   CARGO_TARGET_DIR="$WORK/cargo" cargo build --offline --release --manifest-path "$ROOT/rust/$r/Cargo.toml"
 done
 
+# Le panneau Vulkan est compilé avec la chaîne Rust récente du conteneur.
+CARGO_TARGET_DIR="$ROOT/rust/linxos-verre/target" cargo build --locked --release --manifest-path "$ROOT/rust/linxos-verre/Cargo.toml"
+
 for pkg in linxos-base linxos-desktop linxos-tools linxos-interfaces linxos-expert; do
   d="$WORK/$pkg"
   cp -a "$ROOT/paquets/$pkg" "$d"
@@ -25,6 +28,7 @@ for pkg in linxos-base linxos-desktop linxos-tools linxos-interfaces linxos-expe
       done
       install -Dm755 "$WORK/cargo/release/linxos-lanceur" "$d/usr/bin/linxos-lanceur"
       install -Dm755 "$WORK/cargo/release/linxos-calcul-mode" "$d/usr/libexec/linxos/linxos-calcul-mode"
+      install -Dm755 "$ROOT/rust/linxos-verre/target/release/linxos-verre" "$d/usr/libexec/linxos/linxos-verre"
       # Gestionnaire des tâches / Moniteur d'activité : petit programme C (optimisé taille)
       gcc -Os -s -Wall -Wno-deprecated-declarations -Wl,--as-needed -o "$d/usr/bin/linxos-taches" \
         "$ROOT/paquets/sources/linxos-taches.c" $(pkg-config --cflags --libs gtk+-3.0 x11)

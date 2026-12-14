@@ -3,6 +3,7 @@ intel-microcode
 amd64-microcode
 libgl1-mesa-dri
 mesa-va-drivers
+mesa-vulkan-drivers
 intel-media-va-driver-non-free
 i965-va-driver
 vainfo
