@@ -228,9 +228,25 @@ jobs:
                   [ -n "$W" ] || W=$(xdotool search --onlyvisible --name "Centre de contr|Control Center" | tail -1)
                   [ -n "$W" ] || { echo "Fenêtre rust-glass absente"; exit 1; }
                   xdotool windowactivate --sync "$W"
+                  xdotool getwindowgeometry --shell "$W" > captures/geometrie-verre.txt
+                  H=$(awk -F= '/^HEIGHT=/{print $2}' captures/geometrie-verre.txt)
+                  [ "${H:-0}" -ge 450 ] || { echo "Dernière ligne du panneau tronquée"; exit 1; }
                   awk '/^Pss:/{print "rust-glass (Vulkan logiciel) " int($2/1024) " Mo PSS"}' "/proc/$P/smaps_rollup" >> captures/ram.txt
                   xdotool key Escape; sleep 2
                   kill -0 "$panel" 2>/dev/null && { echo "Échap sans effet"; exit 1; }
+                  # Cliquer sur la dernière tuile du sélecteur isolé, sans appliquer de réglage.
+                  /usr/libexec/linxos/linxos-verre {0..11} > captures/verre-action.txt &
+                  pid=$!
+                  sleep 6
+                  W=$(xdotool search --onlyvisible --pid "$pid" | tail -1)
+                  [ -n "$W" ] || W=$(xdotool search --onlyvisible --name "Centre de contr|Control Center" | tail -1)
+                  [ -n "$W" ] || exit 1
+                  xdotool mousemove --window "$W" 365 395
+                  sleep 1
+                  xdotool click --delay 160 1
+                  sleep 2
+                  grep -Fx 11 captures/verre-action.txt || { echo "Dernière tuile sans effet"; exit 1; }
+                  xdotool mousemove 900 600
                   xfce4-popup-applicationsmenu & sleep 3; cap 6c-macos-menu-logo; xdotool key Escape; sleep 1
                   pkill -x thunar; sleep 1
                   taches super+alt+Escape 6e-macos-forcer-quitter --forcer; pkill -x linxos-taches; sleep 1

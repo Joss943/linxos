@@ -3,9 +3,18 @@
 use rust_glass::{context::HostCommand, input::Key, prelude::*};
 
 const ICONS: [Icon; 12] = [
-    Icon::Wifi, Icon::Bluetooth, Icon::Plane, Icon::Moon,
-    Icon::Bell, Icon::Flash, Icon::Window, Icon::Volume,
-    Icon::Palette, Icon::Share, Icon::Link, Icon::Gear,
+    Icon::Wifi,
+    Icon::Bluetooth,
+    Icon::Plane,
+    Icon::Moon,
+    Icon::Bell,
+    Icon::Flash,
+    Icon::Window,
+    Icon::Volume,
+    Icon::Palette,
+    Icon::Share,
+    Icon::Link,
+    Icon::Gear,
 ];
 
 struct Controls {
@@ -16,11 +25,15 @@ struct Controls {
 impl App for Controls {
     fn window_created(&mut self, w: &rust_glass::winit::window::Window) {
         use rust_glass::winit::dpi::PhysicalPosition;
+        w.set_decorations(false);
         w.set_resizable(false);
-        if let Some(monitor) = w.current_monitor() {
+        w.set_window_level(rust_glass::winit::window::WindowLevel::AlwaysOnTop);
+        if let Some(monitor) = w.current_monitor().or_else(|| w.primary_monitor()) {
             let origin = monitor.position();
             let scale = monitor.scale_factor();
             let right = origin.x + monitor.size().width as i32;
+            // Le gestionnaire X11 recentre les fenêtres lors du premier affichage.
+            w.set_visible(true);
             w.set_outer_position(PhysicalPosition::new(
                 right - w.outer_size().width as i32 - (12. * scale) as i32,
                 origin.y + (36. * scale) as i32,
@@ -35,24 +48,41 @@ impl App for Controls {
         }
         let area = ctx.screen;
         let mut bg = ctx.background();
-        bg.gradient(area, 0., Color::hex(0x15275a), Color::hex(0x998ad9), vec2(0.7, 0.9));
+        bg.gradient(
+            area,
+            0.,
+            Color::hex(0x15275a),
+            Color::hex(0x998ad9),
+            vec2(0.7, 0.9),
+        );
         let lens = Rect::from_center_size(area.center() + vec2(158., -155.), vec2(415., 410.));
-        bg.gradient(lens, 205., Color::hex(0x65e5ff), Color::hex(0x165bd5), vec2(0., 1.));
-        Panel::new("controls", area.shrink(12.)).padding(18.).show(ctx, |ui| {
-            ui.heading(&self.title);
-            ui.space(6.);
-            for row in 0..6 {
-                ui.horizontal(|ui| {
-                    for i in [row * 2, row * 2 + 1] {
-                        let b = Button::new(&self.labels[i]).large().width(222.).icon(ICONS[i]);
-                        if ui.add(b).clicked() {
-                            println!("{i}");
-                            ui.ctx.host_commands.push(HostCommand::Close);
+        bg.gradient(
+            lens,
+            205.,
+            Color::hex(0x65e5ff),
+            Color::hex(0x165bd5),
+            vec2(0., 1.),
+        );
+        Panel::new("controls", area.shrink(12.))
+            .padding(18.)
+            .show(ctx, |ui| {
+                ui.heading(&self.title);
+                ui.space(6.);
+                for row in 0..6 {
+                    ui.horizontal(|ui| {
+                        for i in [row * 2, row * 2 + 1] {
+                            let b = Button::new(&self.labels[i])
+                                .large()
+                                .width(222.)
+                                .icon(ICONS[i]);
+                            if ui.add(b).clicked() {
+                                println!("{i}");
+                                ui.ctx.host_commands.push(HostCommand::Close);
+                            }
                         }
-                    }
-                });
-            }
-        });
+                    });
+                }
+            });
     }
 }
 
@@ -69,8 +99,16 @@ fn main() -> Result<(), String> {
         "Centre de contrôle"
     } else {
         "Control Center"
-    }.to_string();
-    let size = (520., 408.);
-    run(Options { size, min_size: size, title: title.clone(), ..Default::default() },
-        Controls { labels, title })
+    }
+    .to_string();
+    let size = (520., 452.);
+    run(
+        Options {
+            size,
+            min_size: size,
+            title: title.clone(),
+            ..Default::default()
+        },
+        Controls { labels, title },
+    )
 }
