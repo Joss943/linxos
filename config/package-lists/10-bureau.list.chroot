@@ -33,9 +33,6 @@ xarchiver
 gvfs
 gvfs-backends
 mousepad
-# Bureautique légère (Word/Excel) : ~10 fois plus léger que LibreOffice
-abiword
-gnumeric
 ristretto
 atril
 mpv
@@ -61,8 +58,6 @@ locales
 keyboard-configuration
 console-setup
 # Navigateur et applis
-# Navigateur léger (moteur WebKit, celui de Safari) : ~4 fois plus petit que Chromium
-epiphany-browser
 flatpak
 # Apparence Lynx Desktop
 dconf-cli
@@ -75,3 +70,4 @@ light-locker
 picom
 plymouth
 plymouth-themes
+libxkbcommon-x11-0

@@ -95,10 +95,10 @@ QWERTZ, BÉPO…), choisies séparément.
 
 ## Applications
 
-Incluses dans toutes les interfaces : navigateur **GNOME Web** (moteur WebKit, celui de Safari :
-bien plus léger que Chromium), **AbiWord** (traitement de texte) et **Gnumeric** (tableur) qui ouvrent
-les fichiers Word, Excel et LibreOffice, Thunar, terminal, éditeur, visionneuses, mpv,
-et les outils Rust ripgrep, fd, bat et eza.
+Les quatre interfaces de l’ISO utilisent **Brave Origin** et les applications natives
+**ArtCraft** pour les documents (WordCraft), les feuilles de calcul (GridCraft)
+et les présentations (DeckCraft). Elles incluent aussi Thunar, un terminal, un éditeur,
+des visionneuses, mpv et les outils Rust ripgrep, fd, bat et eza.
 
 **Au choix au premier démarrage** (« Applications Lynx ») : Firefox, Chromium, Steam, Lutris, Heroic,
 LibreOffice, OnlyOffice, Thunderbird, VLC, GIMP, Kdenlive, OBS, Discord, VS Code, Wireshark, Bottles.

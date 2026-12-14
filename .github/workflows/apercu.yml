@@ -30,6 +30,7 @@ jobs:
           # Les paquets Lynx de la branche testée, pas ceux déjà publiés
           cargo test --offline --manifest-path rust/linxos-lanceur/Cargo.toml
           paquets/build-debs.sh "$(cat paquets/VERSION)~apercu"
+          bash paquets/applications.sh dist
           ls -lh dist
           grep -vE '^\s*(#|$)' config/package-lists/10-bureau.list.chroot \
             | grep -vE '^(lightdm|slick-greeter|plymouth|plymouth-themes|cups|bluez|blueman|light-locker)$' > /tmp/bureau.txt

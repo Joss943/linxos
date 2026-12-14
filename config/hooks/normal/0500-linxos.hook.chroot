@@ -68,3 +68,18 @@ rm -rf /usr/share/info/* /usr/share/lintian/* /var/lib/apt/lists/* /var/cache/ap
 # Le dépôt Lynx s'active au premier démarrage (service linxos-depot) :
 # la construction de l'ISO ne dépend jamais du dépôt en ligne.
 systemctl enable linxos-depot.service
+
+# Vérifier le contenu final après autoremove. Limiter la confiance à la source Brave.
+for app in brave-origin-stable wordcraft gridcraft deckcraft; do
+  test -x "/usr/bin/$app" || exit 1
+done
+test -s /usr/share/keyrings/brave-browser-archive-keyring.gpg || exit 1
+rm -f /etc/apt/sources.list.d/brave-browser-release.list /etc/apt/trusted.gpg.d/brave-browser-release.gpg
+cat > /etc/apt/sources.list.d/brave-browser-release.sources <<'EOF'
+Types: deb
+URIs: https://brave-browser-apt-release.s3.brave.com
+Suites: stable
+Components: main
+Architectures: amd64
+Signed-By: /usr/share/keyrings/brave-browser-archive-keyring.gpg
+EOF

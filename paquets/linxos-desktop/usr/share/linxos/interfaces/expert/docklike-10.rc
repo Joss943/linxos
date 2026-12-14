@@ -1,5 +1,5 @@
 [user]
-pinned=/usr/share/applications/org.gnome.Epiphany.desktop;/usr/share/applications/thunar.desktop;/usr/share/applications/xfce4-terminal.desktop;/usr/share/applications/org.xfce.mousepad.desktop;/usr/share/applications/linxos-applis.desktop;/usr/share/applications/xfce-settings-manager.desktop;
+pinned=/usr/share/applications/brave-origin.desktop;/usr/share/applications/thunar.desktop;/usr/share/applications/xfce4-terminal.desktop;/usr/share/applications/org.xfce.mousepad.desktop;/usr/share/applications/linxos-applis.desktop;/usr/share/applications/xfce-settings-manager.desktop;
 indicatorStyle=1
 indicatorOrientation=0
 noWindowsListIfSingle=true
