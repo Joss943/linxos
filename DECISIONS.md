@@ -11,7 +11,7 @@
 
 - Parseur Rust autonome, bibliothèque standard uniquement : `+ - * / % ^`, parenthèses, signe unaire, décimales point/virgule, `pi` et `e`.
 - Refuser l’infini, NaN, la division par zéro, les entrées mal formées et les expressions de plus de 256 octets. Aucun passage par `sh`, `eval`, Python ou un service réseau.
-- Rofi transmet le résultat via une métadonnée `info`; le mode la revalide puis la copie avec `xclip`. La commande est accessible depuis le Spotlight macOS et la palette Expert.
+- Rofi renvoie un index et le texte du filtre. Une saisie libre passe au parseur Rust sur Entrée, puis le résultat est copié avec `xclip`. La commande est accessible depuis le Spotlight macOS et la palette Expert.
 - **Alternative écartée** : `bc` / `eval` / service Python. Ils ajoutent un interpréteur ou un démon au chemin de calcul ; le parseur Rust évite l’exécution de code.
 
 ## Réglages rapides
@@ -30,10 +30,10 @@
 ## Écarts et nouveautés OS
 
 - Tahoe 26 a remplacé Launchpad par une nouvelle expérience Apps dans macOS ; le brief demandant à la fois Tahoe exact et un Launchpad paginé est contradictoire. Garder la grille d’applications Lynx comme option de valeur, mais ne pas la présenter comme une reproduction fidèle de Tahoe.
-- L’effet Liquid Glass, le dock agrandi, les résultats Spotlight groupés/aperçus, Mission Control et le Snap Layout flyout au survol sont reportés faute de comparaison native côte à côte et de tests de comportement suffisants. Voir `ECARTS.md`.
+- Le verre à l’échelle de toute la session, le dock agrandi, les résultats Spotlight groupés/aperçus, Mission Control et le Snap Layout flyout au survol sont reportés faute de comparaison native côte à côte et de tests de comportement suffisants. Voir `ECARTS.md`.
 
-## Demandes système reçues pour le sprint suivant
+## Rendu macOS et applications
 
-- Remplacer AbiWord + Gnumeric par FreeOffice et Epiphany par Brave Origin sur toutes les interfaces, sur une branche dédiée `sprint-systeme`.
-- Recherche préalable : FreeOffice officiel est distribué sous licence SoftMaker propriétaire; le `.deb` HEAD mesuré fait 167 839 604 octets. Brave Origin est présenté officiellement comme gratuit sous Linux et fournit le paquet `brave-origin`; le `.deb` stable 1.101.63 mesuré fait 143 492 072 octets.
-- **Décision à prendre sur `sprint-systeme`** : comparer le coût net après retrait des paquets existants, conserver un dépôt officiel signé et tester l’installation hors ligne dans QEMU. Ne pas traiter les tailles download comme taille ISO installée; la limite ISO +10 % est vérifiée sur l’artefact reconstruit.
+Le centre de contrôle utilise rust-glass à la demande. Mizzle exige un compositeur Wayland avec layer-shell. Le maintien de X11 permet de garder les raccourcis et les anciens pilotes. La comparaison de mémoire entre Mizzle et rust-glass reste ouverte.
+
+La demande finale retient WordCraft, GridCraft et DeckCraft en version Linux native, avec Brave Origin sur les quatre profils. Les variantes web nécessiteraient un hébergement local et compliqueraient l’ouverture depuis le gestionnaire de fichiers. Les paquets seront intégrés dans le sprint système.

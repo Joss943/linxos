@@ -6,6 +6,7 @@ set -u
 pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
 CONF="$HOME/.config/linxos"; mkdir -p "$CONF"
 I=$(cat "$CONF/interface" 2>/dev/null || echo expert)
+# Le lanceur du premier appui doit distinguer une fermeture d'un échec Vulkan.
 pkill -u "$(id -u)" -x linxos-verre 2>/dev/null && exit 0
 etat() { [ "$1" = 1 ] && echo "activé" || echo "désactivé"; }
 
@@ -74,6 +75,8 @@ verre() {
     LC_ALL=C timeout 3 vulkaninfo --summary 2>/dev/null | grep -Eq 'deviceType.*(INTEGRATED|DISCRETE)_GPU' || return 1
   fi
   /usr/libexec/linxos/linxos-verre "${libelles[@]}"
+  local rc=$?
+  [[ $rc = 0 || $rc = 143 ]]
 }
 if c=$(verre); then
   [[ "$c" =~ ^([0-9]|1[01])$ ]] || exit 0

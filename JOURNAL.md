@@ -28,6 +28,8 @@ Branche de travail : `sprint-interfaces` (base `main` au commit `f97d554`). Aucu
 - Correction : expression désormais entre guillemets doubles à l’intérieur du bloc. L’aperçu ajoute aussi les mesures PSS des fenêtres Spotlight et réglages rapides pendant leur affichage. Un nouveau run sera lancé.
 - Construction ISO run `49176075754` : en cours à l’heure de cette note; le test QEMU d’installation complète sera déclenché dès que l’artefact ISO sera disponible.
 
-## Cycles suivants
+## 14 décembre 2026 à 18 h 15 (Paris)
 
-Les entrées horodatées de compilation, captures, RAM, QEMU et commits seront ajoutées ici à chaque retour CI. Une exécution en échec ne sera pas masquée : noter son identifiant et la correction avant de poursuivre.
+L’ISO 49176075754 et le test QEMU 49178050069 ont réussi avant le nouveau panneau. Les aperçus 49180710958 et 49182809110 ont révélé un échec au retour automatique du moniteur et un presse-papiers vide. Le conteneur utilise désormais un sous-processus de collecte des orphelins (tini). Le contrôle exclut les processus zombies. Le lanceur lit le filtre de Rofi à la validation au lieu de supposer un rappel à chaque frappe.
+
+La demande ArtCraft remplace les choix bureautiques précédents. Les trois paquets natifs vérifiés occupent 354 319 164 octets téléchargés. Leurs outils CLI supplémentaires représentent 234 116 968 octets décompressés. Mesurer la variante graphique seule sur l’ISO. Le panneau rust-glass est en construction dans les exécutions 49344748744 et 49344755276.
