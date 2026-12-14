@@ -2,9 +2,9 @@
 
 # Lynx OS
 
-> **Version bêta (v0.4).** Lynx OS est testé automatiquement à chaque modification (installation complète
-> dans QEMU, captures et mesures de mémoire), mais des défauts peuvent subsister : sauvegarde tes fichiers
-> avant d'installer, et signale les problèmes dans les [Issues](https://github.com/Joss943/linxos/issues).
+> **Version de développement.** Les changements ci-dessous sont en cours de validation sur la branche de revue. La page des versions stables peut présenter une image antérieure. Sauvegarde tes fichiers avant toute installation.
+>
+> **Anciennes installations.** Les journaux d’installation produits avec le traçage Bash actif peuvent contenir le mot de passe du compte et la phrase de chiffrement. Ne partage pas `/var/log/linxos-installation.log`. [Détails et précautions](docs/journal-installation.md).
 
 Distribution Linux **ultra-légère**, basée sur **Debian 13 « Trixie »**, pour les vieux PC comme pour les récents.
 Jeux, cybersécurité, bureautique, développement, programmes Windows.
@@ -75,7 +75,7 @@ français et anglais, swap compressé en RAM (zram zstd), MGLRU, systemd-oomd, i
 
 ## Sécurité
 
-Pare-feu actif (nftables : tout ce qui entre est refusé sauf les réponses), AppArmor, noyau durci
+Pare-feu actif (nftables : refus par défaut avec exceptions pour le fonctionnement du réseau), AppArmor, noyau durci
 (sysctl), mises à jour de sécurité automatiques (sur secteur uniquement, sans redémarrage forcé),
 DNS chiffré quand c'est possible (DNS sur TLS, Quad9), Snap bloqué.
 
@@ -88,6 +88,12 @@ propose « Instantanés de Lynx OS » (et s'affiche de lui-même après deux dé
 touchés. Aussi : **Diagnostic du système** (`linxos-docteur`, correctifs sûrs), **Nettoyage**,
 vérification mensuelle du disque, **partage de connexion** avec QR code, éclairage nocturne automatique.
 
+## Diagnostic hors ligne
+
+Pour vérifier l’état du PC sans connexion, lance `linxos-docteur --etat`. Pour créer un rapport privé, utilise `linxos-docteur --export "$HOME/lynx-etat.txt"`. Les options `--historique` et `--ports` affichent les derniers changements de paquets et les services en écoute. Ces deux listes restent hors du rapport.
+
+Consulter le [guide du Docteur](docs/diagnostic.md) et le [scénario de panne et restauration](docs/restauration-qemu.md).
+
 ## Langues et claviers
 
 Le menu de démarrage de la clé USB propose 22 langues et 23 dispositions de clavier (AZERTY, QWERTY,
@@ -95,7 +101,7 @@ QWERTZ, BÉPO…), choisies séparément.
 
 ## Applications
 
-Les quatre interfaces de l’ISO utilisent **Brave Origin** et les applications natives
+Les quatre interfaces de [l’ISO de développement](docs/applications.md) utilisent **Brave Origin** et les applications natives
 **ArtCraft** pour les documents (WordCraft), les feuilles de calcul (GridCraft)
 et les présentations (DeckCraft). Elles incluent aussi Thunar, un terminal, un éditeur,
 des visionneuses, mpv et les outils Rust ripgrep, fd, bat et eza.

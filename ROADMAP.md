@@ -4,9 +4,9 @@
 
 | Priorité | Idée | Origine / douleur observée | Douleur × valeur | Complexité | Impact RAM/disque | Verdict |
 |---|---|---|---:|---|---|---|
-| P0 | Calculs dans Spotlight et palette Expert | Les lanceurs Raycast incluent calculs et actions; voir [Raycast Quickstart](https://manual.raycast.com/quickstart). Besoin d’un calcul ponctuel sans ouvrir une application. | 4 × 5 | M | quelques Ko au repos (mode à la demande), binaire Rust minime + xclip | Livré dans le code; tests CI/QEMU à finir. |
-| P0 | Tuiles de réglages 2 × 6 | Les panneaux natifs Windows/macOS regroupent des commandes fréquentes. [Microsoft Quick Settings](https://support.microsoft.com/en-us/accessibility/windows/navigate-and-explore-the-windows-taskbar) | 4 × 4 | S | aucune mémoire permanente; aucun paquet | Livré dans le code; captures et contrôle de géométrie CI à finir. |
-| P0 | Moniteur auto selon le profil | Un widget de métriques fixe est visible sur les captures Win/macOS et coûte 4 Mo PSS dans la mesure Xvfb actuelle. | 3 × 4 | S | environ −4 Mo PSS Win/macOS à confirmer; 0 octet paquet | Livré dans le code; mesure comparative CI à finir. |
+| P0 | Calculs dans Spotlight et palette Expert | Les lanceurs Raycast incluent calculs et actions; voir [Raycast Quickstart](https://manual.raycast.com/quickstart). Besoin d’un calcul ponctuel sans ouvrir une application. | 4 × 5 | M | quelques Ko au repos (mode à la demande), binaire Rust minime + xclip | Calcul et copie validés sous Xvfb, calcul vérifié dans la racine installée. |
+| P0 | Tuiles de réglages 2 × 6 | Les panneaux natifs Windows/macOS regroupent des commandes fréquentes. [Microsoft Quick Settings](https://support.microsoft.com/en-us/accessibility/windows/navigate-and-explore-the-windows-taskbar) | 4 × 4 | S | aucune mémoire permanente; aucun paquet | Grille de 440 px vérifiée dans les deux profils. |
+| P0 | Moniteur auto selon le profil | Un widget de métriques fixe est visible sur les captures Win/macOS et coûte 4 Mo PSS dans la mesure Xvfb actuelle. | 3 × 4 | S | environ −4 Mo PSS Win/macOS à confirmer; 0 octet paquet | Comportement vérifié. Voir AUDIT.md pour les totaux de session. |
 | P1 | Historique et recherche de fichiers dans les lanceurs | Spotlight/Raycast mettent en avant fichiers et récents; l’implémentation actuelle lance surtout des applications. | 4 × 5 | L | index persistant potentiellement coûteux | Reporter : définir indexation opt-in, confidentialité et RAM avant d’implémenter. |
 | P1 | Snap flyout sur bouton Agrandir | Windows 11 présente ses dispositions au survol du bouton maximiser et Win+Z. [Microsoft Snap](https://support.microsoft.com/en-us/windows/experience/snap-your-windows) | 4 × 5 | L | pas de service attendu | Reporter : le gestionnaire XFWM ne fournit pas les événements Win32 équivalents ; prototype à mesurer avec X11/Wayland avant livraison. |
 | P1 | Dock macOS magnifiable | Le Dock de macOS permet agrandissement; [réglages du Dock Apple](https://support.apple.com/en-za/guide/mac-help/-mchlp1119/mac). | 3 × 4 | M | la configuration actuelle choisit Docklike pour éviter Plank (coût historique ≈28 Mo dans le commentaire du dépôt) | Reporter jusqu’à mesure du coût et test sur machine basse performance. |
@@ -19,3 +19,30 @@
 
 - Les fonctionnalités « snippets », actions contextuelles et historique de commandes de Raycast demandent un modèle de confidentialité, effacement et permissions avant implémentation.
 - Nouveaux sons/cursors, animations, raccourcis et fonds ne seront pas ajoutés sans capture de référence sous Windows 11/macOS Tahoe et validation du coût.
+
+## Socle commun aux quatre interfaces
+
+La douleur et la valeur sont des choix de priorisation sur cinq. Les signalements illustrent un problème et ne mesurent pas sa prévalence. Les lignes regroupées dans le Docteur partagent un seul binaire. Les tailles des paquets et les PSS observées sont consignées dans [l’audit](AUDIT.md).
+
+| Priorité | Besoin et origine | Douleur × valeur | Complexité | RAM et disque | Décision |
+|---|---|---:|---|---|---|
+| P0 | Éviter les secrets dans les journaux, défaut reproduit avec le [test d’installation](tests/journal-prive.sh) | 5 × 5 | S | Aucun processus supplémentaire, journaux plus courts | Désactiver le traçage, restreindre le fichier et vérifier les deux modes d’installation |
+| P0 | Prouver la restauration après une panne comme dans [Snapper](https://doc.opensuse.org/documentation/leap/reference/html/book-reference/cha-snapper.html) | 5 × 5 | M | QEMU et copie de disque en CI uniquement | Démarrer l’entrée GRUB et vérifier le retour du système et du fichier témoin |
+| P0 | Son perdu après une [migration Debian](https://www.reddit.com/r/debian/comments/1x38pa9/alder_laken_audio_broken_after_upgrade_from/) ou [problème PipeWire](https://www.reddit.com/r/debian/comments/1trw6s0/cannot_install_pipewire_on_debian_trixie_upgraded/) | 4 × 5 | S | Docteur à la demande | Distinguer les services audio de session et leur absence |
+| P0 | [Wi-Fi indisponible au démarrage](https://github.com/ublue-os/bazzite/issues/3774) | 4 × 5 | S | Lecture sysfs | Distinguer blocages physiques et logiciels avant toute réinitialisation |
+| P0 | Partager un diagnostic sans identifier le propriétaire, principe de minimisation illustré par [Kicksecure](https://www.kicksecure.com/wiki/Security-misc) | 5 × 4 | M | Rapport texte local sur demande | Liste fermée de champs et création exclusive |
+| P0 | Après une mise à jour, retrouver le changement, question commune aux [options de récupération Windows](https://support.microsoft.com/en-us/windows/experience/backup-recovery/backup-restore-and-recovery-in-windows) | 4 × 5 | S | Journaux dpkg existants | Afficher les versions successives et ignorer les commandes saisies |
+| P0 | Réduire les lectures pendant l’installation avec [SquashFS](https://manpages.debian.org/trixie/squashfs-tools/unsquashfs.1.en.html) | 4 × 5 | M | Deux files de 16 et 8 Mio, uniquement pendant la copie | Comparer au chemin classique sur le même support |
+| P1 | Rendre compréhensibles les ports ouverts et les protections du poste, [durcissement Kicksecure](https://www.kicksecure.com/wiki/Security-misc) | 4 × 4 | S | ss et nft à la demande | Séparer la liste locale détaillée du rapport partageable |
+| P1 | Alerter sur l’espace saturé, [gestion du stockage macOS](https://support.apple.com/guide/mac-help/change-storage-settings-mchl3d437fbc/mac) | 4 × 4 | M | df et Btrfs existants | Afficher le taux, ne pas supprimer automatiquement de données personnelles |
+| P1 | Récupérer un document comme avec [Time Machine](https://support.apple.com/en-au/guide/mac-help/mh11422/mac) | 5 × 5 | L | Sauvegarde séparée requise | Différer. Les instantanés actuels excluent les documents personnels |
+| P1 | Exporter un média de secours comme [MX Snapshot](https://mxlinux.org/wiki/help-files/help-mx-save-system-to-iso-snapshot/) | 4 × 4 | L | Seconde image et espace de travail | Prévoir un mode sans secrets et une validation du périphérique |
+| P2 | Système A/B comme [ChromiumOS](https://www.chromium.org/chromium-os/developer-library/reference/device/disk-format/) | 4 × 3 | L | Deux racines plus métadonnées de vérification | Conserver la disposition Btrfs et GRUB compatible avec les disques existants |
+| P2 | Générations [NixOS](https://wiki.nixos.org/wiki/Nixos-rebuild) ou déploiements [Silverblue](https://docs.fedoraproject.org/en-US/fedora-silverblue/_attachments/silverblue-cheatsheet.pdf) | 3 × 3 | L | Gestionnaire et stockage à requalifier | Reporter tout changement incompatible avec les mises à jour dpkg |
+| P2 | Séparer applications et système comme les [modèles Qubes](https://www.qubes-os.org/doc/software-update-vm/) | 3 × 2 | L | Machines virtuelles supplémentaires | Hors cible des petits PC |
+
+### Limites de comparaison
+
+La [documentation Microsoft](https://support.microsoft.com/en-us/windows/deployment/install-upgrade/go-back-to-the-previous-version-of-windows) décrit en général une fenêtre de dix jours après une montée de version. Ce délai ne chiffre ni le temps de restauration ni le coût de stockage. La disposition ChromiumOS documente deux racines sur disque et des partitions secondaires réduites sur clé USB. Les tailles de cette clé de référence ne prédisent pas celles de Debian. Les mesures Lynx doivent rester séparées.
+
+La recherche a identifié plusieurs témoignages Debian sur le son et un ticket précis sur la radio. Le forum Debian a refusé la consultation automatisée. Aucune fréquence n’est extrapolée à l’ensemble des utilisateurs et aucun résultat chiffré n’est attribué à Phoronix sans mesure comparable.

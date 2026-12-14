@@ -2,9 +2,10 @@
 set -euo pipefail
 association() {
   local actuel
-  actuel=$(LC_ALL=C gio mime "$1" | head -1)
+  # Lire toute la réponse. head fermait le tube avant la fin de gio (SIGPIPE).
+  actuel=$(LC_ALL=C gio mime "$1" 2>&1) || { echo "$actuel"; exit 1; }
   echo "$actuel"
-  [[ $actuel == *": $2.desktop" ]]
+  [[ ${actuel%%$'\n'*} == *": $2.desktop" ]]
 }
 case "${1:-}" in
   lite) export XDG_CONFIG_DIRS="/etc/xdg/linxos-lite:${XDG_CONFIG_DIRS:-/etc/xdg}" ;;
