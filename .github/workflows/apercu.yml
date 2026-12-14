@@ -271,14 +271,25 @@ jobs:
             fin
           done
           { echo "== Greffons de la barre (X-XFCE-Internal)"; grep -Hi "X-XFCE-Internal" /usr/share/xfce4/panel/plugins/*.desktop; dpkg-divert --list | grep linxos; cat /tmp/barre-macos.txt; } >> captures/diagnostic.txt 2>&1
+          # Une nouvelle connexion LightDM démarre sur un écran neuf.
+          # Ne pas réutiliser le serveur des essais Vulkan et du compositeur Xfce.
+          kill "$XP"
+          wait "$XP" || true
+          export DISPLAY=:2
+          Xvfb :2 -screen 0 1920x1080x24 -s 0 >/tmp/xvfb-lite.log 2>&1 &
+          XP=$!
+          sleep 3
           # Interface Lite (Enlightenment) : session à part
           dbus-run-session -- bash -c '
             /usr/bin/linxos-lite-session >/tmp/lite.log 2>&1 &
-            sleep 35
+            sleep 30
+            xdotool mousemove 250 250
+            sleep 5
+            xwininfo -root -tree > captures/fenetres-lite.txt
             import -window root captures/7-lite.png
             /tmp/ram.sh lite
             bash tests/applications.sh lite > captures/associations-lite.txt
-            thunar /usr/share & sleep 4
+            thunar /usr/share & sleep 6
             import -window root captures/8-lite-fenetre.png
           '
           fin
@@ -313,6 +324,11 @@ jobs:
           for c in 1-expert 2-expert-activites 2b-expert-mosaique 2c-expert-palette 2d-centre-expert 4-windows 5-windows-demarrer 5h-windows-gestionnaire-taches 5i-windows-performances 5k-windows-ancrage-gauche 5l-windows-dispositions 5m-windows-assistant-ancrage 6-macos 6b-macos-spotlight 6i-macos-verre 6e-macos-forcer-quitter 6f-macos-moniteur-activite 7-lite 9-connexion-windows 9b-connexion-windows 9-connexion-macos 9-connexion-expert; do
             [ -s "captures/$c.png" ] || { echo "Capture manquante : $c"; exit 1; }
           done
+          for c in 7-lite 8-lite-fenetre; do
+            couleurs=$(identify -format "%k" "captures/$c.png")
+            [ "$couleurs" -ge 128 ] || { echo "Capture $c vide ($couleurs couleurs)"; exit 1; }
+          done
+          cmp -s captures/7-lite.png captures/8-lite-fenetre.png && { echo "Thunar invisible dans Lite"; exit 1; }
           cmp -s captures/5-windows-demarrer.png captures/5b-windows-toutes.png && { echo "Alt+2 sans effet dans le menu Démarrer"; exit 1; }
           grep -q "lancement OK" captures/ram.txt || { echo "Le menu Démarrer ne lance pas les applications"; exit 1; }
           grep -q "ancrage Win+Gauche : gauche" captures/ram.txt || { echo "Win+Gauche n ancre pas la fenêtre"; exit 1; }

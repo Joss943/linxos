@@ -65,3 +65,5 @@ QEMU 49346582679 vert. La référence a mis 197 s en installation graphique et 1
 ## 14 décembre 2026 à 23 h 15 (Paris)
 
 L’aperçu 49351614318 est vert, avec les associations de six types dans les quatre sessions et un clic réussi sur la dernière tuile du panneau. L’ISO 49351614955 fait 1 130 496 secteurs. L’installation graphique et le contrôle du journal ont réussi, puis le test a tenté de suivre le lien absolu Brave sur le système hôte. Déplacer le contrôle dans la racine installée et rejouer le test sur la même ISO.
+
+Les deux captures Lite de l’aperçu 49351614318 ont des fichiers non vides et les processus attendus, mais l’image montre uniquement le curseur sur fond noir. Isoler le serveur X de Lite et refuser les captures vides ou identiques, sans toucher à la session distribuée.
