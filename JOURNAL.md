@@ -77,3 +77,7 @@ L’empreinte de l’image extraite correspond au SHA-256 de construction. Le RE
 ## 15 décembre 2026 à 00 h 06 (Paris)
 
 Après un essai d’Adwaita, le choix final est Qogir Dark pour Expert, We10X pour Windows et MacTahoe pour macOS. Les dix cas de migration simulés localement ont réussi. L’aperçu 49412634515 a vérifié quinze chargements GTK répartis sur cinq variantes, la sélection des icônes dans Activités, la palette et Démarrer, puis les quatre sessions. Captures relues et tableaux de mémoire actualisés. La construction 49412634907 a produit l’ISO de 2fdfabd.
+
+## 15 décembre 2026 à 00 h 30 (Paris)
+
+Construction et tests 49412634907 réussis. L’image 2fdfabd pèse 2 316 091 392 octets. L’empreinte du fichier local correspond à celle du journal de compilation. Le retour depuis GRUB après panne et le démarrage du disque chiffré ont réussi. L’essai BIOS à 384 Mio est resté sur l’écran de connexion. Le workflow b622dd9 signale désormais une session absente à 384 Mio et impose de vérifier la session à 1 Gio. Test complémentaire 49419859158 sur la même image.

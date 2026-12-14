@@ -6,29 +6,29 @@ La branche `review` réunit `sprint-24h`, `sprint-interfaces` et `sprint-systeme
 
 ## Image et essais système
 
-L’[ISO du commit 5cdff20](https://github.com/Joss943/linxos/actions/runs/49351614955) a été [retestée dans QEMU](https://github.com/Joss943/linxos/actions/runs/49406426186). Le premier contrôle du disque cherchait la cible d’un lien absolu Brave sur le système hôte. Le test corrigé suit ce lien dans la racine installée. Le dernier changement de thèmes concerne les paquets de bureau. La [nouvelle image](https://github.com/Joss943/linxos/actions/runs/49412634907) est en cours de test.
+L’[ISO du commit 2fdfabd](https://github.com/Joss943/linxos/actions/runs/49412634907) inclut les révisions de Qogir, We10X et MacTahoe utilisées pour les captures. Les [mesures de la première image](AUDIT.md) sont conservées séparément. Le test de construction valide les sessions UEFI et chiffrée. Son essai à 384 Mio confirme seulement le démarrage jusqu’à l’écran de connexion.
 
 SHA-256 de l’image amd64 de cet essai
 
 ```text
-c724ae5928b8e4650c9f63de49e5a5935ede042fef361cfaebe58d9178a4ca3a
+801ff4fa3a6df8e130d44c40ebccded22dc13b57b97b05e4c9f2185a26d13a9e
 ```
 
 [Référence QEMU](https://github.com/Joss943/linxos/actions/runs/49346582679) et candidat, avec les mêmes scénarios. Chaque colonne décrit une exécution. Le temps de l’installation graphique est relevé toutes les 15 secondes.
 
 | Mesure | Avant | Candidat | Écart |
 |---|---:|---:|---:|
-| ISO amd64, octets | 2 128 625 664 | 2 315 255 808 | +8,77 % |
-| Installation graphique | 197 s | 122 s | −38,1 % |
-| Installation chiffrée, moteur seul | 179 s | 84 s | −53,1 % |
-| Démarrage UEFI, 4 Gio | 5,527 s | 6,512 s | +17,8 % |
-| Démarrage BIOS, 384 Mio | 5,315 s | 6,354 s | +19,5 % |
-| Démarrage chiffré, saisie comprise | 43,942 s | 47,161 s | +7,3 % |
-| Windows UEFI, RAM utilisée / PSS des processus | 714 / 316 Mio | 696 / 316 Mio | −18 / 0 Mio |
-| Windows BIOS, RAM utilisée / PSS des processus | 204 / 140 Mio | 210 / 141 Mio | +6 / +1 Mio |
-| macOS chiffré, RAM utilisée / PSS des processus | 559 / 322 Mio | 573 / 322 Mio | +14 / 0 Mio |
+| ISO amd64, octets | 2 128 625 664 | 2 316 091 392 | +8,81 % |
+| Installation graphique | 197 s | 106 s | −46,2 % |
+| Installation chiffrée, moteur seul | 179 s | 74 s | −58,7 % |
+| Démarrage UEFI, 4 Gio | 5,527 s | 4,999 s | −9,6 % |
+| Démarrage BIOS, 384 Mio | 5,315 s | 4,708 s | −11,4 % |
+| Démarrage chiffré, saisie comprise | 43,942 s | 43,016 s | −2,1 % |
+| Windows UEFI, RAM utilisée / PSS des processus | 714 / 316 Mio | 687 / 317 Mio | −27 / +1 Mio |
+| Windows BIOS, RAM utilisée / PSS des processus | 204 / 140 Mio | Session non confirmée | — |
+| macOS chiffré, RAM utilisée / PSS des processus | 559 / 322 Mio | 569 / 321 Mio | +10 / −1 Mio |
 
-L’installation dépasse la cible de 20 % de réduction sur ces essais. Le démarrage UEFI prend 0,985 s de plus. L’objectif de démarrage n’est donc pas atteint. Les nouveaux compteurs de services n’existaient pas sur la référence, ce qui empêche de conclure à une réduction de 15 % de la RAM du socle. Le démarrage à 384 Mio présente encore des services en échec. La marge de 26 232 422 octets respecte la limite de +10 % pour l’ISO.
+Les deux scénarios d’installation dépassent la cible de 20 % de réduction sur cet essai. Le démarrage UEFI gagne 0,528 s, en deçà de l’objectif de 20 %. Sur les autres constructions, le démarrage UEFI a varié de 5,964 à 6,883 s. La réduction n’est donc pas établie sur plusieurs essais. Les nouveaux compteurs de services n’existaient pas sur la référence, ce qui empêche de conclure à une réduction de 15 % de la RAM du socle. La marge de 25 396 838 octets respecte la limite de +10 % pour l’ISO.
 
 ## Mémoire des bureaux
 

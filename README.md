@@ -2,7 +2,7 @@
 
 # Lynx OS
 
-> **Version de développement.** Les [quatre profils avec les nouveaux thèmes](https://github.com/Joss943/linxos/actions/runs/49412634515) ont passé les tests d’affichage. La [validation de l’ISO 2fdfabd](https://github.com/Joss943/linxos/actions/runs/49412634907) est en cours. Les chiffres QEMU ci-dessous concernent l’image précédente. Sauvegarde tes fichiers avant toute installation.
+> **Version de développement.** Les [quatre profils](https://github.com/Joss943/linxos/actions/runs/49412634515) et l’[installation avec restauration](https://github.com/Joss943/linxos/actions/runs/49412634907) ont passé les tests du 15 décembre 2026. La dernière version publiée peut être antérieure. Sauvegarde tes fichiers avant toute installation.
 >
 > **Anciennes installations.** Les journaux d’installation produits avec le traçage Bash actif peuvent contenir le mot de passe du compte et la phrase de chiffrement. Ne partage pas `/var/log/linxos-installation.log`. [Détails et précautions](docs/journal-installation.md).
 
@@ -12,7 +12,7 @@ Jeux, cybersécurité, bureautique, développement, programmes Windows.
 ## Télécharger
 
 - [Version publiée de Lynx OS](https://github.com/Joss943/linxos/releases/latest) pour PC 64 bits.
-- [Image précédente, avant Qogir et We10X, 2,32 Go](https://github.com/Joss943/linxos/actions/runs/49351614955/artifacts/16791389325) · archive temporaire GitHub Actions, connexion GitHub requise. Après extraction, vérifie le [SHA-256 de l’ISO](BILAN.md).
+- [ISO de test avec Qogir, We10X et MacTahoe, 2,32 Go](https://github.com/Joss943/linxos/actions/runs/49412634907/artifacts/16820316045) · archive temporaire GitHub Actions, connexion GitHub requise. Après extraction, vérifie le [SHA-256 de l’ISO](BILAN.md).
 
 Écris-la sur une clé USB avec [Rufus](https://rufus.ie), [Balena Etcher](https://etcher.balena.io) ou GNOME Disques,
 puis démarre le PC sur la clé : l'installateur Lynx s'ouvre tout de suite, sans compte ni session d'essai.
@@ -95,21 +95,21 @@ La somme des PSS attribue à chaque processus sa part des pages partagées. L’
 
 ### RAM du système installé
 
-Dans [QEMU](https://github.com/Joss943/linxos/actions/runs/49406426186), `free -m` mesure la mémoire utilisée par toute la machine virtuelle. Ces essais sont indépendants des mesures sous Xvfb.
+Dans [QEMU](https://github.com/Joss943/linxos/actions/runs/49412634907), `free -m` mesure la mémoire utilisée par toute la machine virtuelle. Ces essais sont indépendants des mesures sous Xvfb.
 
 | Profil et configuration | Écran de connexion | Session ouverte | Échange utilisé en session |
 |---|---:|---:|---:|
-| [Windows 11, UEFI, 4 Gio](docs/captures/gui-uefi-session.png) | 533 Mio | **696 Mio** | 0 Mio |
-| [macOS, disque chiffré, 3 Gio](docs/captures/chiffre-3-session-macos.png) | 524 Mio | **573 Mio** | 0 Mio |
-| Windows 11, BIOS, 384 Mio | 171 Mio | 210 Mio | 78 Mio |
+| [Windows 11, UEFI, 4 Gio](docs/captures/gui-uefi-session.png) | 543 Mio | **687 Mio** | 0 Mio |
+| [macOS, disque chiffré, 3 Gio](docs/captures/chiffre-3-session-macos.png) | 533 Mio | **569 Mio** | 0 Mio |
+| Windows 11, BIOS, 384 Mio | 155 Mio | Non confirmée | — |
 
-À 384 Mio, plusieurs services échouent, dont la résolution DNS. Ce test de démarrage ne suffit pas pour recommander cette configuration. Les mesures globales d’Expert et de Lite restent à effectuer.
+À 384 Mio, la VM a affiché l’écran de connexion sans ouvrir de session pendant cet essai. Cette configuration est déconseillée. Les mesures globales d’Expert et de Lite restent à effectuer.
 
 ## Image d’installation
 
-Sur la [paire d’essais QEMU](BILAN.md), l’installation graphique passe de **197 à 122 s** et l’installation chiffrée de **179 à 84 s**. Le démarrage UEFI prend **6,512 s** contre **5,527 s** auparavant. La restauration Btrfs après panne volontaire et les contrôles du journal privé ont réussi.
+Sur la [paire d’essais QEMU](BILAN.md), l’installation graphique passe de **197 à 106 s** et l’installation chiffrée de **179 à 74 s**. Le démarrage UEFI prend **4,999 s** contre **5,527 s** auparavant. La restauration Btrfs après panne volontaire et les contrôles du journal privé ont réussi.
 
-L’image de test `5cdff20` mesure **2 315 255 808 octets** (+8,77 % sur la référence du sprint système). La taille du fichier ISO compressé diffère de l’espace à prévoir pour le système installé. Le bureau utilise zram avec zstd et démarre les services d’impression à la demande.
+L’image de test `2fdfabd` mesure **2 316 091 392 octets** (+8,81 % sur la référence du sprint système). La taille du fichier ISO compressé diffère de l’espace à prévoir pour le système installé. Le bureau utilise zram avec zstd et démarre les services d’impression à la demande.
 
 ## Compatibilité
 

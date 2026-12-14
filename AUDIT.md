@@ -71,9 +71,9 @@ Le [second aperçu](https://github.com/Joss943/linxos/actions/runs/49406800955) 
 
 L’aperçu confirme la grille de 440 px des deux panneaux Rofi, le calcul avec copie du résultat, le coût de 156 Mio PSS du panneau rust-glass en rendu logiciel forcé et les 73 Mio de l’écran de connexion Windows.
 
-## Système installé dans QEMU
+## Système installé dans QEMU avant le changement d’icônes
 
-Le [test complet de l’image 5cdff20](https://github.com/Joss943/linxos/actions/runs/49406426186) a réussi. Le fichier `temps.txt` donne 122 s en graphique et 84 s pour le moteur chiffré lancé sur l’hôte. Les deux journaux d’étapes confirment l’extraction SquashFS parallèle. L’intervalle entre les marqueurs 5 et 77 est de 71 s dans la VM et de 52 s pour le moteur chiffré. Le tableau [avant/après](BILAN.md) compare séparément chaque mode.
+Le [test complet de l’image 5cdff20](https://github.com/Joss943/linxos/actions/runs/49406426186) a réussi. Le fichier `temps.txt` donne 122 s en graphique et 84 s pour le moteur chiffré lancé sur l’hôte. Les deux journaux d’étapes confirment l’extraction SquashFS parallèle. L’intervalle entre les marqueurs 5 et 77 est de 71 s dans la VM et de 52 s pour le moteur chiffré. Le [bilan](BILAN.md) compare désormais la référence au dernier candidat.
 
 | Configuration | État | RAM utilisée / disponible, Mio | Échange utilisé, Mio | PSS des services, Kio | PSS de la partie graphique, Kio |
 |---|---|---:|---:|---:|---:|
@@ -88,10 +88,6 @@ La [sonde](tests/sonde-memoire.sh) enregistre `free -m`, les PSS et `systemd-ana
 
 Le scénario de restauration a produit les trois marqueurs `LYNX_SNAPSHOT_BOOT_OK`, `LYNX_DIAGNOSTIC_OK` et `LYNX_RESTAURATION_OK`. Le volume des instantanés est monté, la politique d’entrée refuse par défaut et la commande de version indique Brave Origin 159.1.101.63. Le contrôle des permissions et de l’absence du secret de test a réussi dans les deux installations.
 
-| Windows 11 dans QEMU, 4 Gio | macOS dans QEMU, 3 Gio et disque chiffré |
-|---|---|
-| ![Bureau Windows installé](docs/captures/gui-uefi-session.png) | ![Bureau macOS installé](docs/captures/chiffre-3-session-macos.png) |
-
 ## Contrôle des thèmes d’icônes et mesure finale
 
 Le [test du commit 2fdfabd](https://github.com/Joss943/linxos/actions/runs/49412634515) vérifie le thème Xfce, les paramètres de Rofi et le chargement des icônes de dossier, de terminal et de corbeille dans GTK. Voir les [thèmes et les variantes](docs/icones.md).
@@ -102,3 +98,23 @@ Le [test du commit 2fdfabd](https://github.com/Joss943/linxos/actions/runs/49412
 | Windows 11 | 130 376 | 251 703 | 127,3 |
 | macOS Tahoe | 135 255 | 266 928 | 132,1 |
 | Lite | 78 909 | 146 792 | 77,1 |
+
+## ISO 2fdfabd et validation du 15 décembre 2026
+
+Le [journal de construction et les essais QEMU](https://github.com/Joss943/linxos/actions/runs/49412634907) concernent la même ISO de 1 130 904 secteurs. Les révisions des trois thèmes et l’empreinte de l’image téléchargée correspondent au journal de construction. Le fichier mesure 2 316 091 392 octets, soit 835 584 de plus que le premier candidat complet. Le panneau rust-glass du dernier aperçu utilise 150 Mio PSS avec le rendu logiciel forcé. La grille de repli macOS utilise 8 Mio.
+
+| VM | État | RAM utilisée / disponible, Mio | Échange utilisé, Mio | PSS des services, Kio | PSS graphique, Kio |
+|---|---|---:|---:|---:|---:|
+| Windows UEFI 4 Gio | Connexion | 543 / 3 372 | 0 | 52 116 | 158 904 |
+| Windows UEFI 4 Gio | Session | 687 / 3 227 | 0 | 52 337 | 272 379 |
+| Windows BIOS 384 Mio | Connexion | 155 / 182 | 10 | 29 728 | 121 827 |
+| macOS chiffré 3 Gio | Connexion | 533 / 2 445 | 0 | 55 207 | 245 877 |
+| macOS chiffré 3 Gio | Session | 569 / 2 408 | 0 | 57 284 | 272 170 |
+
+La capture BIOS à 384 Mio montre l’écran verrouillé. La sonde n’a pas relevé de session ouverte. Les sessions UEFI et chiffrée ne signalent aucun service en échec. La synchronisation de l’heure est en attente dans les deux cas et les mises à jour automatiques ont été désactivées dans le scénario chiffré. Le pare-feu, la restauration et le diagnostic ont passé les contrôles. Les intervalles de copie entre les marqueurs 5 et 77 mesurent 63 s en graphique et 48 s en mode chiffré.
+
+Les deux reconstructions précédentes [c5dbe4f](https://github.com/Joss943/linxos/actions/runs/49406427953) et [950e563](https://github.com/Joss943/linxos/actions/runs/49406801096) avaient donné respectivement 121 et 106 s pour l’installation graphique, 95 et 79 s pour l’installation chiffrée, 6,883 et 5,964 s pour le démarrage UEFI. Les versions des paquets et les machines virtuelles changent entre les essais. Aucun de ces écarts ne mesure à lui seul l’effet d’un thème.
+
+| Windows 11 dans QEMU, 4 Gio | macOS dans QEMU, 3 Gio et disque chiffré |
+|---|---|
+| ![Bureau Windows installé](docs/captures/gui-uefi-session.png) | ![Bureau macOS installé](docs/captures/chiffre-3-session-macos.png) |
