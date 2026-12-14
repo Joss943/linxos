@@ -37,6 +37,7 @@ jobs:
             | grep -vE '^(lightdm|slick-greeter|plymouth|plymouth-themes|cups|bluez|blueman|light-locker)$' > /tmp/bureau.txt
           apt-get install -y --no-install-recommends $(cat /tmp/bureau.txt) $(ls dist/*.deb | grep -v linxos-expert | sed "s#^#./#") \
             tini xvfb xauth imagemagick procps strace x11-utils xdotool
+          sh config/hooks/normal/0510-linxos-fonds.hook.chroot
           dpkg -l 'linxos-*' | tail -4
           sed -i 's/^# *fr_FR.UTF-8/fr_FR.UTF-8/' /etc/locale.gen && locale-gen
 

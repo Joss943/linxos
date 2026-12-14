@@ -1,7 +1,7 @@
 # Compile l'ISO de Lynx OS sur les serveurs de GitHub.
 # - Lancement manuel : onglet « Actions » → « Construire l'ISO » → « Run workflow »
 # - Publication : pousser un tag vX.Y (ex. git tag v0.1 && git push --tags)
-#   crée une Release avec l'ISO (découpée seulement si elle dépasse 2 Go).
+#   crée une Release avec un seul fichier ISO et sa somme SHA-256.
 name: Construire l'ISO
 
 on:
@@ -49,6 +49,10 @@ jobs:
             '
           sudo chown -R "$(id -u):$(id -g)" .
           stat -c '%n %s octets' linxos*.iso
+          if [ "$(stat -c %s linxos*.iso)" -ge 2147483648 ]; then
+            echo "::error::ISO trop volumineuse pour une publication en un fichier (limite de 2 Gio)"
+            exit 1
+          fi
 
       - name: Journal de construction (en cas d'échec)
         if: failure()
@@ -82,25 +86,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ISO=$(ls linxos*.iso)
-          # GitHub accepte jusqu'à 2 Gio par fichier : l'ISO est envoyée entière si elle tient,
-          # sinon découpée en morceaux
-          if [ "$(stat -c %s "$ISO")" -lt 2147000000 ]; then
-            FICHIERS="$ISO"
-            ETAPES="Télécharge \`$ISO\` (et \`SHA256SUMS\` pour vérifier le téléchargement)."
-          else
-            split -b 1900M -d -a 2 "$ISO" "$ISO.part"
-            FICHIERS="$(echo "$ISO".part*)"
-            ETAPES="L'ISO est découpée en morceaux (GitHub limite chaque fichier à 2 Go). Télécharge tous les \`.part*\`, puis recolle-les :
-          - Linux / macOS : \`cat $ISO.part* > $ISO\`
-          - Windows (PowerShell) : \`cmd /c copy /b $ISO.part00+$ISO.part01 $ISO\`"
-          fi
           cat > notes.md <<NOTES
           > **Version bêta.** Lynx OS est testé automatiquement (installation complète dans QEMU, BIOS et UEFI,
           > disque chiffré), mais des défauts peuvent subsister : sauvegarde tes fichiers avant d'installer.
 
           ## Installer Lynx OS
 
-          $ETAPES
+          Télécharge \`$ISO\` et \`SHA256SUMS\`.
 
           Vérifier (facultatif) : \`sha256sum -c SHA256SUMS\` sous Linux, \`Get-FileHash $ISO\` sous Windows.
 
@@ -108,7 +100,7 @@ jobs:
           puis démarre le PC sur la clé (BIOS ou UEFI, Secure Boot accepté).
           Tu peux aussi l'essayer dans une machine virtuelle (VMware, VirtualBox, GNOME Boxes).
           NOTES
-          gh release create "$GITHUB_REF_NAME" $FICHIERS SHA256SUMS \
+          gh release create "$GITHUB_REF_NAME" "$ISO" SHA256SUMS \
             --title "Lynx OS $GITHUB_REF_NAME (bêta)" --notes-file notes.md
 
   restauration:
