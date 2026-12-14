@@ -15,7 +15,10 @@ struct Parseur<'a> {
 
 impl<'a> Parseur<'a> {
     fn nouveau(s: &'a str) -> Self {
-        Self { octets: s.as_bytes(), pos: 0 }
+        Self {
+            octets: s.as_bytes(),
+            pos: 0,
+        }
     }
 
     fn espaces(&mut self) {
@@ -54,11 +57,15 @@ impl<'a> Parseur<'a> {
                 v *= self.unary()?;
             } else if self.consommer(b'/') {
                 let d = self.unary()?;
-                if d == 0.0 { return None; }
+                if d == 0.0 {
+                    return None;
+                }
                 v /= d;
             } else if self.consommer(b'%') {
                 let d = self.unary()?;
-                if d == 0.0 { return None; }
+                if d == 0.0 {
+                    return None;
+                }
                 v %= d;
             } else {
                 return Some(v);
@@ -89,27 +96,38 @@ impl<'a> Parseur<'a> {
         self.espaces();
         if self.consommer(b'(') {
             let v = self.expression()?;
-            if !self.consommer(b')') { return None; }
+            if !self.consommer(b')') {
+                return None;
+            }
             return Some(v);
         }
 
         let debut = self.pos;
         while self.pos < self.octets.len()
-            && (self.octets[self.pos].is_ascii_digit() || matches!(self.octets[self.pos], b'.' | b','))
+            && (self.octets[self.pos].is_ascii_digit()
+                || matches!(self.octets[self.pos], b'.' | b','))
         {
             self.pos += 1;
         }
         if self.pos > debut {
-            let s = std::str::from_utf8(&self.octets[debut..self.pos]).ok()?.replace(',', ".");
+            let s = std::str::from_utf8(&self.octets[debut..self.pos])
+                .ok()?
+                .replace(',', ".");
             // Refuser deux séparateurs décimaux au lieu d'interpréter une valeur ambiguë.
-            if s.matches('.').count() > 1 { return None; }
+            if s.matches('.').count() > 1 {
+                return None;
+            }
             return s.parse().ok();
         }
 
         while self.pos < self.octets.len() && self.octets[self.pos].is_ascii_alphabetic() {
             self.pos += 1;
         }
-        match std::str::from_utf8(&self.octets[debut..self.pos]).ok()?.to_ascii_lowercase().as_str() {
+        match std::str::from_utf8(&self.octets[debut..self.pos])
+            .ok()?
+            .to_ascii_lowercase()
+            .as_str()
+        {
             "pi" => Some(std::f64::consts::PI),
             "e" => Some(std::f64::consts::E),
             _ => None,
@@ -118,7 +136,18 @@ impl<'a> Parseur<'a> {
 }
 
 fn calculer(s: &str) -> Option<f64> {
-    if s.is_empty() || s.len() > 256 || !s.is_ascii() { return None; }
+    if s.is_empty() || s.len() > 256 {
+        return None;
+    }
+    let normalise = s
+        .replace('π', "pi")
+        .replace('×', "*")
+        .replace('÷', "/")
+        .replace('−', "-");
+    let s = normalise.as_str();
+    if !s.is_ascii() {
+        return None;
+    }
     let mut p = Parseur::nouveau(s);
     let v = p.expression()?;
     p.espaces();
@@ -136,12 +165,18 @@ fn copier(s: &str) -> Result<(), String> {
     if let Some(mut entree) = enfant.stdin.take() {
         entree.write_all(s.as_bytes()).map_err(|e| e.to_string())?;
     }
-    if !enfant.wait().map_err(|e| e.to_string())?.success() { return Err("xclip".into()); }
+    if !enfant.wait().map_err(|e| e.to_string())?.success() {
+        return Err("xclip".into());
+    }
     Ok(())
 }
 
 fn resultat(v: f64) -> String {
-    if v == 0.0 { "0".to_string() } else { v.to_string() }
+    if v == 0.0 {
+        "0".to_string()
+    } else {
+        v.to_string()
+    }
 }
 
 fn anglais() -> bool {
@@ -165,7 +200,11 @@ fn main() {
     }
     let Some(value) = calculer(&args[2]) else {
         if mode == Some("--copy") {
-            let msg = if anglais() { "No result" } else { "Aucun résultat" };
+            let msg = if anglais() {
+                "No result"
+            } else {
+                "Aucun résultat"
+            };
             let _ = Command::new("notify-send").args(["Lynx", msg]).status();
         }
         std::process::exit(1);
@@ -178,8 +217,14 @@ fn main() {
             eprintln!("{e}");
             std::process::exit(1);
         }
-        let title = if anglais() { "Result copied" } else { "Résultat copié" };
-        let _ = Command::new("notify-send").args(["--", title, &output]).status();
+        let title = if anglais() {
+            "Result copied"
+        } else {
+            "Résultat copié"
+        };
+        let _ = Command::new("notify-send")
+            .args(["--", title, &output])
+            .status();
     }
 }
 
@@ -189,7 +234,10 @@ mod tests {
 
     fn proche(expr: &str, attendu: f64) {
         let obtenu = calculer(expr).expect(expr);
-        assert!((obtenu - attendu).abs() < 1e-10, "{expr} = {obtenu}, attendu {attendu}");
+        assert!(
+            (obtenu - attendu).abs() < 1e-10,
+            "{expr} = {obtenu}, attendu {attendu}"
+        );
     }
 
     #[test]
@@ -207,11 +255,16 @@ mod tests {
         proche("pi*2", std::f64::consts::PI * 2.0);
         proche("e", std::f64::consts::E);
         proche("2,5 + 1", 3.5);
+        proche("π × 2 ÷ 4", std::f64::consts::PI / 2.0);
+        proche("10 − 3", 7.0);
+        assert!(calculer(&"π".repeat(129)).is_none());
     }
 
     #[test]
     fn rejette_division_et_syntaxe_invalides() {
-        for expr in ["1/0", "3%0", "1+", "(1+2", "1/0*0", "1;system", "NaN", "1.2.3"] {
+        for expr in [
+            "1/0", "3%0", "1+", "(1+2", "1/0*0", "1;system", "NaN", "1.2.3",
+        ] {
             assert!(calculer(expr).is_none(), "accepté : {expr}");
         }
     }

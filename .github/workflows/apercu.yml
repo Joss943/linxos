@@ -58,8 +58,11 @@ jobs:
               kb=$(awk '/^Pss:/{print $2}' $f); [ -n "$kb" ] || continue
               n=$(cat /proc/$p/comm)
               case $n in bash|sleep|awk|cat|pgrep|import|dbus-run-sessio|ram.sh|session.sh|sort|xdotool) continue;; esac
-              printf "%6d  %s\n" $((kb/1024)) "$n"
-            done | sort -rn > "/tmp/ram-$1.txt"
+              printf "%8d  %s\n" "$kb" "$n"
+            done | sort -rn > "captures/pss-$1-kio.txt"
+            # Conserver aussi la série historique (chaque processus tronqué au Mio).
+            awk '{printf "%6d  %s\n",int($1/1024),$2}' "captures/pss-$1-kio.txt" > "/tmp/ram-$1.txt"
+            awk '$2=="Xvfb"{x+=$1;next} {s+=$1} END{printf "PSS_SESSION_KIO %d\nPSS_AVEC_XVFB_KIO %d\n",s,s+x}' "captures/pss-$1-kio.txt"
             cat "/tmp/ram-$1.txt"
             awk '$2=="Xvfb"{x+=$1; next} {s+=$1} END{printf "TOTAL_SESSION_HORS_XVFB %d Mo\nTOTAL_AVEC_XVFB %d Mo\n",s,s+x}' "/tmp/ram-$1.txt"
             echo "Processus : $(wc -l < "/tmp/ram-$1.txt")  |  greffons à part (wrapper) : $(grep -c wrapper "/tmp/ram-$1.txt")"
