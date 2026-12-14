@@ -67,3 +67,9 @@ QEMU 49346582679 vert. La référence a mis 197 s en installation graphique et 1
 L’aperçu 49351614318 est vert, avec les associations de six types dans les quatre sessions et un clic réussi sur la dernière tuile du panneau. L’ISO 49351614955 fait 1 130 496 secteurs. L’installation graphique et le contrôle du journal ont réussi, puis le test a tenté de suivre le lien absolu Brave sur le système hôte. Déplacer le contrôle dans la racine installée et rejouer le test sur la même ISO.
 
 Les deux captures Lite de l’aperçu 49351614318 ont des fichiers non vides et les processus attendus, mais l’image montre uniquement le curseur sur fond noir. Isoler le serveur X de Lite et refuser les captures vides ou identiques, sans toucher à la session distribuée.
+
+## 14 décembre 2026 à 23 h 36 (Paris)
+
+L’aperçu 49406800955 a validé les quatre profils. Les deux captures Lite diffèrent et montrent bien la session puis Thunar. Les mesures de la session seule sont de 105,0 Mio pour Expert, 142,9 pour Windows, 132,9 pour macOS et 77,1 pour Lite. Le test QEMU 49406426186 a réussi sur l’ISO 5cdff20. Installation graphique en 122 s, restauration sur instantané avec contrôle du Docteur et du pare-feu, installation chiffrée en 84 s. Le démarrage UEFI reste plus lent et la VM de 384 Mio présente encore plusieurs échecs de services.
+
+L’empreinte de l’image extraite correspond au SHA-256 de construction. Le README contient les captures, les tableaux Xvfb et QEMU séparés et les liens vers les essais. Les quatre onglets de la galerie locale ont été vérifiés à 320, 390, 1280 et 1920 px. La branche review réunit les trois branches de sprint sans changer main.

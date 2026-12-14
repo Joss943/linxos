@@ -2,6 +2,17 @@
 
 Les captures de ce dépôt documentent Lynx. Aucun Windows 11 ni macOS Tahoe n’est installé dans l’environnement de validation ; le tableau décrit donc les écarts connus à partir des spécifications officielles et des captures Lynx existantes. Il ne prouve pas une comparaison au pixel près.
 
+## Comparaison des écrans
+
+Les références ouvrent les publications des éditeurs. Les miniatures sont les captures de Lynx sur écran virtuel 1920 × 1080. Les dimensions et l’échelle des visuels de référence varient.
+
+| Référence publique | Capture Lynx | Différence observable |
+|---|---|---|
+| [Microsoft, menu Démarrer](https://support.microsoft.com/en-gb/windows/experience/personalization/customize-the-windows-start-menu) | [![Menu Démarrer](web/img/5-windows-demarrer.png)](web/img/5-windows-demarrer.png) | La recherche et les épingles sont présentes. Le menu de Lynx privilégie les outils installés et ne propose pas de recommandations distantes. |
+| [Microsoft, barre des tâches](https://support.microsoft.com/en-us/windows/experience/personalization/customize-the-taskbar-in-windows) | [![Réglages rapides](web/img/5d-windows-reglages-rapides.png)](web/img/5d-windows-reglages-rapides.png) | La grille Lynx conserve deux colonnes. Les curseurs natifs sont absents. |
+| [Apple, centre de contrôle Tahoe](https://www.apple.com/newsroom/images/2025/06/macos-tahoe-26-makes-the-mac-more-capable-productive-and-intelligent-than-ever/article/Apple-WWDC25-macOS-Tahoe-26-Control-Center-250609_big.jpg.large.jpg) | [![Centre de contrôle](web/img/6i-macos-verre.png)](web/img/6i-macos-verre.png) | Le matériau ne réfracte que le fond interne du panneau. La disposition des commandes est propre à Lynx. |
+| [Apple, Spotlight](https://www.apple.com/newsroom/2025/06/macos-tahoe-26-makes-the-mac-more-capable-productive-and-intelligent-than-ever/) | [![Calcul dans Spotlight](web/img/6b-macos-spotlight.png)](web/img/6b-macos-spotlight.png) | Le calcul est local et le résultat est copié après validation. Les actions interapplications et les aperçus ne sont pas reproduits. |
+
 ## Windows 11
 
 | Élément | Référence réelle | Lynx avant sprint | Rapprochement | État / preuve |

@@ -7,7 +7,7 @@
 <meta name="description" content="Lynx OS : distribution Linux ultra-légère basée sur Debian 13. Quatre interfaces au choix (Expert, Windows 11, macOS Tahoe, Lite), sécurisée, gratuite et libre.">
 <meta property="og:title" content="Lynx OS">
 <meta property="og:description" content="Linux ultra-léger basé sur Debian 13, avec quatre interfaces au choix : Expert, Windows 11, macOS Tahoe et Lite.">
-<meta property="og:image" content="https://joss943.github.io/linxos/img/windows.webp">
+<meta property="og:image" content="https://joss943.github.io/linxos/img/5-windows-demarrer.png">
 <link rel="icon" href="img/lynx.svg" type="image/svg+xml">
 <style>
   :root {
@@ -93,11 +93,13 @@
   @media (max-width: 560px) { .barre { grid-template-columns: 90px 1fr 70px; gap: 10px; } }
 
   /* Atouts */
-  .galerie { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px; }
+  .galerie { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 22px; }
   .galerie figure { margin: 0; }
   .galerie img { width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; border-radius: 12px;
                  border: 1px solid var(--bord); display: block; }
   .galerie figcaption { color: var(--doux); font-size: 15px; margin-top: 10px; }
+  .galerie a { display: block; border-radius: 12px; }
+  .galerie a:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
   .galerie figcaption b { color: var(--texte); font-weight: 600; }
   .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
   .carte { background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); padding: 24px; }
@@ -146,16 +148,16 @@
   <div class="large">
     <img class="lynx" src="img/lynx.svg" alt="Logo de Lynx OS : une tête de lynx">
     <h1>Lyn<span>x</span> OS</h1>
-    <p><span class="beta">Version bêta · v0.4</span></p>
+    <p><span class="beta">Aperçu de développement · base v0.4</span></p>
     <p class="accroche">Un Linux ultra-léger basé sur Debian 13, pour les vieux PC comme pour les récents.
       Quatre interfaces au choix, sécurisé dès l'installation, gratuit et libre.</p>
     <div class="boutons">
       <a class="bouton principal" href="https://github.com/Joss943/linxos/releases/latest">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>
-        Télécharger l'ISO</a>
+        Dernière version publiée</a>
       <a class="bouton secondaire" href="https://github.com/Joss943/linxos">Code source</a>
     </div>
-    <p class="petit">Environ 2 Go · PC 64 bits · BIOS et UEFI · Secure Boot</p>
+    <p class="petit">PC 64 bits · BIOS et UEFI · Les nouveautés en test peuvent être absentes de la version publiée.</p>
   </div>
 </header>
 
@@ -173,7 +175,7 @@
     </div>
 
     <div class="vitrine" role="tabpanel" id="p-windows" aria-labelledby="o-windows">
-      <img src="img/windows.webp" alt="Interface Windows 11 de Lynx OS : barre des tâches centrée et menu Démarrer ouvert" width="1280" height="720">
+      <img src="img/5-windows-demarrer.png" alt="Interface Windows 11 de Lynx OS : barre des tâches centrée et menu Démarrer ouvert" width="1920" height="1080">
       <div>
         <h3>Windows 11</h3>
         <span class="ram">≈ 340 Mo au repos</span>
@@ -188,7 +190,7 @@
     </div>
 
     <div class="vitrine" role="tabpanel" id="p-macos" aria-labelledby="o-macos" hidden>
-      <img src="img/macos.webp" alt="Interface macOS Tahoe de Lynx OS : barre de menus en haut, dock en verre en bas" width="1280" height="720" loading="lazy">
+      <img src="img/6-macos.png" alt="Interface macOS Tahoe de Lynx OS : barre de menus en haut, dock arrondi en bas" width="1920" height="1080" loading="lazy">
       <div>
         <h3>macOS Tahoe</h3>
         <span class="ram">≈ 390 Mo au repos</span>
@@ -203,7 +205,7 @@
     </div>
 
     <div class="vitrine" role="tabpanel" id="p-expert" aria-labelledby="o-expert" hidden>
-      <img src="img/expert-activites.webp" alt="Interface Expert de Lynx OS : vue Activités avec recherche d'applications" width="1280" height="720" loading="lazy">
+      <img src="img/2-expert-activites.png" alt="Interface Expert de Lynx OS : vue Activités avec recherche d'applications" width="1920" height="1080" loading="lazy">
       <div>
         <h3>Expert</h3>
         <span class="ram">≈ 320 Mo au repos</span>
@@ -218,7 +220,7 @@
     </div>
 
     <div class="vitrine" role="tabpanel" id="p-lite" aria-labelledby="o-lite" hidden>
-      <img src="img/lite.webp" alt="Interface Lite de Lynx OS : bureau Enlightenment minimal avec une fenêtre de fichiers" width="1280" height="720" loading="lazy">
+      <img src="img/8-lite-fenetre.png" alt="Interface Lite de Lynx OS : bureau Enlightenment minimal avec une fenêtre de fichiers" width="1920" height="1080" loading="lazy">
       <div>
         <h3>Lite</h3>
         <span class="ram">≈ 12 Mo au repos</span>
@@ -234,22 +236,27 @@
 
 <section id="nouveautes">
   <div class="large">
-    <h2>Nouveautés de la v0.4 (bêta)</h2>
-    <p class="intro">Captures prises automatiquement dans les sessions de test. Lynx OS est en bêta :
-      des défauts peuvent subsister. Sauvegarde tes fichiers avant d'installer.</p>
+    <h2>Dans la version de développement</h2>
+    <p class="intro">Ces captures proviennent des sessions d’essai de Lynx OS. Sélectionne une image pour la voir en pleine taille.</p>
     <div class="galerie">
-      <figure><img src="img/n-palette.webp" alt="Palette de commandes de l'interface Expert" width="1280" height="720" loading="lazy">
-        <figcaption><b>Palette de commandes</b> (Expert, Super+Maj+P) : tout le système au clavier.</figcaption></figure>
-      <figure><img src="img/n-mosaique.webp" alt="Trois fenêtres en mosaïque dans l'interface Expert" width="1280" height="720" loading="lazy">
-        <figcaption><b>Mosaïque</b> (Super+T) : la fenêtre active à gauche, les autres à droite.</figcaption></figure>
-      <figure><img src="img/n-centre-expert.webp" alt="Centre Expert : réglages avancés" width="1280" height="720" loading="lazy">
-        <figcaption><b>Centre Expert</b> : DNS, confidentialité, SSH, mémoire, sécurité.</figcaption></figure>
-      <figure><img src="img/n-windows-sombre.webp" alt="Interface Windows 11 en thème sombre" width="1280" height="720" loading="lazy">
-        <figcaption><b>Thème sombre automatique</b> le soir (Windows et macOS).</figcaption></figure>
-      <figure><img src="img/n-macos-sombre.webp" alt="Interface macOS Tahoe en thème sombre" width="1280" height="720" loading="lazy">
-        <figcaption><b>macOS Tahoe</b> en sombre, avec éclairage nocturne automatique.</figcaption></figure>
-      <figure><img src="img/n-ancrage.webp" alt="Assistant d'ancrage des fenêtres façon Windows 11" width="1280" height="720" loading="lazy">
-        <figcaption><b>Ancrage façon Windows 11</b> : Win+Z et Assistant d'ancrage.</figcaption></figure>
+      <figure><a href="img/5-windows-demarrer.png"><img src="img/5-windows-demarrer.png" alt="Le menu Démarrer avec Brave Origin et les trois applications ArtCraft" width="1920" height="1080" loading="lazy"></a>
+        <figcaption><b>Menu Démarrer</b> · Brave Origin et les trois outils ArtCraft sont épinglés en première rangée.</figcaption></figure>
+      <figure><a href="img/5d-windows-reglages-rapides.png"><img src="img/5d-windows-reglages-rapides.png" alt="Grille des commandes rapides sur le bureau Windows" width="1920" height="1080" loading="lazy"></a>
+        <figcaption><b>Réglages rapides</b> · Win+A ouvre les douze commandes sur deux colonnes.</figcaption></figure>
+      <figure><a href="img/6b-macos-spotlight.png"><img src="img/6b-macos-spotlight.png" alt="Saisie du calcul 2*(3+4) dans Spotlight" width="1920" height="1080" loading="lazy"></a>
+        <figcaption><b>Calcul hors ligne</b> · Entrée copie 14 dans le presse-papiers. La palette Expert utilise le même calculateur.</figcaption></figure>
+      <figure><a href="img/6i-macos-verre.png"><img src="img/6i-macos-verre.png" alt="Centre de contrôle rust-glass dans le profil macOS" width="1920" height="1080" loading="lazy"></a>
+        <figcaption><b>Centre de contrôle</b> · Le panneau utilise Vulkan à la demande. Sur un PC sans accélération adaptée, Rofi prend le relais.</figcaption></figure>
+      <figure><a href="img/2b-expert-mosaique.png"><img src="img/2b-expert-mosaique.png" alt="Mosaïque de plusieurs fenêtres sous Expert" width="1920" height="1080" loading="lazy"></a>
+        <figcaption><b>Mosaïque</b> · Super+T organise les fenêtres du bureau actif.</figcaption></figure>
+      <figure><a href="img/2d-centre-expert.png"><img src="img/2d-centre-expert.png" alt="Réglages avancés du profil Expert" width="1920" height="1080" loading="lazy"></a>
+        <figcaption><b>Centre Expert</b> · Retrouve les réglages avancés du bureau, du réseau et de la mémoire.</figcaption></figure>
+      <figure><a href="img/wordcraft.png"><img src="img/wordcraft.png" alt="Page d’accueil de WordCraft" width="1920" height="1080" loading="lazy"></a>
+        <figcaption><b>WordCraft</b> · Commence un document à partir d’une page blanche ou d’un modèle.</figcaption></figure>
+      <figure><a href="img/gridcraft.png"><img src="img/gridcraft.png" alt="Fenêtre de lancement de GridCraft" width="1920" height="1080" loading="lazy"></a>
+        <figcaption><b>GridCraft</b> · Ouvre tes feuilles de calcul et tes fichiers CSV.</figcaption></figure>
+      <figure><a href="img/deckcraft.png"><img src="img/deckcraft.png" alt="Fenêtre de lancement de DeckCraft" width="1920" height="1080" loading="lazy"></a>
+        <figcaption><b>DeckCraft</b> · Prépare et présente tes diapositives.</figcaption></figure>
     </div>
   </div>
 </section>
@@ -257,26 +264,26 @@
 <section id="legerete">
   <div class="large">
     <h2>Léger, et mesuré</h2>
-    <p class="intro">Mémoire utilisée par le bureau au repos, mesurée automatiquement à chaque modification du code.</p>
+    <p class="intro">Mémoire des processus de la session au repos. Chaque programme compte pour sa part des pages partagées (PSS).</p>
     <div class="barres">
-      <div class="barre"><span class="nom">Lite</span><div class="piste"><div class="valeur" style="width:20%"></div></div><span class="mo">68 Mo</span></div>
-      <div class="barre"><span class="nom">Expert</span><div class="piste"><div class="valeur" style="width:63%"></div></div><span class="mo">218 Mo</span></div>
-      <div class="barre"><span class="nom">Windows 11</span><div class="piste"><div class="valeur" style="width:83%"></div></div><span class="mo">286 Mo</span></div>
-      <div class="barre"><span class="nom">macOS Tahoe</span><div class="piste"><div class="valeur" style="width:100%"></div></div><span class="mo">344 Mo</span></div>
+      <div class="barre"><span class="nom">Lite</span><div class="piste"><div class="valeur" style="width:54%"></div></div><span class="mo">77 Mio</span></div>
+      <div class="barre"><span class="nom">Expert</span><div class="piste"><div class="valeur" style="width:73%"></div></div><span class="mo">105 Mio</span></div>
+      <div class="barre"><span class="nom">Windows 11</span><div class="piste"><div class="valeur" style="width:100%"></div></div><span class="mo">143 Mio</span></div>
+      <div class="barre"><span class="nom">macOS Tahoe</span><div class="piste"><div class="valeur" style="width:93%"></div></div><span class="mo">133 Mio</span></div>
     </div>
-    <p class="note">Sans le serveur graphique · swap compressé en RAM (zram) · aucun logiciel lourd imposé</p>
+    <p class="note">Mesure sous Xvfb, serveur graphique exclu. Le système complet utilise davantage de mémoire. <a href="https://github.com/Joss943/linxos/actions/runs/49406800955">Consulter le test</a></p>
   </div>
 </section>
 
 <section id="atouts">
   <div class="large">
     <h2>Tout l'essentiel, rien de trop</h2>
-    <p class="intro">Prêt à l'emploi dès le premier démarrage, avec des logiciels choisis pour leur légèreté.</p>
+    <p class="intro">Les applications et les outils de diagnostic sont disponibles dès l’installation.</p>
     <div class="grille">
       <div class="carte">
         <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></div>
         <h3>Sécurisé</h3>
-        <p>Pare-feu actif, AppArmor, noyau durci, DNS chiffré et mises à jour de sécurité automatiques.</p>
+        <p>Pare-feu actif, AppArmor, noyau durci, DNS chiffré si disponible et mises à jour de sécurité configurables.</p>
       </div>
       <div class="carte">
         <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9S14.5 18.3 12 21c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg></div>
@@ -311,7 +318,7 @@
       <div class="carte">
         <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 8L9 4l-3 8H2"/></svg></div>
         <h3>Diagnostic et entretien</h3>
-        <p>Vérification du système en langage clair avec correctifs sûrs, nettoyage en un clic, contrôle mensuel du disque.</p>
+        <p>Vérifie le son, le Wi-Fi et la batterie hors ligne avec <code>linxos-docteur --etat</code>. Exporte un rapport privé sans adresse réseau.</p>
       </div>
       <div class="carte">
         <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0"/><circle cx="12" cy="19.5" r="1"/></svg></div>
@@ -334,17 +341,15 @@
     <div class="etapes">
       <div class="carte"><h3>Télécharger</h3><p>Récupère l'ISO dans la <a href="https://github.com/Joss943/linxos/releases/latest">dernière version publiée</a>.</p></div>
       <div class="carte"><h3>Écrire la clé USB</h3><p>Avec <a href="https://rufus.ie">Rufus</a>, <a href="https://etcher.balena.io">Balena Etcher</a> ou GNOME Disques.</p></div>
-      <div class="carte"><h3>Démarrer sur la clé</h3><p>Choisis ta langue et ton clavier, essaie, puis lance l'installation depuis le bureau.</p></div>
+      <div class="carte"><h3>Démarrer sur la clé</h3><p>L’installateur s’ouvre directement. Sauvegarde tes fichiers avant de sélectionner un disque et de confirmer l’installation.</p></div>
     </div>
   </div>
 </section>
 
 <section id="depot">
   <div class="large depot">
-    <h2>Toujours à jour</h2>
-    <p class="intro">Les mises à jour de Lynx OS et de Debian arrivent automatiquement, sans rien faire :
-      sécurité en tâche de fond, nouveautés de Lynx livrées par son propre dépôt
-      (version publiée : <b>@VERSION@</b>).</p>
+    <h2>Mises à jour</h2>
+    <p class="intro">Debian et Lynx OS utilisent leurs dépôts APT. Brave Origin dispose de son propre dépôt. Les versions ArtCraft intégrées à cette image sont à mettre à jour séparément.</p>
   </div>
 </section>
 

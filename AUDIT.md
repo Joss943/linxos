@@ -49,3 +49,45 @@ Le [test complet de référence](https://github.com/Joss943/linxos/actions/runs/
 Les tests emploient des machines GitHub différentes. Le délai de saisie du mot de passe de la VM chiffrée fait partie des 43,942 s mesurées au démarrage. La phase d’installation chiffrée utilise le moteur sur un disque virtuel monté par le runner. L’installation graphique se déroule dans la VM. Les deux chronomètres couvrent donc des opérations différentes.
 
 Les anciens aperçus tronquent chaque processus au Mio avant la somme. La nouvelle sonde garde aussi les Kio avant addition. Les mesures de la session Xvfb, des programmes du système installé et de la mémoire utilisée par le noyau ne doivent pas être confondues. La nouvelle séparation par cgroup compte les services de system.slice et init.scope en excluant LightDM et user.slice. Elle exclut aussi la mémoire du noyau. Aucun chiffre avant/après de ce sous-ensemble ne peut être extrapolé depuis les anciens totaux.
+
+## Candidat complet 5cdff20
+
+L’[ISO 49351614955](https://github.com/Joss943/linxos/actions/runs/49351614955) compte 1 130 496 secteurs, soit 2 315 255 808 octets. L’augmentation de 186 630 144 octets représente **8,77 %**. La marge par rapport au plafond est de 26 232 422 octets. Le journal de construction confirme les blocs SquashFS de 1 Mio, le trousseau Brave et les quatre applications graphiques. Cette comparaison inclut les changements de logiciels et de compression.
+
+L’[aperçu 49351614318](https://github.com/Joss943/linxos/actions/runs/49351614318) vérifie les associations HTML, HTTP, HTTPS, DOCX, XLSX et PPTX dans quatre sessions. Il a capturé les fenêtres des trois programmes ArtCraft et le clic du dernier bouton du panneau macOS, en haut à droite aux coordonnées 1388, 36, sur une surface de 520 × 452 px. Le rendu logiciel forcé du panneau a utilisé 156 Mio PSS, le repli Rofi macOS 8 Mio, le panneau Windows 9 Mio et Spotlight ouvert 10 Mio. Le rendu logiciel reste réservé au test. Les deux captures Lite de ce premier essai étaient visuellement vides malgré la présence des processus, d’où une vérification complémentaire.
+
+Les chiffres de l’image concernent la branche de développement, avant publication. Le contrôle initial de disque de ce lancement avait suivi le lien de Brave hors de la racine de la VM. La validation QEMU de l’image est suivie [séparément](https://github.com/Joss943/linxos/actions/runs/49406426186).
+
+## Contrôle des quatre profils
+
+Le [second aperçu](https://github.com/Joss943/linxos/actions/runs/49406800955) isole le serveur X de Lite et contrôle les couleurs et la différence des deux images. La [fenêtre de Thunar](web/img/8-lite-fenetre.png) est visible. Le script de session Lite est identique à celui de la branche principale. Le changement de serveur X rend la consommation avec Xvfb particulièrement sensible au protocole.
+
+| Profil | Somme PSS de la session, Kio | Avec Xvfb, Kio | Somme des valeurs tronquées hors Xvfb, Mio |
+|---|---:|---:|---:|
+| Expert | 107 483 | 201 403 | 100 |
+| Windows 11 | 146 332 | 253 754 | 132 |
+| macOS Tahoe | 136 134 | 243 936 | 125 |
+| Lite | 78 948 | 147 626 | 74 |
+
+L’aperçu confirme la grille de 440 px des deux panneaux Rofi, le calcul avec copie du résultat, le coût de 156 Mio PSS du panneau rust-glass en rendu logiciel forcé et les 73 Mio de l’écran de connexion Windows.
+
+## Système installé dans QEMU
+
+Le [test complet de l’image 5cdff20](https://github.com/Joss943/linxos/actions/runs/49406426186) a réussi. Le fichier `temps.txt` donne 122 s en graphique et 84 s pour le moteur chiffré lancé sur l’hôte. Les deux journaux d’étapes confirment l’extraction SquashFS parallèle. L’intervalle entre les marqueurs 5 et 77 est de 71 s dans la VM et de 52 s pour le moteur chiffré. Le tableau [avant/après](BILAN.md) compare séparément chaque mode.
+
+| Configuration | État | RAM utilisée / disponible, Mio | Échange utilisé, Mio | PSS des services, Kio | PSS de la partie graphique, Kio |
+|---|---|---:|---:|---:|---:|
+| Windows UEFI 4 Gio | Connexion | 533 / 3 382 | 0 | 52 222 | 159 077 |
+| Windows UEFI 4 Gio | Session | 696 / 3 219 | 0 | 52 413 | 271 204 |
+| Windows BIOS 384 Mio | Connexion | 171 / 166 | 14 | 21 034 | 142 436 |
+| Windows BIOS 384 Mio | Session | 210 / 127 | 78 | 21 823 | 122 879 |
+| macOS chiffré 3 Gio | Connexion | 524 / 2 454 | 0 | 55 103 | 248 467 |
+| macOS chiffré 3 Gio | Session | 573 / 2 404 | 0 | 57 143 | 273 449 |
+
+La [sonde](tests/sonde-memoire.sh) enregistre `free -m`, les PSS et `systemd-analyze`. Les PSS de la partie graphique incluent les processus de l’utilisateur, Xorg et LightDM. Le compositeur picom est inactif sur les trois VM. Les services en échec sur la VM à 384 Mio sont `init.scope`, `ldconfig.service`, `linxos-ecran-connexion.service` et `systemd-resolved.service`. Aucun service en échec dans les deux autres sessions. Le test signale une horloge non synchronisée sur les trois VM.
+
+Le scénario de restauration a produit les trois marqueurs `LYNX_SNAPSHOT_BOOT_OK`, `LYNX_DIAGNOSTIC_OK` et `LYNX_RESTAURATION_OK`. Le volume des instantanés est monté, la politique d’entrée refuse par défaut et la commande de version indique Brave Origin 159.1.101.63. Le contrôle des permissions et de l’absence du secret de test a réussi dans les deux installations.
+
+| Windows 11 dans QEMU, 4 Gio | macOS dans QEMU, 3 Gio et disque chiffré |
+|---|---|
+| ![Bureau Windows installé](docs/captures/gui-uefi-session.png) | ![Bureau macOS installé](docs/captures/chiffre-3-session-macos.png) |

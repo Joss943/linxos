@@ -2,7 +2,7 @@
 
 # Lynx OS
 
-> **Version de développement.** Les changements ci-dessous sont en cours de validation sur la branche de revue. La page des versions stables peut présenter une image antérieure. Sauvegarde tes fichiers avant toute installation.
+> **Version de développement.** Les [quatre profils](https://github.com/Joss943/linxos/actions/runs/49406800955) et l’[installation avec restauration](https://github.com/Joss943/linxos/actions/runs/49406426186) ont passé les tests du 14 décembre 2026. La page des versions stables peut présenter une image antérieure. Sauvegarde tes fichiers avant toute installation.
 >
 > **Anciennes installations.** Les journaux d’installation produits avec le traçage Bash actif peuvent contenir le mot de passe du compte et la phrase de chiffrement. Ne partage pas `/var/log/linxos-installation.log`. [Détails et précautions](docs/journal-installation.md).
 
@@ -11,7 +11,8 @@ Jeux, cybersécurité, bureautique, développement, programmes Windows.
 
 ## Télécharger
 
-**[Télécharger l'ISO de Lynx OS](https://github.com/Joss943/linxos/releases/latest)** (≈ 2 Go, 64 bits)
+- [Version publiée de Lynx OS](https://github.com/Joss943/linxos/releases/latest) pour PC 64 bits.
+- [Image de développement testée, 2,32 Go](https://github.com/Joss943/linxos/actions/runs/49351614955/artifacts/16791389325) · archive temporaire GitHub Actions, connexion GitHub requise. Après extraction, vérifie le [SHA-256 de l’ISO](BILAN.md).
 
 Écris-la sur une clé USB avec [Rufus](https://rufus.ie), [Balena Etcher](https://etcher.balena.io) ou GNOME Disques,
 puis démarre le PC sur la clé : l'installateur Lynx s'ouvre tout de suite, sans compte ni session d'essai.
@@ -34,35 +35,70 @@ Partout : le **lynx** de Lynx OS (menu de démarrage, écran de chargement, conn
 police **Inter**, icônes **Conflux**, effets modernes (picom) qui passent seuls en mode logiciel sur un vieux PC
 (`touch ~/.config/linxos/sans-effets` pour les couper).
 
-## Nouveautés des interfaces
+## Nouveautés du sprint
 
-- **Calculatrice hors ligne** dans Spotlight et la palette Expert : opérateurs usuels, parenthèses, décimales, `pi` et `e`; Entrée copie le résultat. Le parseur Rust n’interprète pas les expressions comme des commandes.
-- **Réglages rapides** Windows/macOS en tuiles 2 × 6. Les actions existantes gardent leur fonctionnement.
-- Le moniteur de bureau est visible par défaut dans Expert et masqué dans Windows/macOS; `linxos-interface --moniteur on|off|auto` permet de choisir ou de revenir au profil automatique.
-- Détails et validation : [calculatrice hors ligne](docs/calculatrice-hors-ligne.md), [réglages rapides](docs/reglages-rapides.md), [écarts visuels](ECARTS.md), [audit RAM](AUDIT.md).
+- **Applications**. Brave Origin ouvre les liens sur les quatre profils. Les trois applications natives ArtCraft sont intégrées à l’ISO. [Versions et formats associés](docs/applications.md).
+- **Calculatrice hors ligne**. Depuis Spotlight ou la palette Expert, saisis `2*(3+4)` et appuie sur Entrée pour copier `14`. [Opérateurs et limites](docs/calculatrice-hors-ligne.md).
+- **Réglages rapides**. Windows et macOS disposent d’une grille à douze commandes. Le centre de contrôle macOS utilise rust-glass sur matériel compatible. [Fonctionnement et repli](docs/reglages-rapides.md).
+- **Moniteur du bureau**. Il apparaît par défaut dans Expert et reste masqué sous Windows et macOS. Choisis `on`, `off` ou `auto` avec `linxos-interface --moniteur`.
+- **Installation**. L’extraction parallèle de SquashFS est réservée aux sources et machines compatibles. Le journal reste privé. [Confidentialité et installations antérieures](docs/journal-installation.md).
+- **Récupération**. Un essai QEMU vérifie le retour à l’état initial après une panne volontaire. Le Docteur propose un bilan hors ligne et un rapport partageable. [Détails du sprint](BILAN.md).
+
+## Captures des quatre interfaces
+
+Clique sur une capture pour l’ouvrir en pleine résolution. Les consommations à côté des noms correspondent aux sessions au repos, avant l’ouverture des menus et des fenêtres.
+
+| Expert · 105,0 Mio | Windows 11 · 142,9 Mio |
+|---|---|
+| [![Activités et recherche](web/img/2-expert-activites.png)](web/img/2-expert-activites.png) | [![Menu Démarrer avec Brave Origin et ArtCraft](web/img/5-windows-demarrer.png)](web/img/5-windows-demarrer.png) |
+| **macOS Tahoe · 132,9 Mio** | **Lite · 77,1 Mio** |
+| [![Bureau macOS et dock](web/img/6-macos.png)](web/img/6-macos.png) | [![Bureau Lite avec Thunar](web/img/8-lite-fenetre.png)](web/img/8-lite-fenetre.png) |
+
+<details>
+<summary>Voir les réglages, Spotlight, le Centre Expert et les applications ArtCraft</summary>
+
+| Grille Windows | Centre de contrôle macOS |
+|---|---|
+| [![Réglages rapides](web/img/5d-windows-reglages-rapides.png)](web/img/5d-windows-reglages-rapides.png) | [![Panneau rust-glass](web/img/6i-macos-verre.png)](web/img/6i-macos-verre.png) |
+| **Centre Expert** | **Spotlight** |
+| [![Centre Expert](web/img/2d-centre-expert.png)](web/img/2d-centre-expert.png) | [![Spotlight](web/img/6b-macos-spotlight.png)](web/img/6b-macos-spotlight.png) |
+
+| WordCraft | GridCraft | DeckCraft |
+|---|---|---|
+| [![Texte](web/img/wordcraft.png)](web/img/wordcraft.png) | [![Tableur](web/img/gridcraft.png)](web/img/gridcraft.png) | [![Présentations](web/img/deckcraft.png)](web/img/deckcraft.png) |
+
+[Voir la mosaïque Expert](web/img/2b-expert-mosaique.png)
+
+</details>
 
 ## Mémoire au repos
 
-Les valeurs affichées en v0.4 sont indicatives et proviennent d'une méthode antérieure. Le nouvel aperçu publie la somme des PSS de session hors Xvfb, le total avec Xvfb et la mémoire physique QEMU séparément; ces mesures ne sont pas interchangeables. Les valeurs du sprint seront ajoutées après validation dans [l'audit](AUDIT.md).
+La somme des PSS attribue à chaque processus sa part des pages partagées. L’[aperçu des quatre profils](https://github.com/Joss943/linxos/actions/runs/49406800955) utilise un écran virtuel Xvfb et arrondit après addition. Les mesures de la machine entière dans QEMU figurent dans [l’audit](AUDIT.md).
 
-| Interface | RAM au repos |
-|---|---|
-| Lite | ≈ 70 Mo |
-| Expert | ≈ 220 Mo |
-| Windows 11 | ≈ 290 Mo |
-| macOS Tahoe | ≈ 345 Mo |
+| Interface | Session seule | Avec Xvfb |
+|---|---:|---:|
+| Expert | 105,0 Mio | 196,7 Mio |
+| Windows 11 | 142,9 Mio | 247,8 Mio |
+| macOS Tahoe | 132,9 Mio | 238,2 Mio |
+| Lite | 77,1 Mio | 144,2 Mio |
 
-## Légèreté sur le disque
+### RAM du système installé
 
-| Bureau seul (disque) | Taille |
-|---|---|
-| **Lynx Desktop** | **2,0 Go** |
-| Debian Xfce | 3,1 Go |
-| Debian GNOME | 3,9 Go |
+Dans [QEMU](https://github.com/Joss943/linxos/actions/runs/49406426186), `free -m` mesure la mémoire utilisée par toute la machine virtuelle. Ces essais sont indépendants des mesures sous Xvfb.
 
-Comment : aucun paquet « recommandé », pas de documentation ni de traductions autres que
-français et anglais, swap compressé en RAM (zram zstd), MGLRU, systemd-oomd, impression
-à la demande, aucune appli lourde imposée.
+| Profil et configuration | Écran de connexion | Session ouverte | Échange utilisé en session |
+|---|---:|---:|---:|
+| [Windows 11, UEFI, 4 Gio](docs/captures/gui-uefi-session.png) | 533 Mio | **696 Mio** | 0 Mio |
+| [macOS, disque chiffré, 3 Gio](docs/captures/chiffre-3-session-macos.png) | 524 Mio | **573 Mio** | 0 Mio |
+| Windows 11, BIOS, 384 Mio | 171 Mio | 210 Mio | 78 Mio |
+
+À 384 Mio, plusieurs services échouent, dont la résolution DNS. Ce test de démarrage ne suffit pas pour recommander cette configuration. Les mesures globales d’Expert et de Lite restent à effectuer.
+
+## Image d’installation
+
+Sur la [paire d’essais QEMU](BILAN.md), l’installation graphique passe de **197 à 122 s** et l’installation chiffrée de **179 à 84 s**. Le démarrage UEFI prend **6,512 s** contre **5,527 s** auparavant. La restauration Btrfs après panne volontaire et les contrôles du journal privé ont réussi.
+
+L’image de test `5cdff20` mesure **2 315 255 808 octets** (+8,77 % sur la référence du sprint système). La taille du fichier ISO compressé diffère de l’espace à prévoir pour le système installé. Le bureau utilise zram avec zstd et démarre les services d’impression à la demande.
 
 ## Compatibilité
 
