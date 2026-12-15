@@ -8,7 +8,7 @@
 #   linxos-profil-sync --help
 set -euo pipefail
 
-CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
+CONF="${XDG_CONFIG_HOME:-${HOME:-/root}/.config}"
 ELEMENTS=(
   "linxos/interface"
   "linxos/variante"

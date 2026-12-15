@@ -38,7 +38,9 @@ HOME="$tmp/home" linxos-actions --lister | grep -q 'concentration'
 HOME="$tmp/home" linxos-actions --init > /dev/null
 test -s "$tmp/home/.config/linxos/actions.toml"
 linxos-profil-reseau --actuel | grep -Eq '^(maison|bureau|public)$'
+env -u HOME linxos-profil-reseau --actuel | grep -Eq '^(maison|bureau|public)$'
 linxos-energie etat | grep -Eq '^(performance|equilibre|economie)$'
+env -u HOME linxos-energie etat | grep -Eq '^(performance|equilibre|economie)$'
 linxos-maj --help | grep -q -- '--verifier'
 # Test restauration fichier par fichier sur instantané synthétique
 mkdir -p "$tmp/snaps/1/etc"

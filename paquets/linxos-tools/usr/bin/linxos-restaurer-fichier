@@ -52,7 +52,7 @@ restaurer() {
   local src="$BASE/$id/$rel"
   [ -e "$src" ] || { echo "Fichier introuvable dans l'instantané $id : /$rel" >&2; exit 1; }
   if [ -z "$dst" ]; then
-    dst="$HOME/$(basename "$rel").snap$id"
+    dst="${HOME:-/root}/$(basename "$rel").snap$id"
   fi
   if [ -e "$dst" ]; then
     echo "La destination existe déjà (aucun écrasement automatique) : $dst" >&2
@@ -89,7 +89,7 @@ assistant_gui() {
   local dst
   dst=$(zenity --file-selection --save --confirm-overwrite \
     --title="Enregistrer le fichier restauré" \
-    --filename="$HOME/$(basename "$src").snap$sid") || exit 0
+    --filename="${HOME:-/root}/$(basename "$src").snap$sid") || exit 0
   cp -a -- "$src" "$dst"
   notify-send -a "Lynx OS" -t 4000 "Fichier restauré" "$dst" 2>/dev/null || true
 }

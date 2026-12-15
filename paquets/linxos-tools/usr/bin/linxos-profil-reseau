@@ -6,7 +6,7 @@
 #   linxos-profil-reseau --auto
 #   linxos-profil-reseau --menu
 set -u
-CONF="$HOME/.config/linxos"
+CONF="${HOME:-/root}/.config/linxos"
 TOML="$CONF/reseau-profils.toml"
 
 actuel() {

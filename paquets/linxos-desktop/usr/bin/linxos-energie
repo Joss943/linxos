@@ -3,7 +3,7 @@
 # Synchronise powerprofilesctl et, sur batterie en mode économie, le mode performances graphique.
 #   linxos-energie etat | performance | equilibre | economie | auto | menu | --help
 set -u
-CONF="$HOME/.config/linxos"
+CONF="${HOME:-/root}/.config/linxos"
 
 etat() {
   local p
