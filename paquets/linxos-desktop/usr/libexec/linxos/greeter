@@ -604,11 +604,7 @@ def main():
             g.connect_to_daemon_sync()
         except Exception as e:
             secours(f"LightDM injoignable ({e})")
-    # Fond simple sur tous les écrans, le temps que la fenêtre apparaisse
-    try:
-        Gdk.get_default_root_window().set_background_rgba(Gdk.RGBA(0.08, 0.09, 0.12, 1))
-    except Exception:
-        pass
+    # Le fond de secours sombre est défini par CSS sur la fenêtre principale (sans API GDK dépréciée)
     w = Ecran(g)
     if not APERCU:
         g.connect("show-prompt", w.invite)

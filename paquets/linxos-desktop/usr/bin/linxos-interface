@@ -76,7 +76,11 @@ panneau() {
 lancer_panneau() {
   [ -n "${DISPLAY:-}" ] || return 0
   echo "== $(cat "$ETAT" 2>/dev/null) $(date +%T)" >> "$HOME/.cache/linxos-panneau.log"
-  setsid xfce4-panel >>"$HOME/.cache/linxos-panneau.log" 2>&1 &
+  if pgrep -u "$USER" -x xfce4-panel >/dev/null; then
+    xfce4-panel -r >>"$HOME/.cache/linxos-panneau.log" 2>&1 || true
+  else
+    setsid xfce4-panel >>"$HOME/.cache/linxos-panneau.log" 2>&1 &
+  fi
   # picom ne redessine pas une barre apparue après lui : il relit l'écran une fois la barre prête
   ( sleep 4; pkill -USR1 -u "$USER" -x picom 2>/dev/null
     sleep 2; greffons_ok || { echo "greffon manquant : relance" >> "$HOME/.cache/linxos-panneau.log"
@@ -145,8 +149,11 @@ themes_interface() { # interface -> appelle apparence
           -t double -t double -t double -t double -s 1.0 -s 1.0 -s 1.0 -s 0.30 2>/dev/null || true
       fi ;;
   esac
-  # Applications GTK 4 et navigateurs : préférence claire/sombre
+  # Applications GTK 4, navigateurs et éditeur Mousepad : préférence claire/sombre cohérente
   xq xsettings /Gtk/ApplicationPreferDarkTheme bool "$([ "$s" = sombre ] && echo true || echo false)"
+  if command -v gsettings >/dev/null 2>&1; then
+    gsettings set org.xfce.mousepad.preferences.view color-scheme "$([ "$s" = sombre ] && echo cobalt || echo classic)" 2>/dev/null || true
+  fi
 }
 
 apparence() { # gtk xfwm icones boutons-xfwm boutons-gtk
@@ -676,6 +683,7 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
         "|HMC" ":minimize,maximize,close"
       xq xfwm4 /general/title_alignment string center
       xq xsettings /Gtk/ApplicationPreferDarkTheme bool true
+      command -v gsettings >/dev/null 2>&1 && gsettings set org.xfce.mousepad.preferences.view color-scheme cobalt 2>/dev/null || true
       dock
       touche_super /usr/bin/linxos-activites
       menus_globaux off

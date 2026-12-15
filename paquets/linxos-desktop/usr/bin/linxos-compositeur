@@ -6,6 +6,8 @@
 # demande à picom de les relire (signal USR1), sans le relancer.
 # Pour désactiver les effets : touch ~/.config/linxos/sans-effets
 [ -f "$HOME/.config/linxos/sans-effets" ] && exit 0
+# Repli automatique sans compositeur sur machine à très faible RAM (< 750 Mo)
+[ "${1:-}" = --lien ] || awk '/^MemTotal:/{exit ($2 < 750000)}' /proc/meminfo || exit 0
 lien() {
   I=$(cat "$HOME/.config/linxos/interface" 2>/dev/null)
   C=/etc/xdg/picom/linxos.conf
