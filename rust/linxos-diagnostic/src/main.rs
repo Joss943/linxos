@@ -308,12 +308,13 @@ fn materiel(fr: bool) -> String {
             }
         }
     }
+    let pilotes_str = pilotes.join(", ");
     ligne(
         t("Pilote GPU (DRM)", "GPU driver (DRM)"),
         if pilotes.is_empty() {
             t("aucun (rendu logiciel)", "none (software rendering)")
         } else {
-            &pilotes.join(", ")
+            &pilotes_str
         },
     );
     let vulkan_hw = commande("vulkaninfo", &["--summary"])
