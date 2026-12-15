@@ -1,9 +1,10 @@
 # Notes de version
 
-## Candidat de développement issu de la v0.4
+## [0.5.0 bêta 1](https://github.com/Joss943/linxos/releases/tag/0.5.0-beta.1) · 15 décembre 2026
 
 ### Installation et récupération
 
+- Une seule ISO pour PC 64 bits. Quinze fonds d’écran facultatifs de plus de 8 Mio sont exclus de la construction. Le fond Lynx de Lite et les applications sont conservés.
 - Le journal d’installation reste accessible à l’administrateur et ne trace plus les commandes contenant le mot de passe. [Précautions pour les versions antérieures](docs/journal-installation.md).
 - L’installateur peut extraire directement le volume SquashFS avec deux travailleurs. La copie classique reste disponible pour les machines disposant de moins de 512 Mio libres et les sources ordinaires.
 - Le scénario de restauration QEMU sélectionne l’instantané initial, restaure, redémarre et vérifie le fichier personnel témoin et le pare-feu.
@@ -22,4 +23,4 @@
 - Le Docteur affiche l’état du PC hors ligne, l’historique des paquets et les ports en écoute.
 - Le rapport exporté exclut les identifiants réseau et les journaux. Il refuse de remplacer un fichier existant.
 
-Les méthodes et les limites des tests figurent dans [AUDIT.md](AUDIT.md) et [ECARTS.md](ECARTS.md). Cette branche ne publie aucune version stable.
+Les méthodes et les limites des tests figurent dans [AUDIT.md](AUDIT.md) et [ECARTS.md](ECARTS.md). La version 0.5.0 bêta 1 est une préversion pour PC 64 bits.

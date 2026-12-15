@@ -47,3 +47,9 @@ Sur une source SquashFS montée directement, tester [unsquashfs](https://manpage
 ## Thèmes d’icônes
 
 Le [choix par profil](docs/icones.md) suit les demandes les plus récentes. Qogir Dark partage les icônes d’applications de Qogir, les pictogrammes sombres de We10X suivent le réglage de Windows et les deux variantes MacTahoe restent utilisées. Les trois sources sont fixées à une révision précise. Les icônes s’installent à la construction et ne nécessitent aucun processus permanent. Le démarrage et le thème de Lite restent inchangés.
+
+## Publication en un fichier
+
+L’ISO précédente mesurait 2 316 091 392 octets, au-dessus de la [limite de GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases#storage-and-bandwidth-quotas). La construction s’arrête désormais si le fichier atteint 2 Gio. Le [filtre de construction](config/hooks/normal/0510-linxos-fonds.hook.chroot) enlève les quinze fichiers de fond d’écran Enlightenment de plus de 8 Mio, soit 391 633 671 octets avant compression dans la version inspectée. Les huit plus petits restent disponibles.
+
+Le profil Lite utilise déjà le fond Lynx. Son script reste identique. Pour retrouver les photos facultatives après installation, utiliser `sudo apt install --reinstall enlightenment-data` avec une connexion réseau. Aucun filtre permanent ne bloque ces fichiers. Wine 32 et 64 bits, les micrologiciels, les applications et les thèmes sont conservés.

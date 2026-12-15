@@ -2,7 +2,7 @@
 
 # Lynx OS
 
-> **Version de développement.** Les [quatre profils](https://github.com/Joss943/linxos/actions/runs/49412634515) et l’[installation avec restauration](https://github.com/Joss943/linxos/actions/runs/49412634907) ont passé les tests du 15 décembre 2026. La dernière version publiée peut être antérieure. Sauvegarde tes fichiers avant toute installation.
+> **Lynx OS 0.5.0 bêta 1.** Les [quatre profils](https://github.com/Joss943/linxos/actions/runs/49423962575) et l’[installation avec restauration](https://github.com/Joss943/linxos/actions/runs/49423963703) ont passé les tests du 15 décembre 2026. Sauvegarde tes fichiers avant toute installation.
 >
 > **Anciennes installations.** Les journaux d’installation produits avec le traçage Bash actif peuvent contenir le mot de passe du compte et la phrase de chiffrement. Ne partage pas `/var/log/linxos-installation.log`. [Détails et précautions](docs/journal-installation.md).
 
@@ -11,8 +11,9 @@ Jeux, cybersécurité, bureautique, développement, programmes Windows.
 
 ## Télécharger
 
-- [Version publiée de Lynx OS](https://github.com/Joss943/linxos/releases/latest) pour PC 64 bits.
-- [ISO de test avec Qogir, We10X et MacTahoe, 2,32 Go](https://github.com/Joss943/linxos/actions/runs/49412634907/artifacts/16820316045) · archive temporaire GitHub Actions, connexion GitHub requise. Après extraction, vérifie le [SHA-256 de l’ISO](BILAN.md).
+**[Télécharger l’ISO de Lynx OS 0.5.0 bêta 1](https://github.com/Joss943/linxos/releases/download/0.5.0-beta.1/linxos-amd64.hybrid.iso)** · PC 64 bits · un seul fichier de 1,93 Go.
+
+Avant utilisation, compare son [empreinte SHA-256](https://github.com/Joss943/linxos/releases/download/0.5.0-beta.1/SHA256SUMS) avec celle indiquée sur la [page de la bêta](https://github.com/Joss943/linxos/releases/tag/0.5.0-beta.1). La [version précédente](https://github.com/Joss943/linxos/releases/tag/v0.4) reste disponible.
 
 Écris-la sur une clé USB avec [Rufus](https://rufus.ie), [Balena Etcher](https://etcher.balena.io) ou GNOME Disques,
 puis démarre le PC sur la clé : l'installateur Lynx s'ouvre tout de suite, sans compte ni session d'essai.
@@ -49,10 +50,10 @@ police **Inter**, icônes propres à chaque profil, effets modernes (picom) qui 
 
 Clique sur une capture pour l’ouvrir en pleine résolution. Les consommations à côté des noms correspondent aux sessions au repos, avant l’ouverture des menus et des fenêtres.
 
-| Expert · 103,7 Mio | Windows 11 · 127,3 Mio |
+| Expert · 103,6 Mio | Windows 11 · 127,2 Mio |
 |---|---|
 | [![Activités et recherche](web/img/2-expert-activites.png)](web/img/2-expert-activites.png) | [![Menu Démarrer avec Brave Origin et ArtCraft](web/img/5-windows-demarrer.png)](web/img/5-windows-demarrer.png) |
-| **macOS Tahoe · 132,1 Mio** | **Lite · 77,1 Mio** |
+| **macOS Tahoe · 132,2 Mio** | **Lite · 77,7 Mio** |
 | [![Bureau macOS et dock](web/img/6-macos.png)](web/img/6-macos.png) | [![Bureau Lite avec Thunar](web/img/8-lite-fenetre.png)](web/img/8-lite-fenetre.png) |
 
 <details>
@@ -84,32 +85,33 @@ Clique sur une capture pour l’ouvrir en pleine résolution. Les consommations 
 
 ## Mémoire au repos
 
-La somme des PSS attribue à chaque processus sa part des pages partagées. L’[aperçu des quatre profils](https://github.com/Joss943/linxos/actions/runs/49412634515) utilise un écran virtuel Xvfb et arrondit après addition. Les mesures de la machine entière dans QEMU figurent dans [l’audit](AUDIT.md).
+La somme des PSS attribue à chaque processus sa part des pages partagées. L’[aperçu des quatre profils](https://github.com/Joss943/linxos/actions/runs/49423962575) utilise un écran virtuel Xvfb et arrondit après addition. Les mesures de la machine entière dans QEMU figurent dans [l’audit](AUDIT.md).
 
 | Interface | Session seule | Avec Xvfb |
 |---|---:|---:|
-| Expert | 103,7 Mio | 203,6 Mio |
-| Windows 11 | 127,3 Mio | 245,8 Mio |
-| macOS Tahoe | 132,1 Mio | 260,7 Mio |
-| Lite | 77,1 Mio | 143,4 Mio |
+| Expert | 103,6 Mio | 202,9 Mio |
+| Windows 11 | 127,2 Mio | 251,0 Mio |
+| macOS Tahoe | 132,2 Mio | 240,6 Mio |
+| Lite | 77,7 Mio | 144,9 Mio |
 
 ### RAM du système installé
 
-Dans [QEMU](https://github.com/Joss943/linxos/actions/runs/49412634907), `free -m` mesure la mémoire utilisée par toute la machine virtuelle. Ces essais sont indépendants des mesures sous Xvfb.
+Dans [QEMU](https://github.com/Joss943/linxos/actions/runs/49423963703), `free -m` mesure la mémoire utilisée par toute la machine virtuelle. Ces essais sont indépendants des mesures sous Xvfb.
 
 | Profil et configuration | Écran de connexion | Session ouverte | Échange utilisé en session |
 |---|---:|---:|---:|
-| [Windows 11, UEFI, 4 Gio](docs/captures/gui-uefi-session.png) | 543 Mio | **687 Mio** | 0 Mio |
-| [macOS, disque chiffré, 3 Gio](docs/captures/chiffre-3-session-macos.png) | 533 Mio | **569 Mio** | 0 Mio |
-| Windows 11, BIOS, 384 Mio | 155 Mio | Non confirmée | — |
+| [Windows 11, UEFI, 4 Gio](docs/captures/gui-uefi-session.png) | 555 Mio | **679 Mio** | 0 Mio |
+| [macOS, disque chiffré, 3 Gio](docs/captures/chiffre-3-session-macos.png) | 529 Mio | **549 Mio** | 0 Mio |
+| [Windows 11, BIOS, 1 Gio](docs/captures/gui-bios1g-session.png) | 350 Mio | **404 Mio** | 23 Mio |
+| Windows 11, BIOS, 384 Mio | 167 Mio | 196 Mio | 82 Mio |
 
-À 384 Mio, la VM a affiché l’écran de connexion sans ouvrir de session pendant cet essai. Cette configuration est déconseillée. Les mesures globales d’Expert et de Lite restent à effectuer.
+À 384 Mio, la session s’est ouverte sur ce dernier essai, mais le diagnostic est incomplet. Des essais précédents ont échoué. Cette configuration est déconseillée. Les mesures globales d’Expert et de Lite restent à effectuer.
 
 ## Image d’installation
 
-Sur la [paire d’essais QEMU](BILAN.md), l’installation graphique passe de **197 à 106 s** et l’installation chiffrée de **179 à 74 s**. Le démarrage UEFI prend **4,999 s** contre **5,527 s** auparavant. La restauration Btrfs après panne volontaire et les contrôles du journal privé ont réussi.
+Sur la [paire d’essais QEMU](BILAN.md), l’installation graphique passe de **197 à 121 s** et l’installation chiffrée de **179 à 93 s**. Le démarrage UEFI prend **5,907 s** contre **5,527 s** auparavant. La restauration Btrfs après panne volontaire et les contrôles du journal privé ont réussi.
 
-L’image de test `2fdfabd` mesure **2 316 091 392 octets** (+8,81 % sur la référence du sprint système). La taille du fichier ISO compressé diffère de l’espace à prévoir pour le système installé. Le bureau utilise zram avec zstd et démarre les services d’impression à la demande.
+L’image de test `611db6c` mesure **1 927 495 680 octets** (−9,45 % sur la référence du sprint système). La taille du fichier ISO compressé diffère de l’espace à prévoir pour le système installé. Le bureau utilise zram avec zstd et démarre les services d’impression à la demande.
 
 ## Compatibilité
 

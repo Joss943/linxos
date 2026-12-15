@@ -81,3 +81,11 @@ Après un essai d’Adwaita, le choix final est Qogir Dark pour Expert, We10X po
 ## 15 décembre 2026 à 00 h 30 (Paris)
 
 Construction et tests 49412634907 réussis. L’image 2fdfabd pèse 2 316 091 392 octets. L’empreinte du fichier local correspond à celle du journal de compilation. Le retour depuis GRUB après panne et le démarrage du disque chiffré ont réussi. L’essai BIOS à 384 Mio est resté sur l’écran de connexion. Le workflow b622dd9 signale désormais une session absente à 384 Mio et impose de vérifier la session à 1 Gio. Test complémentaire 49419859158 sur la même image.
+
+## 15 décembre 2026 à 19 h 59 (Paris)
+
+Les essais 49423962575 et 49423963703 du commit 611db6c ont réussi. L’ISO est passée de 2 316 091 392 à 1 927 495 680 octets en conservant les quatre bureaux et la suite logicielle. La session BIOS de 1 Gio est contrôlée. Les captures et les tableaux proviennent désormais du candidat allégé. Le processus d’envoi au brouillon réutilise le fichier de la construction testée et vérifie son SHA-256 avant envoi.
+
+## 15 décembre 2026 à 20 h 00 (Paris)
+
+La [bêta 0.5.0-beta.1](https://github.com/Joss943/linxos/releases/tag/0.5.0-beta.1) est publique. Le tag pointe sur 611db6c. L’[envoi 49621316839](https://github.com/Joss943/linxos/actions/runs/49621316839) a repris l’ISO déjà testée. Les deux fichiers joints sont l’ISO complète et SHA256SUMS. L’empreinte de l’ISO sur GitHub correspond au journal de construction. Le téléchargement anonyme et la signature ISO 9660 ont été vérifiés. La branche main reste inchangée.

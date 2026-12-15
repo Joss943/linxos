@@ -148,16 +148,16 @@
   <div class="large">
     <img class="lynx" src="img/lynx.svg" alt="Logo de Lynx OS : une tête de lynx">
     <h1>Lyn<span>x</span> OS</h1>
-    <p><span class="beta">Aperçu de développement · base v0.4</span></p>
+    <p><span class="beta">0.5.0 · Bêta 1</span></p>
     <p class="accroche">Un Linux ultra-léger basé sur Debian 13, pour les vieux PC comme pour les récents.
       Quatre interfaces au choix, sécurisé dès l'installation, gratuit et libre.</p>
     <div class="boutons">
-      <a class="bouton principal" href="https://github.com/Joss943/linxos/releases/latest">
+      <a class="bouton principal" href="https://github.com/Joss943/linxos/releases/download/0.5.0-beta.1/linxos-amd64.hybrid.iso">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>
-        Dernière version publiée</a>
-      <a class="bouton secondaire" href="https://github.com/Joss943/linxos">Code source</a>
+        Télécharger la bêta</a>
+      <a class="bouton secondaire" href="https://github.com/Joss943/linxos/tree/0.5.0-beta.1">Code source</a>
     </div>
-    <p class="petit">PC 64 bits · BIOS et UEFI · Les nouveautés en test peuvent être absentes de la version publiée.</p>
+    <p class="petit">PC 64 bits · BIOS et UEFI · ISO complète en un seul fichier de 1,93 Go.</p>
   </div>
 </header>
 
@@ -274,12 +274,12 @@
     <h2>Léger, et mesuré</h2>
     <p class="intro">Mémoire des processus de la session au repos. Chaque programme compte pour sa part des pages partagées (PSS).</p>
     <div class="barres">
-      <div class="barre"><span class="nom">Lite</span><div class="piste"><div class="valeur" style="width:58%"></div></div><span class="mo">77 Mio</span></div>
-      <div class="barre"><span class="nom">Expert</span><div class="piste"><div class="valeur" style="width:79%"></div></div><span class="mo">104 Mio</span></div>
+      <div class="barre"><span class="nom">Lite</span><div class="piste"><div class="valeur" style="width:59%"></div></div><span class="mo">78 Mio</span></div>
+      <div class="barre"><span class="nom">Expert</span><div class="piste"><div class="valeur" style="width:78%"></div></div><span class="mo">104 Mio</span></div>
       <div class="barre"><span class="nom">Windows 11</span><div class="piste"><div class="valeur" style="width:96%"></div></div><span class="mo">127 Mio</span></div>
       <div class="barre"><span class="nom">macOS Tahoe</span><div class="piste"><div class="valeur" style="width:100%"></div></div><span class="mo">132 Mio</span></div>
     </div>
-    <p class="note">Mesure sous Xvfb, serveur graphique exclu. Le système complet utilise davantage de mémoire. <a href="https://github.com/Joss943/linxos/actions/runs/49412634515">Consulter le test</a></p>
+    <p class="note">Mesure sous Xvfb, serveur graphique exclu. Le système complet utilise davantage de mémoire. <a href="https://github.com/Joss943/linxos/actions/runs/49423962575">Consulter le test</a></p>
   </div>
 </section>
 
@@ -345,9 +345,9 @@
 <section id="installer">
   <div class="large">
     <h2>Installer en trois étapes</h2>
-    <p class="intro">Essaie Lynx OS depuis la clé USB sans rien toucher, puis installe-le si tu l'aimes.</p>
+    <p class="intro">Sauvegarde tes fichiers avant de commencer. Tu peux aussi essayer l’ISO dans une machine virtuelle.</p>
     <div class="etapes">
-      <div class="carte"><h3>Télécharger</h3><p>Récupère l'ISO dans la <a href="https://github.com/Joss943/linxos/releases/latest">dernière version publiée</a>.</p></div>
+      <div class="carte"><h3>Télécharger</h3><p>Télécharge le fichier ISO et vérifie son empreinte SHA-256 sur la <a href="https://github.com/Joss943/linxos/releases/tag/0.5.0-beta.1">page de la bêta</a>.</p></div>
       <div class="carte"><h3>Écrire la clé USB</h3><p>Avec <a href="https://rufus.ie">Rufus</a>, <a href="https://etcher.balena.io">Balena Etcher</a> ou GNOME Disques.</p></div>
       <div class="carte"><h3>Démarrer sur la clé</h3><p>L’installateur s’ouvre directement. Sauvegarde tes fichiers avant de sélectionner un disque et de confirmer l’installation.</p></div>
     </div>

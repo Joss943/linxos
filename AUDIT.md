@@ -88,7 +88,7 @@ La [sonde](tests/sonde-memoire.sh) enregistre `free -m`, les PSS et `systemd-ana
 
 Le scénario de restauration a produit les trois marqueurs `LYNX_SNAPSHOT_BOOT_OK`, `LYNX_DIAGNOSTIC_OK` et `LYNX_RESTAURATION_OK`. Le volume des instantanés est monté, la politique d’entrée refuse par défaut et la commande de version indique Brave Origin 159.1.101.63. Le contrôle des permissions et de l’absence du secret de test a réussi dans les deux installations.
 
-## Contrôle des thèmes d’icônes et mesure finale
+## Contrôle des thèmes d’icônes avant allègement
 
 Le [test du commit 2fdfabd](https://github.com/Joss943/linxos/actions/runs/49412634515) vérifie le thème Xfce, les paramètres de Rofi et le chargement des icônes de dossier, de terminal et de corbeille dans GTK. Voir les [thèmes et les variantes](docs/icones.md).
 
@@ -114,6 +114,26 @@ Le [journal de construction et les essais QEMU](https://github.com/Joss943/linxo
 La capture BIOS à 384 Mio montre l’écran verrouillé. La sonde n’a pas relevé de session ouverte. Les sessions UEFI et chiffrée ne signalent aucun service en échec. La synchronisation de l’heure est en attente dans les deux cas et les mises à jour automatiques ont été désactivées dans le scénario chiffré. Le pare-feu, la restauration et le diagnostic ont passé les contrôles. Les intervalles de copie entre les marqueurs 5 et 77 mesurent 63 s en graphique et 48 s en mode chiffré.
 
 Les deux reconstructions précédentes [c5dbe4f](https://github.com/Joss943/linxos/actions/runs/49406427953) et [950e563](https://github.com/Joss943/linxos/actions/runs/49406801096) avaient donné respectivement 121 et 106 s pour l’installation graphique, 95 et 79 s pour l’installation chiffrée, 6,883 et 5,964 s pour le démarrage UEFI. Les versions des paquets et les machines virtuelles changent entre les essais. Aucun de ces écarts ne mesure à lui seul l’effet d’un thème.
+
+## Préversion 0.5.0 bêta 1 en un fichier
+
+Les [tests de l’ISO 611db6c](https://github.com/Joss943/linxos/actions/runs/49423963703) et l’[aperçu des quatre sessions](https://github.com/Joss943/linxos/actions/runs/49423962575) ont réussi le 15 décembre 2026. Le journal de construction indique 941 160 secteurs de 2 048 octets, soit 1 927 495 680 octets. La suppression de 15 grands fonds facultatifs et la reconstruction font gagner 388 595 712 octets par rapport à 2fdfabd (16,78 %). Les essais incluent la restauration après panne volontaire, le pare-feu, le diagnostic et la vérification du journal privé.
+
+| Interface | Session, Kio PSS | Avec Xvfb, Kio PSS | Session, Mio PSS |
+|---|---:|---:|---:|
+| Expert | 106 076 | 207 734 | 103,6 |
+| Windows 11 | 130 281 | 257 019 | 127,2 |
+| macOS Tahoe | 135 393 | 246 388 | 132,2 |
+| Lite | 79 564 | 148 387 | 77,7 |
+
+| Système installé, session ouverte | RAM utilisée / disponible, Mio | Échange utilisé, Mio | PSS des services, Kio | PSS graphique, Kio | Démarrage |
+|---|---:|---:|---:|---:|---:|
+| Windows UEFI 4 Gio | 679 / 3 234 | 0 | 52 441 | 272 240 | 5,907 s |
+| Windows BIOS 1 Gio | 404 / 561 | 23 | 36 869 | 243 548 | 5,584 s |
+| Windows BIOS 384 Mio | 196 / 138 | 82 | 22 348 | 112 233 | 5,511 s |
+| macOS chiffré 3 Gio | 549 / 2 426 | 0 | 57 194 | 272 458 | 43,579 s |
+
+La durée du démarrage chiffré inclut l’attente de saisie. À 384 Mio, la sonde a relevé une session sans produire de bilan complet. La configuration reste déconseillée. À 1 Gio, le test confirme l’ouverture du bureau et le diagnostic, sans mesurer la fluidité des applications. Les durées de copie entre les étapes 5 et 77 sont de 81 s pour l’installation graphique et 62 s pour le moteur chiffré.
 
 | Windows 11 dans QEMU, 4 Gio | macOS dans QEMU, 3 Gio et disque chiffré |
 |---|---|
