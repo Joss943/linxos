@@ -14,6 +14,9 @@ import sys
 # Le greeter dessine avec Cairo. Limiter cette option au processus LightDM
 # évite que GTK conserve le pilote Mesa et LLVM pour une fenêtre 2D.
 os.environ.setdefault("GDK_GL", "disable")
+os.environ.setdefault("NO_AT_BRIDGE", "1")
+os.environ.setdefault("MALLOC_ARENA_MAX", "2")
+os.environ.setdefault("MALLOC_TRIM_THRESHOLD_", "65536")
 
 APERCU = os.environ.get("LINXOS_GREETER_APERCU", "")
 

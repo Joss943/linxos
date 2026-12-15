@@ -338,6 +338,11 @@ fi
 [ -x "$T/usr/lib/systemd/systemd-resolved" ] && ln -sf ../run/systemd/resolve/stub-resolv.conf "$T/etc/resolv.conf"
 etape 94 "Recherche des autres systèmes…"
 dans grub-mkconfig -o /boot/grub/grub.cfg
+# Cache des bibliothèques et marqueurs systemd à jour avant le premier démarrage :
+# évite le déclenchement bloquant de ldconfig.service (~1,3 à 2 s) sur le chemin critique.
+dans ldconfig
+dans journalctl --update-catalog 2>/dev/null || true
+[ -x "$T/usr/lib/systemd/systemd-update-done" ] && dans /usr/lib/systemd/systemd-update-done || true
 # État d'usine : premier instantané (« Instantané 1 », jamais supprimé automatiquement),
 # pris menu de démarrage compris ; puis le menu est refait pour le proposer
 etape 97 "Création du point de restauration d'origine…"

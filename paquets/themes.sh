@@ -49,11 +49,10 @@ cp -a "$T/conflux" "$ICONES/Conflux"
 sed -i 's/^Inherits=.*/Inherits=Colloid-Dark,Adwaita,hicolor/' "$ICONES/Conflux/index.theme"
 # apps/scalable y est déclaré « Fixed 512 px » : rofi l'ignorerait (vue Activités)
 sed -i '/^\[apps\/scalable\]/,/^$/s/^Type=Fixed/Type=Scalable\nMinSize=16\nMaxSize=512/' "$ICONES/Conflux/index.theme"
-# --- Windows 11 : Fluent et We10X, repli sur Fluent ---
+# --- Windows 11 : Fluent (thème fenêtres + curseurs) et We10X (icônes) ---
 cloner vinceliuice/Fluent-gtk-theme fluent
 installer Fluent "$T/fluent/install.sh" -d "$THEMES" -c light -c dark -s standard --tweaks round
 cloner vinceliuice/Fluent-icon-theme fluent-icones
-installer "icônes Fluent" "$T/fluent-icones/install.sh" -d "$ICONES" standard
 
 icones_source yeyushengfan258/We10X-icon-theme we10x 0f52ff2dce554146f8f76ab2c7a5968fd773400d
 installer We10X bash "$T/we10x/install.sh" -d "$ICONES"

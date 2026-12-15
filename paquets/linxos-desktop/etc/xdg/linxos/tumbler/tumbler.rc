@@ -1,0 +1,46 @@
+# Lynx OS : vignettes locales légères uniquement.
+# Conserve les vignettes d'images (Pixbuf, JPEG) et de lanceurs .desktop ;
+# désactive les greffons lourds (GStreamer, Poppler, RAW, ODF) et la recherche
+# de pochettes en ligne (CoverThumbnailer, confidentialité et hors ligne).
+
+[DesktopThumbnailer]
+Disabled=false
+Priority=1
+Locations=
+MaxFileSize=0
+
+[PixbufThumbnailer]
+Disabled=false
+Priority=2
+Locations=
+MaxFileSize=52428800
+
+[JPEGThumbnailer]
+Disabled=false
+Priority=3
+Locations=
+MaxFileSize=52428800
+
+[CoverThumbnailer]
+Disabled=true
+
+[GstThumbnailer]
+Disabled=true
+
+[PopplerThumbnailer]
+Disabled=true
+
+[FontThumbnailer]
+Disabled=true
+
+[OdfThumbnailer]
+Disabled=true
+
+[RawThumbnailer]
+Disabled=true
+
+[FfmpegThumbnailer]
+Disabled=true
+
+[GepubThumbnailer]
+Disabled=true

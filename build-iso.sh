@@ -21,7 +21,7 @@ sudo podman run --rm --privileged --network host \
     paquets/preparer-iso.sh
     lb clean   # garde cache/ : les paquets déjà téléchargés ne sont pas retéléchargés
     lb config
-    MKSQUASHFS_OPTIONS="-b 1M" lb build
+    MKSQUASHFS_OPTIONS="-comp xz -Xbcj x86 -b 1M" lb build
   '
 
 ISO=$(ls -1 linxos*.iso 2>/dev/null | head -1 || true)

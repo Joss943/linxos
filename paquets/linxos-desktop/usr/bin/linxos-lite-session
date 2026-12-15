@@ -6,6 +6,11 @@ export XDG_SESSION_DESKTOP=linxos-lite
 export DESKTOP_SESSION=linxos-lite
 # Thème GTK, icônes et police des applications (fichier gtk-3.0/settings.ini de ce dossier)
 export XDG_CONFIG_DIRS="/etc/xdg/linxos-lite:/etc/xdg/linxos:${XDG_CONFIG_DIRS:-/etc/xdg}"
+# Réglages mémoire glibc + AT-SPI hors lecteur d'écran
+export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
+export MALLOC_TRIM_THRESHOLD_="${MALLOC_TRIM_THRESHOLD_:-65536}"
+export MALLOC_MMAP_THRESHOLD_="${MALLOC_MMAP_THRESHOLD_:-65536}"
+[ -e "${HOME:-}/.config/linxos/accessibilite" ] || export NO_AT_BRIDGE="${NO_AT_BRIDGE:-1}"
 
 # Profil Enlightenment « lynx », créé une fois à partir du profil « standard »
 # (cela évite l'assistant de premier lancement). L'utilisateur peut ensuite le modifier.
@@ -16,10 +21,11 @@ if [ ! -f "$P/linxos-v1" ] && [ -f "$S/e.cfg" ] && command -v eet >/dev/null; th
   cp -f "$S"/*.cfg "$P/"
   T=$(mktemp)
   if eet -d "$P/e.cfg" config "$T"; then
-    # Modules inutiles ici, coupés pour économiser la mémoire
+    # Modules invisibles ou remplacés par les outils Lynx (Thunar, NetworkManager…),
+    # coupés pour réduire la RAM sans modifier l'identité visuelle de Lite.
     awk '
       /"name" string:/ { nom = $0 }
-      /"enabled" uchar: 1;/ && nom ~ /"(connman|bluez5|temperature|cpufreq|music-control|shot|everything|xkbswitch)"/ { sub(/uchar: 1/, "uchar: 0") }
+      /"enabled" uchar: 1;/ && nom ~ /"(connman|bluez5|temperature|cpufreq|music-control|shot|everything|xkbswitch|fileman|fileman_opinfo|packagekit|geolocation|quickaccess|vkbd|tiling)"/ { sub(/uchar: 1/, "uchar: 0") }
       /"icon_theme" string:/ { sub(/string: ".*"/, "string: \"Conflux\"") }
       /"xsettings.enabled" uchar:/ { sub(/uchar: [0-9]+/, "uchar: 0") }
       { print }

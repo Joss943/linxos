@@ -4,3 +4,13 @@ case ":${XDG_CONFIG_DIRS:-}:" in
   *:/etc/xdg/linxos:*) ;;
   *) XDG_CONFIG_DIRS="/etc/xdg/linxos:${XDG_CONFIG_DIRS:-/etc/xdg}"; export XDG_CONFIG_DIRS ;;
 esac
+# Optimisation mémoire glibc : borne les arenas par thread et rend au noyau les
+# gros tampons libérés (fonds d'écran, icônes, parseurs CSS/XML au démarrage).
+export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
+export MALLOC_TRIM_THRESHOLD_="${MALLOC_TRIM_THRESHOLD_:-65536}"
+export MALLOC_MMAP_THRESHOLD_="${MALLOC_MMAP_THRESHOLD_:-65536}"
+# Ne pas charger le pont AT-SPI dans chaque processus GTK sans lecteur d'écran
+# (réactivable via ~/.config/linxos/accessibilite).
+if [ ! -e "${HOME:-}/.config/linxos/accessibilite" ]; then
+  export NO_AT_BRIDGE="${NO_AT_BRIDGE:-1}"
+fi

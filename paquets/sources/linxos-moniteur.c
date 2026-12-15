@@ -1,7 +1,8 @@
 /* Lynx OS : moniteur posé sur le fond d'écran (processeur, mémoire, disque,
  * réseau, batterie), pour toutes les interfaces (Expert, Windows, macOS, Lite).
- * Ultra léger : Xlib + cairo + pango, sans GTK ; une lecture de /proc toutes
- * les 2 s ; rien d'autre ne tourne. Double-clic : gestionnaire des tâches.
+ * Ultra léger : Xlib + cairo seul (sans GTK, Pango ni GLib) ; surface réutilisée
+ * entre les rafraîchissements ; une lecture de /proc toutes les 2 s.
+ * Double-clic : gestionnaire des tâches.
  *
  *   linxos-moniteur                  démarre (remplace celui déjà ouvert)
  *   ~/.config/linxos/sans-moniteur   s'il existe, le moniteur ne démarre pas
@@ -12,7 +13,7 @@
 #include <X11/extensions/shape.h>
 #include <cairo.h>
 #include <cairo-xlib.h>
-#include <pango/pangocairo.h>
+#include <malloc.h>
 #include <math.h>
 #include <poll.h>
 #include <stdio.h>
@@ -31,14 +32,18 @@ typedef struct { double r, g, b, a; } Couleur;
 static struct {
     Couleur fond, texte, discret, piste, accent, alerte;
     double rayon;
-    const char *police, *police_gras;
+    const char *police;
     int clair;
 } S;
 
 static Display *d;
 static Window w;
 static Visual *visuel;
-static int prof, larg = LARGEUR, haut = 10, ecran;
+static GC gc;
+static Pixmap buf_pm = None;
+static cairo_surface_t *buf_surf = NULL;
+static cairo_t *buf_cr = NULL;
+static int prof, larg = LARGEUR, haut = 0, ecran;
 static Atom a_cm, a_workarea;
 
 /* ------------------------------------------------------------ mesures */
@@ -138,21 +143,33 @@ static void debit(double o, char *b, size_t n) {
 static Couleur hex(unsigned v, double a) { return (Couleur){((v >> 16) & 255) / 255.0, ((v >> 8) & 255) / 255.0, (v & 255) / 255.0, a}; }
 
 static void choisir_style(void) {
-    char b[64] = "", chemin[512];
+    char b[64] = "", var[32] = "", chemin[512];
     const char *h = getenv("HOME"), *x = getenv("XDG_CURRENT_DESKTOP");
     snprintf(chemin, sizeof chemin, "%s/.config/linxos/interface", h ? h : "");
     lire(chemin, b, sizeof b);
     b[strcspn(b, "\n")] = 0;
+    snprintf(chemin, sizeof chemin, "%s/.config/linxos/variante-appliquee", h ? h : "");
+    lire(chemin, var, sizeof var);
+    var[strcspn(var, "\n")] = 0;
+    int sombre = !strcmp(var, "sombre");
     if (x && strstr(x, "Lite")) strcpy(b, "lite");
-    S.police = "Inter 9.5"; S.police_gras = "Inter Semi-Bold 10";
-    if (!strcmp(b, "windows")) {           /* Windows 11 : widget clair « Mica » */
-        S.fond = hex(0xf3f3f3, 0.78); S.texte = hex(0x1b1b1b, 1); S.discret = hex(0x5f5f5f, 1);
-        S.piste = hex(0x000000, 0.09); S.accent = hex(0x0067c0, 1); S.rayon = 8; S.clair = 1;
-        S.police = "Segoe UI, Inter 9.5"; S.police_gras = "Segoe UI Semibold, Inter Semi-Bold 10";
-    } else if (!strcmp(b, "macos")) {      /* macOS : widget givré aux grands coins arrondis */
-        S.fond = hex(0xffffff, 0.62); S.texte = hex(0x1d1d1f, 1); S.discret = hex(0x6e6e73, 1);
-        S.piste = hex(0x000000, 0.08); S.accent = hex(0x007aff, 1); S.rayon = 22; S.clair = 1;
-        S.police = "SF Pro Text, Inter 9.5"; S.police_gras = "SF Pro Text Semibold, Inter Semi-Bold 10";
+    S.police = "Inter";
+    if (!strcmp(b, "windows")) {           /* Windows 11 : Mica clair ou sombre */
+        if (sombre) {
+            S.fond = hex(0x202024, 0.82); S.texte = hex(0xf3f3f3, 1); S.discret = hex(0xb4b4bc, 1);
+            S.piste = hex(0xffffff, 0.12); S.accent = hex(0x4cc2ff, 1); S.rayon = 8; S.clair = 0;
+        } else {
+            S.fond = hex(0xf3f3f3, 0.78); S.texte = hex(0x1b1b1b, 1); S.discret = hex(0x5f5f5f, 1);
+            S.piste = hex(0x000000, 0.09); S.accent = hex(0x0067c0, 1); S.rayon = 8; S.clair = 1;
+        }
+    } else if (!strcmp(b, "macos")) {      /* macOS : widget givré clair ou sombre */
+        if (sombre) {
+            S.fond = hex(0x1c1c22, 0.74); S.texte = hex(0xf2f2f7, 1); S.discret = hex(0xa4a4b0, 1);
+            S.piste = hex(0xffffff, 0.12); S.accent = hex(0x0a84ff, 1); S.rayon = 22; S.clair = 0;
+        } else {
+            S.fond = hex(0xffffff, 0.62); S.texte = hex(0x1d1d1f, 1); S.discret = hex(0x6e6e73, 1);
+            S.piste = hex(0x000000, 0.08); S.accent = hex(0x007aff, 1); S.rayon = 22; S.clair = 1;
+        }
     } else {                               /* Expert et Lite : sombre */
         S.fond = hex(0x1e1e24, 0.72); S.texte = hex(0xf2f2f2, 1); S.discret = hex(0xa8a8b3, 1);
         S.piste = hex(0xffffff, 0.12); S.accent = hex(0x4c9bff, 1); S.rayon = 14; S.clair = 0;
@@ -171,24 +188,24 @@ static void coins(cairo_t *cr, double x, double y, double l, double h, double r)
     cairo_close_path(cr);
 }
 
-static void couleur(cairo_t *cr, Couleur c, double opaque) { cairo_set_source_rgba(cr, c.r, c.g, c.b, opaque ? 1 : c.a); }
+static void couleur(cairo_t *cr, Couleur c, int opaque) { cairo_set_source_rgba(cr, c.r, c.g, c.b, opaque ? 1.0 : c.a); }
 
-static void texte(cairo_t *cr, PangoLayout *l, const char *police, const char *t, Couleur c, double x, double y, int droite) {
-    PangoFontDescription *f = pango_font_description_from_string(police);
-    pango_layout_set_font_description(l, f);
-    pango_font_description_free(f);
-    pango_layout_set_text(l, t, -1);
-    int lw, lh;
-    pango_layout_get_pixel_size(l, &lw, &lh);
+static void texte(cairo_t *cr, int gras, double taille, const char *t, Couleur c, double x, double y, int droite) {
+    cairo_select_font_face(cr, S.police, CAIRO_FONT_SLANT_NORMAL, gras ? CAIRO_FONT_WEIGHT_BOLD : CAIRO_FONT_WEIGHT_NORMAL);
+    cairo_set_font_size(cr, taille);
+    cairo_text_extents_t te;
+    cairo_font_extents_t fe;
+    cairo_text_extents(cr, t, &te);
+    cairo_font_extents(cr, &fe);
     couleur(cr, c, 0);
-    cairo_move_to(cr, droite ? x - lw : x, y);
-    pango_cairo_show_layout(cr, l);
+    cairo_move_to(cr, droite ? x - te.x_advance : x, y + fe.ascent);
+    cairo_show_text(cr, t);
 }
 
 /* Une ligne : libellé, valeur à droite, barre dessous (frac < 0 : pas de barre) */
-static double ligne(cairo_t *cr, PangoLayout *l, double y, const char *nom, const char *val, double frac) {
-    texte(cr, l, S.police, nom, S.discret, 18, y, 0);
-    texte(cr, l, S.police_gras, val, S.texte, larg - 18, y - 1, 1);
+static double ligne(cairo_t *cr, double y, const char *nom, const char *val, double frac) {
+    texte(cr, 0, 12.5, nom, S.discret, 18, y, 0);
+    texte(cr, 1, 13.0, val, S.texte, larg - 18, y - 0.5, 1);
     y += 21;
     if (frac >= 0) {
         if (frac > 1) frac = 1;
@@ -203,41 +220,31 @@ static double ligne(cairo_t *cr, PangoLayout *l, double y, const char *nom, cons
 
 static int composite(void) { return prof == 32 && a_cm != None && XGetSelectionOwner(d, a_cm) != None; }
 
-static double contenu(cairo_t *cr) {
-    PangoLayout *l = pango_cairo_create_layout(cr);
-    PangoContext *pc = pango_layout_get_context(l);
-    cairo_font_options_t *fo = cairo_font_options_create();
-    cairo_font_options_set_antialias(fo, CAIRO_ANTIALIAS_GRAY);   /* pas de sous-pixel sur fond transparent */
-    pango_cairo_context_set_font_options(pc, fo);
-    cairo_font_options_destroy(fo);
-    pango_layout_context_changed(l);
+static void contenu(cairo_t *cr) {
     char a[64], b[64], c[96];
     double y = 16;
-    texte(cr, l, S.police_gras, "Système", S.texte, 18, y, 0);
+    texte(cr, 1, 13.5, "Système", S.texte, 18, y, 0);
     y += 28;
     snprintf(a, sizeof a, temp > 0 ? "%.0f %%  ·  %.0f °C" : "%.0f %%", cpu, temp);
-    y = ligne(cr, l, y, "Processeur", a, cpu / 100.0);
+    y = ligne(cr, y, "Processeur", a, cpu / 100.0);
     go(m_tot - m_dispo, a, sizeof a); go(m_tot, b, sizeof b);
     snprintf(c, sizeof c, "%s / %s", a, b);
-    y = ligne(cr, l, y, "Mémoire", c, m_tot ? (double)(m_tot - m_dispo) / m_tot : 0);
+    y = ligne(cr, y, "Mémoire", c, m_tot ? (double)(m_tot - m_dispo) / m_tot : 0);
     go(d_libre, a, sizeof a);
     snprintf(c, sizeof c, "%s libres", a);
-    y = ligne(cr, l, y, "Disque", c, d_tot ? 1.0 - (double)d_libre / d_tot : 0);
+    y = ligne(cr, y, "Disque", c, d_tot ? 1.0 - (double)d_libre / d_tot : 0);
     debit(debit_r, a, sizeof a); debit(debit_e, b, sizeof b);
     snprintf(c, sizeof c, "↓ %s   ↑ %s", a, b);
-    y = ligne(cr, l, y, "Réseau", c, -1);
+    y = ligne(cr, y, "Réseau", c, -1);
     if (bat >= 0) {
         snprintf(c, sizeof c, en_charge ? "%d %%  ·  en charge" : "%d %%", bat);
-        y = ligne(cr, l, y, "Batterie", c, bat / 100.0);
+        y = ligne(cr, y, "Batterie", c, bat / 100.0);
     }
     int h = (int)uptime / 3600, m = (int)uptime % 3600 / 60;
     if (h >= 24) snprintf(c, sizeof c, "Allumé depuis %d j %d h", h / 24, h % 24);
     else if (h) snprintf(c, sizeof c, "Allumé depuis %d h %02d", h, m);
     else snprintf(c, sizeof c, "Allumé depuis %d min", m);
-    texte(cr, l, S.police, c, S.discret, 18, y - 2, 0);
-    y += 30;
-    g_object_unref(l);
-    return y;
+    texte(cr, 0, 12.0, c, S.discret, 18, y - 2, 0);
 }
 
 static void placer(void);
@@ -255,31 +262,38 @@ static void forme(void) {
     XFreePixmap(d, pm);
 }
 
+static void preparer_tampon(int h) {
+    if (buf_cr) { cairo_destroy(buf_cr); buf_cr = NULL; }
+    if (buf_surf) { cairo_surface_destroy(buf_surf); buf_surf = NULL; }
+    if (buf_pm != None) { XFreePixmap(d, buf_pm); buf_pm = None; }
+    haut = h;
+    XResizeWindow(d, w, larg, haut);
+    forme();
+    buf_pm = XCreatePixmap(d, w, larg, haut, prof);
+    buf_surf = cairo_xlib_surface_create(d, buf_pm, visuel, larg, haut);
+    buf_cr = cairo_create(buf_surf);
+    cairo_font_options_t *fo = cairo_font_options_create();
+    cairo_font_options_set_antialias(fo, CAIRO_ANTIALIAS_GRAY);
+    cairo_set_font_options(buf_cr, fo);
+    cairo_font_options_destroy(fo);
+    px = -1;
+    placer();
+}
+
 static void dessiner(void) {
-    /* Hauteur d'abord (mesurée sur une surface de brouillon), puis rendu sans scintillement */
-    cairo_surface_t *t = cairo_image_surface_create(CAIRO_FORMAT_A8, 1, 1);
-    cairo_t *ct = cairo_create(t);
-    int h = (int)contenu(ct);
-    cairo_destroy(ct); cairo_surface_destroy(t);
-    if (h != haut) { haut = h; XResizeWindow(d, w, larg, haut); forme(); px = -1; placer(); }
-    cairo_surface_t *s = cairo_xlib_surface_create(d, w, visuel, larg, haut);
-    cairo_t *cr = cairo_create(s);
-    cairo_push_group(cr);
+    int h = 16 + 28 + 39 * 3 + 34 + (bat >= 0 ? 39 : 0) + 30;
+    if (h != haut || !buf_cr) preparer_tampon(h);
     int opaque = !composite();      /* sans compositeur, pas de transparence : fond plein */
-    cairo_set_operator(cr, CAIRO_OPERATOR_SOURCE);
-    couleur(cr, S.fond, opaque); cairo_paint(cr);
-    cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
+    cairo_set_operator(buf_cr, CAIRO_OPERATOR_SOURCE);
+    couleur(buf_cr, S.fond, opaque); cairo_paint(buf_cr);
+    cairo_set_operator(buf_cr, CAIRO_OPERATOR_OVER);
     /* liseré discret */
-    cairo_set_source_rgba(cr, S.clair ? 0 : 1, S.clair ? 0 : 1, S.clair ? 0 : 1, S.clair ? 0.08 : 0.10);
-    cairo_set_line_width(cr, 1);
-    coins(cr, 0.5, 0.5, larg - 1, haut - 1, S.rayon); cairo_stroke(cr);
-    contenu(cr);
-    cairo_pop_group_to_source(cr);
-    cairo_set_operator(cr, CAIRO_OPERATOR_SOURCE);
-    cairo_paint(cr);
-    cairo_destroy(cr);
-    cairo_surface_flush(s);
-    cairo_surface_destroy(s);
+    cairo_set_source_rgba(buf_cr, S.clair ? 0 : 1, S.clair ? 0 : 1, S.clair ? 0 : 1, S.clair ? 0.08 : 0.10);
+    cairo_set_line_width(buf_cr, 1);
+    coins(buf_cr, 0.5, 0.5, larg - 1, haut - 1, S.rayon); cairo_stroke(buf_cr);
+    contenu(buf_cr);
+    cairo_surface_flush(buf_surf);
+    XCopyArea(d, buf_pm, w, gc, 0, 0, larg, haut, 0, 0);
     XFlush(d);
 }
 
@@ -354,8 +368,9 @@ int main(void) {
     if (argb && vi) XFree(vi);
     XSetWindowAttributes at = {.colormap = cm, .border_pixel = 0, .background_pixel = 0,
                                .event_mask = ExposureMask | ButtonPressMask};
-    w = XCreateWindow(d, racine, 0, 0, larg, haut, 0, prof, InputOutput, visuel,
+    w = XCreateWindow(d, racine, 0, 0, larg, 10, 0, prof, InputOutput, visuel,
                       CWColormap | CWBorderPixel | CWBackPixel | CWEventMask, &at);
+    gc = XCreateGC(d, w, 0, NULL);
     XSetSelectionOwner(d, a_moi, w, CurrentTime);
     XStoreName(d, w, "Moniteur système");
     XClassHint ch = {"linxos-moniteur", "Linxos-moniteur"};
@@ -379,6 +394,7 @@ int main(void) {
     mesurer();
     haut = 0;
     dessiner();
+    malloc_trim(0);
     placer();
     XMapWindow(d, w);
     XSync(d, False);

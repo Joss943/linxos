@@ -87,7 +87,7 @@ jobs:
               nft -c -f paquets/linxos-base/usr/share/linxos/parefeu.nft
               paquets/preparer-iso.sh "$(cat paquets/VERSION)~iso${{ github.run_number }}"
               lb config
-              MKSQUASHFS_OPTIONS="-b 1M" lb build
+              MKSQUASHFS_OPTIONS="-comp xz -Xbcj x86 -b 1M" lb build
             '
           sudo chown -R "$(id -u):$(id -g)" .
           stat -c '%n %s octets' linxos*.iso
