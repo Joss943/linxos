@@ -6,7 +6,7 @@
 #                               bilan enregistré dans /var/log/linxos/rapport-sante.txt
 set -uo pipefail
 case "${1:-}" in
-  --etat|--materiel|--journaux-anciens|--ports|--historique|--export|--help)
+  --etat|--materiel|--securite|--disque|--batterie|--journaux-anciens|--ports|--historique|--export|--help)
     exec /usr/libexec/linxos/linxos-diagnostic "$@" ;;
 esac
 export LC_ALL=C.UTF-8

@@ -1,0 +1,98 @@
+#!/bin/bash
+# Lynx OS : export et import hors ligne du profil utilisateur (migration PC à PC sans cloud).
+# Exporte les réglages Lynx (~/.config/linxos/* et raccourcis Xfce) dans une archive .tar.zst,
+# optionnellement chiffrée en AES-256-CBC (PBKDF2) avec OpenSSL.
+#   linxos-profil-sync --exporter FICHIER [--chiffrer]
+#   linxos-profil-sync --importer FICHIER
+#   linxos-profil-sync --verifier FICHIER
+#   linxos-profil-sync --help
+set -euo pipefail
+
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
+ELEMENTS=(
+  "linxos/interface"
+  "linxos/variante"
+  "linxos/moniteur-preference"
+  "linxos/mosaique-marge"
+  "linxos/snippets.toml"
+  "linxos/actions.toml"
+  "linxos/reseau-profils.toml"
+  "linxos/espaces"
+  "xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml"
+)
+
+exporter() {
+  local dest="${1:-}" chiffrer="${2:-}"
+  [ -n "$dest" ] || { echo "Fichier de sortie requis." >&2; exit 2; }
+  [ ! -e "$dest" ] || { echo "Refus d'écraser un fichier existant : $dest" >&2; exit 1; }
+  local presents=() e
+  for e in "${ELEMENTS[@]}"; do
+    [ -e "$CONF/$e" ] && presents+=("$e")
+  done
+  if [ "${#presents[@]}" -eq 0 ]; then
+    echo "Aucun réglage Lynx trouvé dans $CONF." >&2
+    exit 1
+  fi
+  umask 077
+  local flag="--zstd"
+  command -v zstd >/dev/null 2>&1 || flag="-z"
+  if [ "$chiffrer" = --chiffrer ]; then
+    tar -C "$CONF" "$flag" -cf - "${presents[@]}" | openssl enc -aes-256-cbc -pbkdf2 -salt -out "$dest"
+  else
+    tar -C "$CONF" "$flag" -cf "$dest" "${presents[@]}"
+  fi
+  echo "Profil exporté (${#presents[@]} élément(s)) : $dest"
+}
+
+tar_flag_pour() {
+  local f="$1"
+  if head -c 2 "$f" | od -An -tx1 | tr -d ' \n' | grep -q '^1f8b'; then
+    echo "-z"
+  else
+    echo "--zstd"
+  fi
+}
+
+verifier() {
+  local src="${1:-}"
+  [ -f "$src" ] || { echo "Archive introuvable : $src" >&2; exit 1; }
+  if head -c 8 "$src" | grep -q '^Salted__'; then
+    echo "Archive chiffrée OpenSSL AES-256 (mot de passe requis à l'import)."
+    return 0
+  fi
+  tar "$(tar_flag_pour "$src")" -tf "$src"
+}
+
+importer() {
+  local src="${1:-}"
+  [ -f "$src" ] || { echo "Archive introuvable : $src" >&2; exit 1; }
+  mkdir -p "$CONF"
+  local tmp; tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
+  if head -c 8 "$src" | grep -q '^Salted__'; then
+    openssl enc -d -aes-256-cbc -pbkdf2 -in "$src" -out "$tmp/dec.tar"
+    tar "$(tar_flag_pour "$tmp/dec.tar")" -xf "$tmp/dec.tar" -C "$tmp"
+  else
+    tar "$(tar_flag_pour "$src")" -xf "$src" -C "$tmp"
+  fi
+  # N'accepter que des fichiers dans la liste blanche (aucune traversée de chemin)
+  local e n=0
+  for e in "${ELEMENTS[@]}"; do
+    if [ -e "$tmp/$e" ]; then
+      mkdir -p "$CONF/$(dirname "$e")"
+      cp -a -- "$tmp/$e" "$CONF/$e"
+      n=$((n + 1))
+    fi
+  done
+  echo "Profil importé ($n élément(s)). Relance « linxos-interface \$(linxos-interface --actuelle) » si tu as changé d'interface."
+}
+
+case "${1:-}" in
+  --help|-h)
+    echo "Usage : linxos-profil-sync --exporter FICHIER [--chiffrer] | --importer FICHIER | --verifier FICHIER" ;;
+  --exporter) exporter "${2:-}" "${3:-}" ;;
+  --importer) importer "${2:-}" ;;
+  --verifier) verifier "${2:-}" ;;
+  *) echo "Usage : linxos-profil-sync --exporter FICHIER [--chiffrer] | --importer FICHIER | --verifier FICHIER" >&2; exit 2 ;;
+esac
+exit 0

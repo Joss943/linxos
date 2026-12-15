@@ -29,6 +29,7 @@ jobs:
           apt-get install -y --no-install-recommends mesa-vulkan-drivers
           # Les paquets Lynx de la branche testée, pas ceux déjà publiés
           bash tests/moniteur.sh
+          python3 paquets/generer-torrent.py --test
           cargo test --offline --manifest-path rust/linxos-lanceur/Cargo.toml
           paquets/build-debs.sh "$(cat paquets/VERSION)~apercu"
           bash paquets/applications.sh dist

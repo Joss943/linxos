@@ -1,0 +1,71 @@
+#!/bin/bash
+# Lynx OS : gestionnaire de mises à jour transparent avec instantané Btrfs automatique.
+#   linxos-maj --verifier     liste les paquets à mettre à jour (sécurité mise en évidence)
+#   linxos-maj --appliquer    crée un instantané Btrfs avant-maj puis lance APT + Flatpak
+#   linxos-maj --historique   affiche les 50 dernières opérations dpkg
+#   linxos-maj                interface graphique simple (Zenity)
+set -u
+
+verifier() {
+  local maj sec
+  maj=$(apt list --upgradable 2>/dev/null | tail -n +2)
+  if [ -z "$maj" ]; then
+    echo "Système à jour (aucun paquet APT en attente)."
+    return 0
+  fi
+  local nb; nb=$(printf '%s\n' "$maj" | wc -l)
+  sec=$(printf '%s\n' "$maj" | grep -c 'security' || true)
+  echo "Mises à jour APT disponibles : $nb (dont $sec correctif(s) de sécurité)"
+  printf '%s\n' "$maj" | sed 's/^/  • /'
+  if command -v flatpak >/dev/null 2>&1; then
+    local fp; fp=$(flatpak remote-ls --updates --columns=application,version 2>/dev/null || true)
+    if [ -n "$fp" ]; then
+      echo
+      echo "Mises à jour Flatpak :"
+      printf '%s\n' "$fp" | sed 's/^/  • /'
+    fi
+  fi
+}
+
+appliquer() {
+  if [ "$(id -u)" -ne 0 ]; then
+    exec xfce4-terminal --title="Mises à jour Lynx OS" --geometry=100x34 -x sh -c \
+      'pkexec /usr/bin/linxos-maj --appliquer; flatpak update -y 2>/dev/null || true; echo; read -r -p "Terminé. Appuie sur Entrée pour fermer " _'
+  fi
+  if /usr/sbin/linxos-instantane disponible >/dev/null 2>&1; then
+    echo "==> Création de l'instantané Btrfs de sécurité avant mise à jour…"
+    /usr/sbin/linxos-instantane creer avant-maj || true
+  fi
+  echo "==> Mise à jour de la liste des paquets…"
+  apt-get update
+  echo "==> Installation des mises à jour…"
+  apt-get full-upgrade -y
+  echo "Mises à jour appliquées le $(date '+%Y-%m-%d %H:%M'). En cas de souci, choisis « Instantanés de Lynx OS » au démarrage."
+}
+
+interface_gui() {
+  local resume
+  resume=$(verifier)
+  if printf '%s' "$resume" | grep -q "Système à jour"; then
+    zenity --question --width=460 --title="Mises à jour Lynx OS" \
+      --ok-label="Actualiser les dépôts" --cancel-label="Fermer" \
+      --text="$resume\n\nSouhaites-tu actualiser la liste des paquets maintenant ?" || exit 0
+    appliquer
+  else
+    zenity --question --width=580 --title="Mises à jour Lynx OS" \
+      --ok-label="Instantané + Mettre à jour" --cancel-label="Plus tard" \
+      --text="$resume\n\nUn instantané Btrfs automatique est créé avant toute modification pour permettre un retour arrière instantané." || exit 0
+    appliquer
+  fi
+}
+
+case "${1:-}" in
+  --help|-h)
+    echo "Usage : linxos-maj [--verifier | --appliquer | --historique]" ;;
+  --verifier) verifier ;;
+  --appliquer) appliquer ;;
+  --historique) exec /usr/bin/linxos-docteur --historique ;;
+  "") interface_gui ;;
+  *) echo "Option inconnue : $1" >&2; exit 2 ;;
+esac
+exit 0

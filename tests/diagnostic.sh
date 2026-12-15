@@ -22,4 +22,39 @@ grep -q '^Processeur = ' "$tmp/mat-fr"
 grep -q '^Mémoire vive = ' "$tmp/mat-fr"
 LC_ALL=fr_FR.UTF-8 linxos-docteur --journaux-anciens > "$tmp/jlog"
 test -s "$tmp/jlog"
+LC_ALL=fr_FR.UTF-8 linxos-docteur --securite > "$tmp/sec-fr"
+grep -q 'Synthèse sécurité' "$tmp/sec-fr"
+LC_ALL=C linxos-docteur --securite > "$tmp/sec-en"
+grep -q 'Security summary' "$tmp/sec-en"
+LC_ALL=fr_FR.UTF-8 linxos-docteur --disque > "$tmp/dk"
+grep -q 'Racine /' "$tmp/dk"
+LC_ALL=fr_FR.UTF-8 linxos-docteur --batterie > "$tmp/bat"
+test -s "$tmp/bat"
+# Tests des outils Bloc B / Bloc C hors ligne
+linxos-lanceur snippets | grep -q 'Date du jour'
+linxos-lanceur snippet-texte date | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+linxos-lanceur emojis fusee | grep -q '🚀'
+HOME="$tmp/home" linxos-actions --lister | grep -q 'concentration'
+HOME="$tmp/home" linxos-actions --init > /dev/null
+test -s "$tmp/home/.config/linxos/actions.toml"
+linxos-profil-reseau --actuel | grep -Eq '^(maison|bureau|public)$'
+linxos-energie etat | grep -Eq '^(performance|equilibre|economie)$'
+linxos-maj --help | grep -q -- '--verifier'
+# Test restauration fichier par fichier sur instantané synthétique
+mkdir -p "$tmp/snaps/1/etc"
+printf 'date=2026-12-15 10:00\nraison=installation\n' > "$tmp/snaps/1.info"
+printf 'contenu-temoin\n' > "$tmp/snaps/1/etc/exemple.conf"
+LINXOS_INSTANTANES_DIR="$tmp/snaps" linxos-restaurer-fichier --lister | grep -q '^1	'
+LINXOS_INSTANTANES_DIR="$tmp/snaps" linxos-restaurer-fichier --chercher exemple | grep -q '/etc/exemple.conf'
+LINXOS_INSTANTANES_DIR="$tmp/snaps" linxos-restaurer-fichier --restaurer 1 /etc/exemple.conf "$tmp/restaure.conf"
+grep -Fx 'contenu-temoin' "$tmp/restaure.conf"
+# Test synchronisation profil hors ligne (export, vérification, import)
+mkdir -p "$tmp/h1/.config/linxos" "$tmp/h2/.config"
+printf 'expert\n' > "$tmp/h1/.config/linxos/interface"
+printf '4\n' > "$tmp/h1/.config/linxos/mosaique-marge"
+HOME="$tmp/h1" XDG_CONFIG_HOME="$tmp/h1/.config" linxos-profil-sync --exporter "$tmp/profil.tar.zst"
+linxos-profil-sync --verifier "$tmp/profil.tar.zst" | grep -q 'linxos/interface'
+HOME="$tmp/h2" XDG_CONFIG_HOME="$tmp/h2/.config" linxos-profil-sync --importer "$tmp/profil.tar.zst"
+grep -Fx 'expert' "$tmp/h2/.config/linxos/interface"
+grep -Fx '4' "$tmp/h2/.config/linxos/mosaique-marge"
 echo LYNX_DIAGNOSTIC_OK

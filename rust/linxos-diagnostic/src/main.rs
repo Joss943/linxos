@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 use std::env;
+use std::fmt::Write as _;
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
@@ -423,6 +424,252 @@ fn controler_journal_ancien(chemin: &Path, fr: bool) -> String {
     out
 }
 
+fn indicateur_securite(fr: bool) -> String {
+    let mut out = String::new();
+    let mut ok = 0u32;
+    let mut total = 0u32;
+    let mut ajouter = |label_fr: &str, label_en: &str, etat: Option<bool>, detail: &str| {
+        total += 1;
+        let puce = match etat {
+            Some(true) => {
+                ok += 1;
+                "OK"
+            }
+            Some(false) => "ALERTE",
+            None => "?",
+        };
+        let label = if fr { label_fr } else { label_en };
+        let _ = writeln!(out, "[{puce:6}] {label} : {detail}");
+    };
+
+    let fw = commande("systemctl", &["is-active", "linxos-parefeu.service"])
+        .is_some_and(|s| s.trim() == "active");
+    ajouter(
+        "Pare-feu (nftables)",
+        "Firewall (nftables)",
+        Some(fw),
+        if fw { "actif (refus entrant par défaut)" } else { "inactif" },
+    );
+
+    let aa = lire(Path::new("/sys/module/apparmor/parameters/enabled"))
+        .is_some_and(|s| s.trim() == "Y");
+    ajouter(
+        "AppArmor",
+        "AppArmor",
+        Some(aa),
+        if aa { "actif" } else { "inactif" },
+    );
+
+    let sb = commande("mokutil", &["--sb-state"]).map(|s| s.to_ascii_lowercase());
+    let sb_etat = sb.as_deref().and_then(|s| {
+        if s.contains("enabled") {
+            Some(true)
+        } else if s.contains("disabled") {
+            Some(false)
+        } else {
+            None
+        }
+    });
+    ajouter(
+        "Secure Boot",
+        "Secure Boot",
+        sb_etat,
+        match sb_etat {
+            Some(true) => "activé",
+            Some(false) => "désactivé",
+            None => "inconnu (BIOS ou VM)",
+        },
+    );
+
+    let dot = commande("resolvectl", &["status"]).and_then(|s| {
+        s.lines()
+            .find(|l| l.contains("DNSOverTLS"))
+            .map(|l| l.trim().to_string())
+    });
+    let dot_ok = dot
+        .as_deref()
+        .map(|s| s.contains("=yes") || s.contains("=opportunistic"));
+    ajouter(
+        "DNS chiffré (DoT)",
+        "Encrypted DNS (DoT)",
+        dot_ok,
+        dot.as_deref().unwrap_or("non configuré"),
+    );
+
+    let ssh_actif = commande("systemctl", &["is-active", "ssh.service"])
+        .is_some_and(|s| s.trim() == "active");
+    ajouter(
+        "Serveur SSH",
+        "SSH server",
+        Some(!ssh_actif),
+        if ssh_actif { "actif (réseau local)" } else { "fermé" },
+    );
+
+    let profil = lire(Path::new("/etc/linxos/profil-reseau"))
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "maison".into());
+    ajouter("Profil réseau", "Network profile", Some(true), &profil);
+
+    let ports = commande("ss", &["-lntuH"])
+        .map(|s| s.lines().filter(|l| !l.trim().is_empty()).count())
+        .unwrap_or(0);
+    let ports_txt = format!("{ports}");
+    ajouter(
+        "Ports locaux en écoute",
+        "Listening local sockets",
+        Some(ports <= 12),
+        &ports_txt,
+    );
+
+    let snaps = Path::new("/.instantanes").is_dir();
+    ajouter(
+        "Instantanés Btrfs",
+        "Btrfs snapshots",
+        Some(snaps),
+        if snaps { "disponibles" } else { "non montés" },
+    );
+
+    let _ = writeln!(
+        out,
+        "{}",
+        if fr {
+            format!("Synthèse sécurité : {ok}/{total} points conformes.")
+        } else {
+            format!("Security summary: {ok}/{total} checks passed.")
+        }
+    );
+    out
+}
+
+fn taille_dossier_kio(p: &Path) -> u64 {
+    commande("du", &["-sk", &p.to_string_lossy()])
+        .and_then(|s| s.split_whitespace().next()?.parse::<u64>().ok())
+        .unwrap_or(0)
+}
+
+fn estimer_saturation_jours(libre_mio: u64, usage_jour_mio: u64) -> Option<u64> {
+    if usage_jour_mio == 0 {
+        return None;
+    }
+    Some(libre_mio / usage_jour_mio)
+}
+
+fn bilan_disque(fr: bool) -> String {
+    let mut out = String::new();
+    let df = commande("df", &["-BM", "--output=size,used,avail,pcent,fstype", "/"]);
+    let mut libre_mio = 0u64;
+    let mut pct = 0u64;
+    if let Some(txt) = df {
+        if let Some(l) = txt.lines().nth(1) {
+            let cols: Vec<_> = l.split_whitespace().collect();
+            if cols.len() >= 5 {
+                libre_mio = cols[2].trim_end_matches('M').parse().unwrap_or(0);
+                pct = cols[3].trim_end_matches('%').parse().unwrap_or(0);
+                let _ = writeln!(
+                    out,
+                    "{} : {} utilisés / {} ({} libre, {}, {})",
+                    if fr { "Racine /" } else { "Root /" },
+                    cols[1],
+                    cols[0],
+                    cols[2],
+                    cols[3],
+                    cols[4]
+                );
+            }
+        }
+    }
+    let nb_snaps = fs::read_dir("/.instantanes")
+        .ok()
+        .map(|it| {
+            it.flatten()
+                .filter(|e| e.file_name().to_string_lossy().ends_with(".info"))
+                .count()
+        })
+        .unwrap_or(0);
+    let _ = writeln!(
+        out,
+        "{} : {nb_snaps}",
+        if fr { "Instantanés Btrfs" } else { "Btrfs snapshots" }
+    );
+    let apt_mo = taille_dossier_kio(Path::new("/var/cache/apt/archives")) / 1024;
+    let log_mo = taille_dossier_kio(Path::new("/var/log/journal")) / 1024;
+    let _ = writeln!(
+        out,
+        "{} : APT {apt_mo} Mo · Journal {log_mo} Mo",
+        if fr { "Caches système" } else { "System caches" }
+    );
+    if pct >= 85 {
+        let _ = writeln!(
+            out,
+            "{}",
+            if fr {
+                "ALERTE : disque presque plein (≥ 85 %). Lance « linxos-nettoyage »."
+            } else {
+                "WARNING: disk nearly full (>= 85%). Run 'linxos-nettoyage'."
+            }
+        );
+    } else if libre_mio > 0 {
+        if let Some(jours) = estimer_saturation_jours(libre_mio, 120) {
+            let _ = writeln!(
+                out,
+                "{}",
+                if fr {
+                    format!("Marge estimée (~120 Mo/jour) : environ {jours} jour(s) avant saturation.")
+                } else {
+                    format!("Estimated headroom (~120 MB/day): ~{jours} day(s) before full.")
+                }
+            );
+        }
+    }
+    out
+}
+
+fn bilan_batterie(fr: bool) -> String {
+    let mut out = String::new();
+    let mut trouvee = false;
+    if let Ok(entries) = fs::read_dir("/sys/class/power_supply") {
+        let mut chemins: Vec<_> = entries.flatten().map(|e| e.path()).collect();
+        chemins.sort();
+        for p in chemins {
+            if lire(&p.join("type")).as_deref().map(str::trim) != Some("Battery") {
+                continue;
+            }
+            trouvee = true;
+            let nom = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            let cap = lire(&p.join("capacity")).map(|s| s.trim().to_string()).unwrap_or_else(|| "?".into());
+            let st = lire(&p.join("status")).map(|s| s.trim().to_string()).unwrap_or_else(|| "?".into());
+            let cycles = lire(&p.join("cycle_count")).map(|s| s.trim().to_string()).filter(|s| s != "0");
+            let seuil = lire(&p.join("charge_control_end_threshold")).map(|s| s.trim().to_string());
+            let full = lire(&p.join("energy_full"))
+                .or_else(|| lire(&p.join("charge_full")))
+                .and_then(|s| s.trim().parse::<u64>().ok());
+            let design = lire(&p.join("energy_full_design"))
+                .or_else(|| lire(&p.join("charge_full_design")))
+                .and_then(|s| s.trim().parse::<u64>().ok());
+            let sante_txt = match full.zip(design).and_then(|(a, b)| sante(a, b)) {
+                Some(pct) => format!("{pct} %"),
+                None => if fr { "inconnue".into() } else { "unknown".into() },
+            };
+            let _ = writeln!(out, "{nom} : {cap} % ({st}) · {} {sante_txt}", if fr { "santé" } else { "health" });
+            if let Some(c) = cycles {
+                let _ = writeln!(out, "  {} : {c}", if fr { "Cycles" } else { "Cycle count" });
+            }
+            if let Some(s) = seuil {
+                let _ = writeln!(out, "  {} : {s} %", if fr { "Seuil de charge max" } else { "Charge stop threshold" });
+            }
+        }
+    }
+    if !trouvee {
+        out.push_str(if fr {
+            "Aucune batterie détectée (ordinateur fixe ou machine virtuelle).\n"
+        } else {
+            "No battery detected (desktop or virtual machine).\n"
+        });
+    }
+    out
+}
+
 // Le journal dpkg enregistre une ligne par paquet. Ignorer les commandes APT.
 fn operation(l: &str, fr: bool) -> Option<String> {
     let mut it = l.split_whitespace();
@@ -503,6 +750,9 @@ fn main() -> io::Result<()> {
     match args.first().map(String::as_str) {
         Some("--etat") if args.len() == 1 => print!("{}", rapport(fr)),
         Some("--materiel") if args.len() == 1 => print!("{}", materiel(fr)),
+        Some("--securite") if args.len() == 1 => print!("{}", indicateur_securite(fr)),
+        Some("--disque") if args.len() == 1 => print!("{}", bilan_disque(fr)),
+        Some("--batterie") if args.len() == 1 => print!("{}", bilan_batterie(fr)),
         Some("--journaux-anciens") if args.len() == 1 => {
             print!(
                 "{}",
@@ -524,12 +774,12 @@ fn main() -> io::Result<()> {
             println!("{ss}");
         }
         Some("--help") => println!(
-            "linxos-docteur [--corriger | --etat | --materiel | --journaux-anciens | --export {} | --historique | --ports]",
+            "linxos-docteur [--corriger | --etat | --materiel | --securite | --disque | --batterie | --journaux-anciens | --export {} | --historique | --ports]",
             if fr { "FICHIER" } else { "FILE" }
         ),
         _ => {
             eprintln!(
-                "linxos-docteur --etat | --materiel | --journaux-anciens | --export {} | --historique | --ports",
+                "linxos-docteur --etat | --materiel | --securite | --disque | --batterie | --journaux-anciens | --export {} | --historique | --ports",
                 if fr { "FICHIER" } else { "FILE" }
             );
             std::process::exit(2);
@@ -604,5 +854,15 @@ mod tests {
         assert!(!bilan_ok.contains("ALERTE"));
 
         fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    fn estimation_disque_et_securite() {
+        assert_eq!(estimer_saturation_jours(12000, 120), Some(100));
+        assert_eq!(estimer_saturation_jours(12000, 0), None);
+        let s = indicateur_securite(true);
+        assert!(s.contains("Synthèse sécurité"));
+        let b = bilan_batterie(false);
+        assert!(!b.is_empty());
     }
 }

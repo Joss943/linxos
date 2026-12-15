@@ -1,0 +1,106 @@
+#!/bin/bash
+# Lynx OS : restauration fichier par fichier depuis les instantanés Btrfs (façon Time Machine).
+# Permet de parcourir, prévisualiser et restaurer un fichier système précis sans revenir
+# sur l'ensemble du système.
+#   linxos-restaurer-fichier --lister                     liste les instantanés disponibles
+#   linxos-restaurer-fichier --chercher MOTIF [SNAP_ID]   cherche un fichier dans les instantanés
+#   linxos-restaurer-fichier --restaurer ID CHEMIN [DEST] restaure un fichier précis
+#   linxos-restaurer-fichier                              assistant graphique (Zenity)
+set -u
+BASE="${LINXOS_INSTANTANES_DIR:-/.instantanes}"
+
+lister_snaps() {
+  [ -d "$BASE" ] || { echo "Aucun volume d'instantanés ($BASE)." >&2; return 1; }
+  local f id date_s raison
+  for f in "$BASE"/*.info; do
+    [ -f "$f" ] || continue
+    id=$(basename "$f" .info)
+    [ -d "$BASE/$id" ] || continue
+    date_s=$(sed -n 's/^date=//p' "$f" | head -1)
+    raison=$(sed -n 's/^raison=//p' "$f" | head -1)
+    printf '%s\t%s\t%s\n' "$id" "${date_s:-?}" "${raison:-instantané}"
+  done | sort -rn
+}
+
+chercher() {
+  local motif="${1:-}" snap="${2:-}"
+  [ -n "$motif" ] || { echo "Motif requis." >&2; exit 2; }
+  local dirs=()
+  if [ -n "$snap" ]; then
+    [ -d "$BASE/$snap" ] || { echo "Instantané introuvable : $snap" >&2; exit 1; }
+    dirs=("$BASE/$snap")
+  else
+    while IFS=$'\t' read -r id _ _; do
+      [ -d "$BASE/$id" ] && dirs+=("$BASE/$id")
+    done < <(lister_snaps)
+  fi
+  local d
+  for d in "${dirs[@]}"; do
+    local sid; sid=$(basename "$d")
+    find "$d/etc" "$d/usr/local" "$d/var/lib" -maxdepth 4 -iname "*$motif*" 2>/dev/null \
+      | head -n 40 | while IFS= read -r p; do
+        printf '%s\t/%s\n' "$sid" "${p#"$d/"}"
+      done
+  done
+}
+
+restaurer() {
+  local id="${1:-}" rel="${2:-}" dst="${3:-}"
+  [[ "$id" =~ ^[0-9]+$ ]] || { echo "Identifiant d'instantané invalide : $id" >&2; exit 2; }
+  rel="${rel#/}"
+  case "$rel" in *..*|"") echo "Chemin relatif invalide." >&2; exit 2 ;; esac
+  local src="$BASE/$id/$rel"
+  [ -e "$src" ] || { echo "Fichier introuvable dans l'instantané $id : /$rel" >&2; exit 1; }
+  if [ -z "$dst" ]; then
+    dst="$HOME/$(basename "$rel").snap$id"
+  fi
+  if [ -e "$dst" ]; then
+    echo "La destination existe déjà (aucun écrasement automatique) : $dst" >&2
+    exit 1
+  fi
+  cp -a -- "$src" "$dst"
+  echo "Restauré : $dst (depuis l'instantané $id : /$rel)"
+}
+
+assistant_gui() {
+  local snaps=()
+  while IFS=$'\t' read -r id d r; do
+    snaps+=("$id" "$d" "$r")
+  done < <(lister_snaps)
+  if [ "${#snaps[@]}" -eq 0 ]; then
+    zenity --info --width=420 --title="Restauration de fichier" \
+      --text="Aucun instantané Btrfs n'est disponible dans $BASE."
+    exit 0
+  fi
+  local sid
+  sid=$(zenity --list --width=560 --height=360 --title="Restauration fichier par fichier" \
+    --text="Choisis l'instantané à explorer (tes fichiers personnels ne sont pas modifiés) :" \
+    --column="N°" --column="Date" --column="Raison" "${snaps[@]}") || exit 0
+  [ -n "$sid" ] || exit 0
+  local src
+  src=$(zenity --file-selection --title="Choisir un fichier dans l'instantané $sid" \
+    --filename="$BASE/$sid/etc/") || exit 0
+  [ -e "$src" ] || exit 0
+  if zenity --question --width=420 --title="Aperçu avant restauration" \
+    --ok-label="Prévisualiser" --cancel-label="Restaurer directement" \
+    --text="Fichier choisi :\n$src\n\nVoulez-vous afficher un aperçu avant restauration ?"; then
+    /usr/bin/linxos-apercu "$src"
+  fi
+  local dst
+  dst=$(zenity --file-selection --save --confirm-overwrite \
+    --title="Enregistrer le fichier restauré" \
+    --filename="$HOME/$(basename "$src").snap$sid") || exit 0
+  cp -a -- "$src" "$dst"
+  notify-send -a "Lynx OS" -t 4000 "Fichier restauré" "$dst" 2>/dev/null || true
+}
+
+case "${1:-}" in
+  --help|-h)
+    echo "Usage : linxos-restaurer-fichier [--lister | --chercher MOTIF [ID] | --restaurer ID CHEMIN [DEST]]" ;;
+  --lister) lister_snaps ;;
+  --chercher) chercher "${2:-}" "${3:-}" ;;
+  --restaurer) restaurer "${2:-}" "${3:-}" "${4:-}" ;;
+  "") assistant_gui ;;
+  *) echo "Option inconnue : $1" >&2; exit 2 ;;
+esac
+exit 0
