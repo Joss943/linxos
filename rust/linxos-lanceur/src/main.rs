@@ -1,9 +1,12 @@
-//! linxos-lanceur : lanceur universel hors ligne (applications + recherche de fichiers).
+//! linxos-lanceur : lanceur universel hors ligne (applications, fichiers, snippets TOML, émojis).
 //!
 //!   linxos-lanceur liste epingles|toutes    une ligne par application (format rofi)
 //!   linxos-lanceur lancer epingles|toutes N lance la N-ième application de la liste
 //!   linxos-lanceur fichiers [REQUÊTE]       liste instantanée des fichiers du dossier personnel
 //!   linxos-lanceur ouvrir CHEMIN            ouvre un fichier avec son application par défaut
+//!   linxos-lanceur snippets [REQUÊTE]       liste les extraits TOML (~/.config/linxos/snippets.toml)
+//!   linxos-lanceur snippet-texte ID         affiche le texte expansé d'un extrait ({{date}}, {{heure}})
+//!   linxos-lanceur emojis [REQUÊTE]         liste hors ligne des émojis (FR + EN)
 //!
 //! Sécurité : aucun code non sûr, aucun shell. La ligne Exec des fichiers
 //! .desktop est découpée selon la spécification freedesktop puis passée
@@ -504,9 +507,307 @@ fn ouvrir_fichier(chemin: &Path) -> io::Result<()> {
         .map(|_| ())
 }
 
+/* ----------------------------------------------------- snippets TOML hors ligne */
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Snippet {
+    id: String,
+    titre: String,
+    texte: String,
+}
+
+fn date_utc_courante() -> (String, String) {
+    let secs = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let jours = (secs / 86_400) as i64;
+    let rem = secs % 86_400;
+    let h = rem / 3600;
+    let m = (rem % 3600) / 60;
+    // Algorithme civil de Howard Hinnant (sans dépendance externe)
+    let z = jours + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = (z - era * 146_097) as u64;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe as i64 + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let mo = if mp < 10 { mp + 3 } else { mp - 9 };
+    let an = y + if mo <= 2 { 1 } else { 0 };
+    (format!("{an:04}-{mo:02}-{d:02}"), format!("{h:02}:{m:02}"))
+}
+
+fn expanser_snippet(texte: &str) -> String {
+    let (d, h) = date_utc_courante();
+    let dh = format!("{d} {h}");
+    texte
+        .replace("{{datetime}}", &dh)
+        .replace("{{date}}", &d)
+        .replace("{{heure}}", &h)
+}
+
+fn dequoter_toml(v: &str) -> String {
+    let v = v.trim();
+    if v.len() >= 2 && v.starts_with('"') && v.ends_with('"') {
+        let mut out = String::with_capacity(v.len() - 2);
+        let mut it = v[1..v.len() - 1].chars();
+        while let Some(c) = it.next() {
+            if c == '\\' {
+                match it.next() {
+                    Some('n') => out.push('\n'),
+                    Some('t') => out.push('\t'),
+                    Some('"') => out.push('"'),
+                    Some('\\') => out.push('\\'),
+                    Some(x) => {
+                        out.push('\\');
+                        out.push(x);
+                    }
+                    None => out.push('\\'),
+                }
+            } else {
+                out.push(c);
+            }
+        }
+        return out;
+    }
+    if v.len() >= 2 && v.starts_with('\'') && v.ends_with('\'') {
+        return v[1..v.len() - 1].to_string();
+    }
+    v.to_string()
+}
+
+fn parser_snippets_toml(contenu: &str) -> Vec<Snippet> {
+    let mut res = Vec::new();
+    let mut cur: Option<Snippet> = None;
+    for ligne in contenu.lines() {
+        let l = ligne.trim();
+        if l.is_empty() || l.starts_with('#') {
+            continue;
+        }
+        if l == "[[snippet]]" {
+            if let Some(s) = cur.take() {
+                if !s.id.is_empty() && !s.texte.is_empty() {
+                    res.push(s);
+                }
+            }
+            cur = Some(Snippet {
+                id: String::new(),
+                titre: String::new(),
+                texte: String::new(),
+            });
+            continue;
+        }
+        if let Some(ref mut s) = cur {
+            if let Some((k, v)) = l.split_once('=') {
+                let val = dequoter_toml(v);
+                match k.trim() {
+                    "id" => s.id = val,
+                    "titre" | "title" => s.titre = val,
+                    "texte" | "text" => s.texte = val,
+                    _ => {}
+                }
+            }
+        }
+    }
+    if let Some(s) = cur {
+        if !s.id.is_empty() && !s.texte.is_empty() {
+            res.push(s);
+        }
+    }
+    res
+}
+
+fn snippets_defaut() -> Vec<Snippet> {
+    vec![
+        Snippet { id: "date".into(), titre: "Date du jour (AAAA-MM-JJ)".into(), texte: "{{date}}".into() },
+        Snippet { id: "horodatage".into(), titre: "Date et heure (AAAA-MM-JJ HH:MM)".into(), texte: "{{datetime}}".into() },
+        Snippet { id: "ssh-cle".into(), titre: "Générer une clé SSH Ed25519".into(), texte: "ssh-keygen -t ed25519 -C \"lynx@{{date}}\"".into() },
+        Snippet { id: "ports".into(), titre: "Lister les ports locaux ouverts".into(), texte: "ss -lntup".into() },
+        Snippet { id: "btrfs-snaps".into(), titre: "Lister les instantanés Btrfs".into(), texte: "sudo /usr/sbin/linxos-instantane lister".into() },
+        Snippet { id: "docteur".into(), titre: "Diagnostic complet hors ligne".into(), texte: "linxos-docteur --etat && linxos-docteur --materiel".into() },
+        Snippet { id: "systemd-boot".into(), titre: "Analyser le temps de démarrage".into(), texte: "systemd-analyze && systemd-analyze blame | head -20".into() },
+        Snippet { id: "sha256".into(), titre: "Vérifier une empreinte SHA-256".into(), texte: "sha256sum -c SHA256SUMS".into() },
+    ]
+}
+
+fn charger_snippets() -> Vec<Snippet> {
+    let mut liste = snippets_defaut();
+    let f = xdg("XDG_CONFIG_HOME", ".config").join("linxos").join("snippets.toml");
+    if let Ok(contenu) = fs::read_to_string(f) {
+        let persos = parser_snippets_toml(&contenu);
+        for p in persos {
+            if let Some(ex) = liste.iter_mut().find(|s| s.id == p.id) {
+                *ex = p;
+            } else {
+                liste.insert(0, p);
+            }
+        }
+    }
+    liste
+}
+
+/* ----------------------------------------------------- émojis hors ligne (FR + EN) */
+
+const EMOJIS: &[(&str, &str)] = &[
+    ("😀", "sourire content heureux smile happy grin"),
+    ("😂", "rire larmes drole lol laugh joy"),
+    ("😊", "sourire doux gentil blush warm"),
+    ("😉", "clin oeil wink"),
+    ("😎", "cool lunettes soleil sunglasses"),
+    ("🤔", "reflechir penser question thinking"),
+    ("😅", "sueur ouf soulage sweat smile"),
+    ("😍", "amour coeur yeux love heart eyes"),
+    ("🥳", "fete anniversaire celebration party"),
+    ("😴", "dormir sommeil fatigue sleep"),
+    ("🤯", "choc incroyable esprit mind blown"),
+    ("👍", "pouce haut ok bien valide thumbs up"),
+    ("👎", "pouce bas non thumbs down"),
+    ("👏", "applaudir bravo clap"),
+    ("🙌", "bravo merci victoire hands"),
+    ("🙏", "merci priere s il te plait please thanks"),
+    ("🤝", "accord poignée main deal handshake"),
+    ("💪", "force muscle courage strong"),
+    ("👋", "bonjour salut coucou wave hello"),
+    ("✌️", "paix victoire peace victory"),
+    ("❤️", "coeur rouge amour love red heart"),
+    ("🧡", "coeur orange heart"),
+    ("💙", "coeur bleu heart"),
+    ("💚", "coeur vert heart"),
+    ("🔥", "feu flamme top fire hot"),
+    ("✨", "etoiles magie propre sparkles shine"),
+    ("⭐", "etoile favori star"),
+    ("🎉", "confettis fete succes tada party"),
+    ("🚀", "fusee rapide lancement rocket fast"),
+    ("⚡", "eclair rapide energie lightning fast power"),
+    ("💡", "idee ampoule astuce idea bulb tip"),
+    ("✅", "valide coche ok succes check done"),
+    ("❌", "croix erreur echec non cross error"),
+    ("⚠️", "attention alerte avertissement warning"),
+    ("ℹ️", "info information aide"),
+    ("❓", "question interrogation aide"),
+    ("🔒", "cadenas verrou securite prive lock security"),
+    ("🔓", "deverrouille ouvert unlock"),
+    ("🔑", "cle mot de passe acces key password"),
+    ("🛡️", "bouclier pare-feu protection shield firewall"),
+    ("🐧", "linux pingouin manchot tux"),
+    ("🦊", "renard fox"),
+    ("🐱", "chat lynx felin cat"),
+    ("💻", "ordinateur portable pc laptop computer"),
+    ("🖥️", "ecran bureau ordinateur desktop monitor"),
+    ("⌨️", "clavier keyboard"),
+    ("🖱️", "souris mouse"),
+    ("📱", "telephone mobile smartphone phone"),
+    ("🔋", "batterie energie autonomie battery"),
+    ("🔌", "prise secteur cable plug"),
+    ("📡", "reseau wifi antenne signal network"),
+    ("🌐", "web internet globe monde"),
+    ("📁", "dossier repertoire fichier folder"),
+    ("📄", "document page fichier file"),
+    ("📝", "note ecrire editer memo text"),
+    ("📌", "epingle fixer pin"),
+    ("📎", "piece jointe trombone clip"),
+    ("🔍", "recherche loupe trouver search find"),
+    ("⚙️", "parametres reglages roue settings gear"),
+    ("🛠️", "outils reparation maintenance tools wrench"),
+    ("🧪", "test experience laboratoire science"),
+    ("🐛", "bug erreur insecte debug"),
+    ("📦", "paquet colis archive package box"),
+    ("🗑️", "corbeille supprimer poubelle trash delete"),
+    ("📅", "calendrier date agenda calendar"),
+    ("⏰", "horloge alarme temps reveil clock alarm"),
+    ("⏱️", "chronometre vitesse temps timer"),
+    ("📊", "graphique statistiques mesures chart stats"),
+    ("📈", "hausse progression gain chart up"),
+    ("📉", "baisse reduction baisse ram chart down"),
+    ("🎵", "musique note audio music"),
+    ("🔊", "son volume haut parleur audio volume"),
+    ("🔇", "muet silence coupe mute"),
+    ("📸", "capture photo camera screenshot"),
+    ("🎬", "video film cinema"),
+    ("🎮", "jeu manette gaming game"),
+    ("☕", "cafe pause coffee"),
+    ("🍕", "pizza repas nourriture"),
+    ("🌍", "terre monde europe afrique earth"),
+    ("☀️", "soleil jour clair sun light"),
+    ("🌙", "lune nuit sombre moon dark"),
+    ("☁️", "nuage meteo cloud"),
+    ("🌧️", "pluie meteo rain"),
+    ("❄️", "neige froid hiver snow"),
+    ("➡️", "fleche droite arrow right"),
+    ("⬅️", "fleche gauche arrow left"),
+    ("⬆️", "fleche haut arrow up"),
+    ("⬇️", "fleche bas arrow down"),
+    ("🔄", "actualiser synchro recharger refresh sync"),
+    ("©️", "copyright droits"),
+    ("™️", "marque trademark"),
+    ("€", "euro monnaie devise"),
+    ("£", "livre monnaie pound"),
+    ("°", "degre temperature angle degree"),
+];
+
+fn filtrer_emojis(requete: &str) -> Vec<(&'static str, &'static str)> {
+    let q = cle(requete.trim());
+    EMOJIS
+        .iter()
+        .copied()
+        .filter(|(e, mots)| q.is_empty() || cle(mots).contains(&q) || e.contains(requete.trim()))
+        .collect()
+}
+
 fn main() {
     let args: Vec<String> = env::args().collect();
     match args.get(1).map(String::as_str) {
+        Some("--help" | "-h") => {
+            println!("linxos-lanceur liste|lancer epingles|toutes [N] | fichiers [REQUÊTE] | ouvrir CHEMIN | snippets [REQUÊTE] | snippet-texte ID | emojis [REQUÊTE]");
+            return;
+        }
+        Some("snippets") => {
+            let requete = cle(args.get(2).map(String::as_str).unwrap_or("").trim());
+            let sortie = io::stdout();
+            let mut s = io::BufWriter::new(sortie.lock());
+            for sn in charger_snippets() {
+                let cible = format!("{} {} {}", sn.id, sn.titre, sn.texte);
+                if !requete.is_empty() && !cle(&cible).contains(&requete) {
+                    continue;
+                }
+                let apercu = propre(&expanser_snippet(&sn.texte));
+                let _ = write!(
+                    s,
+                    "{}  ·  {}\0icon\x1fedit-paste\x1finfo\x1f{}\x1fmeta\x1f{}\n",
+                    propre(&sn.titre),
+                    apercu,
+                    propre(&sn.id),
+                    propre(&cible)
+                );
+            }
+            let _ = s.flush();
+            return;
+        }
+        Some("snippet-texte") => {
+            let Some(id) = args.get(2) else {
+                eprintln!("identifiant attendu");
+                exit(2);
+            };
+            if let Some(sn) = charger_snippets().into_iter().find(|s| &s.id == id) {
+                print!("{}", expanser_snippet(&sn.texte));
+                return;
+            }
+            eprintln!("snippet introuvable : {id}");
+            exit(1);
+        }
+        Some("emojis") => {
+            let requete = args.get(2).map(String::as_str).unwrap_or("");
+            let sortie = io::stdout();
+            let mut s = io::BufWriter::new(sortie.lock());
+            for (em, mots) in filtrer_emojis(requete) {
+                let court = mots.split_whitespace().take(3).collect::<Vec<_>>().join(" · ");
+                let _ = write!(s, "{em}  {court}\0info\x1f{em}\x1fmeta\x1f{mots}\n");
+            }
+            let _ = s.flush();
+            return;
+        }
         Some("fichiers") => {
             let requete = args.get(2).map(String::as_str).unwrap_or("");
             let base = maison();
@@ -648,5 +949,37 @@ mod tests {
         assert!(lister_fichiers(&d, "ignore").is_empty());
 
         let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn snippets_toml_et_expansion() {
+        let toml = r#"
+# Commentaire
+[[snippet]]
+id = "sig"
+titre = "Signature"
+texte = "Cordialement — {{date}}\nLynx"
+
+[[snippet]]
+id = "brut"
+titre = 'Commande'
+texte = 'ls -la'
+"#;
+        let v = parser_snippets_toml(toml);
+        assert_eq!(v.len(), 2);
+        assert_eq!(v[0].id, "sig");
+        assert!(v[0].texte.contains('\n'));
+        let exp = expanser_snippet(&v[0].texte);
+        assert!(!exp.contains("{{date}}"));
+        assert!(exp.contains("202") || exp.contains("203"));
+        assert_eq!(v[1].texte, "ls -la");
+    }
+
+    #[test]
+    fn emojis_hors_ligne_fr_en() {
+        assert!(filtrer_emojis("fusee").iter().any(|(e, _)| *e == "🚀"));
+        assert!(filtrer_emojis("rocket").iter().any(|(e, _)| *e == "🚀"));
+        assert!(filtrer_emojis("sécurité").iter().any(|(e, _)| *e == "🔒"));
+        assert!(filtrer_emojis("inexistant_xyz_999").is_empty());
     }
 }

@@ -247,7 +247,7 @@ nettoyer_raccourcis() {
            "<Primary><Super>Right" "<Primary><Super>Up" "<Primary><Super>Down" "<Primary><Super>f" \
            "<Primary><Super>c" "<Primary><Super>r" "<Super><Shift>Left" "<Super><Shift>Right" "<Super>Home" \
            "<Primary><Super>d" "<Primary><Super>F4" "<Super><Shift>p" "<Super>t" "<Super><Shift>g" "<Super><Shift>w" \
-           "<Super><Alt>t" "<Super>twosuperior" "<Super>grave" "<Super><Shift>Return"; do
+           "<Super><Shift>a" "<Super><Shift>k" "<Super><Alt>t" "<Super>twosuperior" "<Super>grave" "<Super><Shift>Return"; do
     xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/$k" -r 2>/dev/null || true
   done
   for k in "<Super>q" "<Super>w" "<Super>m" "<Super>h" "<Super>Tab" "<Primary>Left" "<Primary>Right" \
@@ -510,11 +510,13 @@ raccourcis_plus() {
       raccourci "<Primary><Super>d" "/usr/bin/linxos-bureaux ajouter"
       raccourci "<Primary><Super>F4" "/usr/bin/linxos-bureaux fermer"
       raccourci "<Super>n" /usr/bin/linxos-notifications
+      raccourci "<Super>period" /usr/bin/linxos-emojis
       raccourci "<Super><Shift>w" /usr/bin/linxos-espaces
       raccourci_fenetre "<Primary><Super>Left" left_workspace_key
       raccourci_fenetre "<Primary><Super>Right" right_workspace_key ;;
     macos)
       raccourci "<Super><Shift>v" /usr/bin/linxos-presse-papiers
+      raccourci "<Super>period" /usr/bin/linxos-emojis
       raccourci_fenetre "<Super>grave" switch_window_key
       raccourci_fenetre "<Super>twosuperior" switch_window_key ;;
     expert)
@@ -523,6 +525,10 @@ raccourcis_plus() {
       raccourci "<Super><Shift>g" "/usr/bin/linxos-ancrage grille"
       raccourci "<Super><Shift>w" /usr/bin/linxos-espaces
       raccourci "<Super><Shift>v" /usr/bin/linxos-presse-papiers
+      raccourci "<Super><Shift>a" "/usr/bin/linxos-actions --menu"
+      raccourci "<Super><Shift>k" /usr/bin/linxos-snippets
+      raccourci "<Super><Shift>s" /usr/bin/linxos-capture
+      raccourci "<Super>period" /usr/bin/linxos-emojis
       raccourci "<Super><Alt>t" /usr/bin/linxos-terminal-profils
       raccourci "<Super>twosuperior" "xfce4-terminal --drop-down"
       raccourci "<Super>grave" "xfce4-terminal --drop-down"

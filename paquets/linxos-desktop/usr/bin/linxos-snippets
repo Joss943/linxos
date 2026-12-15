@@ -1,0 +1,35 @@
+#!/bin/bash
+# Lynx OS : extraits de texte (snippets TOML) hors ligne.
+# Fichier utilisateur éditable : ~/.config/linxos/snippets.toml
+set -u
+case "${1:-}" in
+  --help|-h)
+    echo "Usage : linxos-snippets [FILTRE] — sélectionne et copie un extrait depuis ~/.config/linxos/snippets.toml"
+    exit 0 ;;
+esac
+pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
+CONF="$HOME/.config/linxos"
+I=$(cat "$CONF/interface" 2>/dev/null || echo expert)
+VAR=$(cat "$CONF/variante-appliquee" 2>/dev/null || echo clair)
+STYLE='window { width: 580px; border-radius: 12px; padding: 10px; } listview { lines: 10; }'
+if [ "$I" = expert ] || [ "$VAR" = sombre ]; then
+  STYLE="$STYLE * { text-color: #f2f2f7; } window { background-color: #1e1e26f4; border-color: #ffffff22; } element selected { background-color: #4c8dff38; }"
+else
+  STYLE="$STYLE * { text-color: #1b1b1f; } window { background-color: #f5f5f7f5; border-color: #0000001f; } element selected { background-color: #0067c022; }"
+fi
+
+mapfile -t LIGNES < <(linxos-lanceur snippets "${1:-}")
+[ "${#LIGNES[@]}" -gt 0 ] || exit 0
+idx=$(printf '%s\n' "${LIGNES[@]}" | rofi -dmenu -i -p "Snippets" -no-custom -show-icons -format i \
+  -mesg "Entrée : copier l'extrait  ·  Personnalisable dans ~/.config/linxos/snippets.toml" \
+  -theme /usr/share/linxos/rofi/palette.rasi -theme-str "$STYLE" \
+  -kb-cancel "Escape,Control+g,Super_L,Super_R") || exit 0
+[[ "$idx" =~ ^[0-9]+$ ]] || exit 0
+ligne="${LIGNES[$idx]}"
+id="${ligne#*$'\x1f'info$'\x1f'}"
+id="${id%%$'\x1f'*}"
+[ -n "$id" ] || exit 0
+texte=$(linxos-lanceur snippet-texte "$id") || exit 1
+printf '%s' "$texte" | xclip -selection clipboard >/dev/null 2>&1 || true
+notify-send -a "Lynx OS" -t 2500 "Snippet copié" "$id" 2>/dev/null || true
+exit 0

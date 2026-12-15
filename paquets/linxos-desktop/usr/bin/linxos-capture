@@ -1,0 +1,57 @@
+#!/bin/bash
+# Lynx OS : capture d'écran unifiée pour les 4 interfaces (zone, fenêtre, écran, retardateur).
+# Copie dans le presse-papiers et enregistre dans Images/Captures d'écran (ou Bureau sous macOS).
+set -u
+case "${1:-}" in
+  --help|-h)
+    echo "Usage : linxos-capture [zone|fenetre|ecran|retard] — capture d'écran unifiée (sans argument : menu)"
+    exit 0 ;;
+esac
+
+CONF="$HOME/.config/linxos"
+I=$(cat "$CONF/interface" 2>/dev/null || echo expert)
+VAR=$(cat "$CONF/variante-appliquee" 2>/dev/null || echo clair)
+DOSSIER="$HOME/Images/Captures d'écran"
+[ "$I" = macos ] && DOSSIER="$HOME/Bureau"
+[ -d "$HOME/Pictures" ] && [ ! -d "$HOME/Images" ] && DOSSIER="$HOME/Pictures/Screenshots"
+mkdir -p "$DOSSIER"
+FICHIER="$DOSSIER/Capture-$(date +%Y-%m-%d_%H-%M-%S).png"
+
+mode="${1:-}"
+if [ -z "$mode" ]; then
+  pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
+  STYLE='window { width: 420px; border-radius: 12px; padding: 10px; } listview { lines: 4; }'
+  if [ "$I" = expert ] || [ "$VAR" = sombre ]; then
+    STYLE="$STYLE * { text-color: #f2f2f7; } window { background-color: #1e1e26f4; border-color: #ffffff22; } element selected { background-color: #4c8dff38; }"
+  else
+    STYLE="$STYLE * { text-color: #1b1b1f; } window { background-color: #f5f5f7f5; border-color: #0000001f; } element selected { background-color: #0067c022; }"
+  fi
+  sel=$(printf '%s\n' \
+    "Zone sélectionnée (sauvegarder + copier)" \
+    "Fenêtre active (sauvegarder + copier)" \
+    "Écran entier (sauvegarder + copier)" \
+    "Écran entier après 3 s" \
+    | rofi -dmenu -i -p "Capture" -no-custom -format i \
+      -theme /usr/share/linxos/rofi/palette.rasi -theme-str "$STYLE" \
+      -kb-cancel "Escape,Control+g,Super_L,Super_R") || exit 0
+  case "$sel" in
+    0) mode=zone ;;
+    1) mode=fenetre ;;
+    2) mode=ecran ;;
+    3) mode=retard ;;
+    *) exit 0 ;;
+  esac
+fi
+
+case "$mode" in
+  zone)    xfce4-screenshooter -r -s "$FICHIER" -c ;;
+  fenetre) xfce4-screenshooter -w -s "$FICHIER" -c ;;
+  ecran)   xfce4-screenshooter -f -s "$FICHIER" -c ;;
+  retard)  xfce4-screenshooter -f -d 3 -s "$FICHIER" -c ;;
+  *) echo "Mode inconnu : $mode" >&2; exit 2 ;;
+esac
+
+if [ -s "$FICHIER" ]; then
+  notify-send -a "Lynx OS" -t 3000 "Capture enregistrée" "$(basename "$FICHIER") (copiée dans le presse-papiers)" 2>/dev/null || true
+fi
+exit 0

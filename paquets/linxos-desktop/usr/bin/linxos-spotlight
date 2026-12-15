@@ -53,7 +53,7 @@ if [ "${1:-}" = --fichiers ]; then
 fi
 
 liste() { [ "${1:-}" = --calcul ] || linxos-lanceur liste toutes; }
-aide="Calcul : 2*(3+4), 25 c in f, 255 in hex  ·  Alt+1 : fichiers  ·  Alt+2 : commandes"
+aide="Calcul : 2*(3+4), 25 c in f · Alt+1 fichiers · Alt+2 commandes · préfixes : f, s (snippets), e (émojis), a (routines)"
 [ "${1:-}" = --calcul ] && aide="Calculatrice et conversions hors ligne (Entrée copie le résultat)"
 
 choix=$(liste "${1:-}" | rofi -dmenu -i -format 'i f' -p "" -show-icons -icon-theme "$icones" \
@@ -78,6 +78,9 @@ fi
 case "$expression" in
   "f "*|"F "*) chercher_fichiers "${expression:2}" ;;
   "~/"*|/*) chercher_fichiers "${expression#\~/}" ;;
+  "s "*|"S "*) exec /usr/bin/linxos-snippets "${expression:2}" ;;
+  "e "*|"E "*) exec /usr/bin/linxos-emojis "${expression:2}" ;;
+  "a "*|"A "*) exec /usr/bin/linxos-actions --menu ;;
   ">"*) exec /usr/bin/linxos-palette ;;
   cb|CB|"clip"*) exec /usr/bin/linxos-presse-papiers ;;
 esac
