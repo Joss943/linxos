@@ -21,11 +21,10 @@ if [ ! -f "$P/linxos-v1" ] && [ -f "$S/e.cfg" ] && command -v eet >/dev/null; th
   cp -f "$S"/*.cfg "$P/"
   T=$(mktemp)
   if eet -d "$P/e.cfg" config "$T"; then
-    # Modules invisibles ou remplacés par les outils Lynx (Thunar, NetworkManager…),
-    # coupés pour réduire la RAM sans modifier l'identité visuelle de Lite.
+    # Modules inutiles ici, coupés pour économiser la mémoire (fileman conservé pour le rendu Enlightenment)
     awk '
       /"name" string:/ { nom = $0 }
-      /"enabled" uchar: 1;/ && nom ~ /"(connman|bluez5|temperature|cpufreq|music-control|shot|everything|xkbswitch|fileman|fileman_opinfo|packagekit|geolocation|quickaccess|vkbd|tiling)"/ { sub(/uchar: 1/, "uchar: 0") }
+      /"enabled" uchar: 1;/ && nom ~ /"(connman|bluez5|temperature|cpufreq|music-control|shot|everything|xkbswitch)"/ { sub(/uchar: 1/, "uchar: 0") }
       /"icon_theme" string:/ { sub(/string: ".*"/, "string: \"Conflux\"") }
       /"xsettings.enabled" uchar:/ { sub(/uchar: [0-9]+/, "uchar: 0") }
       { print }

@@ -140,6 +140,7 @@ int main(void) {
     Atom a_moi = XInternAtom(d, sel_nom, False);
     Atom a_clip = XInternAtom(d, "CLIPBOARD", False);
     Atom a_utf8 = XInternAtom(d, "UTF8_STRING", False);
+    Atom a_text = XInternAtom(d, "TEXT", False);
     Atom a_prop = XInternAtom(d, "_LINXOS_CLIP_DATA", False);
     XSetSelectionOwner(d, a_moi, w, CurrentTime);
     XFlush(d);
@@ -161,7 +162,13 @@ int main(void) {
             flag_effacer = 0;
             vider_memoire();
             ecrire_fichier();
+            XSetSelectionOwner(d, a_clip, None, CurrentTime);
+            XFlush(d);
+            dernier_prop = None;
+            tics = 0;
             malloc_trim(0);
+            poll(&pf, 1, PERIODE_MS);
+            continue;
         }
         while (XPending(d)) {
             XEvent e;
@@ -178,7 +185,7 @@ int main(void) {
                     Atom t; int fmt; unsigned long n = 0, reste = 0; unsigned char *p = NULL;
                     if (XGetWindowProperty(d, w, a_prop, 0, MAX_TAILLE / 4, True, AnyPropertyType,
                                            &t, &fmt, &n, &reste, &p) == Success && p) {
-                        if (fmt == 8 && reste == 0 && (t == a_utf8 || t == XA_STRING)) {
+                        if (fmt == 8 && reste == 0 && (t == a_utf8 || t == XA_STRING || t == a_text)) {
                             ajouter((const char *)p, (size_t)n);
                         }
                         XFree(p);
@@ -196,7 +203,7 @@ int main(void) {
                 XFlush(d);
             }
         }
-        poll(&pf, 1, PERIODE_MS);
+        if (!XPending(d)) poll(&pf, 1, PERIODE_MS);
     }
 
     vider_memoire();

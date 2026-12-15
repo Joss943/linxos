@@ -27,6 +27,30 @@ for pkg in linxos-base linxos-desktop linxos-tools linxos-interfaces linxos-expe
       for f in "$d"/usr/share/backgrounds/linxos/*.svg; do
         rsvg-convert -w 1920 -h 1080 "$f" -o "${f%.svg}.png"
       done
+      # Fonds d'écran en RGB 24 bits opaque (sans canal alpha inutile : ~2 Mo gagnés dans xfdesktop et greeter)
+      cat > "$WORK/png-rgb.c" <<'PNGRGB'
+#include <gdk-pixbuf/gdk-pixbuf.h>
+int main(int argc, char **argv) {
+    for (int i = 1; i < argc; i++) {
+        GdkPixbuf *src = gdk_pixbuf_new_from_file(argv[i], NULL);
+        if (!src) continue;
+        if (gdk_pixbuf_get_has_alpha(src)) {
+            int w = gdk_pixbuf_get_width(src), h = gdk_pixbuf_get_height(src);
+            GdkPixbuf *dst = gdk_pixbuf_new(GDK_COLORSPACE_RGB, FALSE, 8, w, h);
+            if (dst) {
+                gdk_pixbuf_fill(dst, 0x0d1117ff);
+                gdk_pixbuf_composite(src, dst, 0, 0, w, h, 0, 0, 1.0, 1.0, GDK_INTERP_NEAREST, 255);
+                gdk_pixbuf_save(dst, argv[i], "png", NULL, "compression", "9", NULL);
+                g_object_unref(dst);
+            }
+        }
+        g_object_unref(src);
+    }
+    return 0;
+}
+PNGRGB
+      gcc -Os -Wall -o "$WORK/png-rgb" "$WORK/png-rgb.c" $(pkg-config --cflags --libs gdk-pixbuf-2.0)
+      "$WORK/png-rgb" "$d"/usr/share/backgrounds/linxos/*.png
       install -Dm755 "$WORK/cargo/release/linxos-lanceur" "$d/usr/bin/linxos-lanceur"
       install -Dm755 "$WORK/cargo/release/linxos-calcul-mode" "$d/usr/libexec/linxos/linxos-calcul-mode"
       install -Dm755 "$ROOT/rust/linxos-verre/target/release/linxos-verre" "$d/usr/libexec/linxos/linxos-verre"
@@ -45,6 +69,9 @@ for pkg in linxos-base linxos-desktop linxos-tools linxos-interfaces linxos-expe
       # Historique du presse-papiers opt-in (Xlib seule, < 1 Mo PSS, RAM tmpfs)
       gcc -Os -s -Wall -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-clipd" \
         "$ROOT/paquets/sources/linxos-clipd.c" $(pkg-config --cflags --libs x11)
+      # Démon de notifications à la demande (GIO + Cairo/Xlib, sans GTK, 0 Mo au repos)
+      gcc -Os -s -Wall -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-notifyd" \
+        "$ROOT/paquets/sources/linxos-notifyd.c" $(pkg-config --cflags --libs gio-2.0 cairo-xlib x11 xext xrandr) -lm
       rsvg-convert -w 300 "$d/usr/share/linxos/logo-texte.svg" -o "$d/usr/share/linxos/logo-texte.png"
       rsvg-convert -w 128 -h 128 "$d/usr/share/icons/hicolor/scalable/apps/linxos-logo.svg" \
         -o "$d/usr/share/plymouth/themes/linxos/watermark.png" ;;

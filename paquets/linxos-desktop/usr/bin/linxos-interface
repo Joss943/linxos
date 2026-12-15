@@ -122,17 +122,27 @@ themes_interface() { # interface -> appelle apparence
       if [ "$s" = sombre ]; then
         apparence "$(theme_gtk Fluent-round-Dark Fluent-Dark Fluent-round-Light)" "$(theme_xfwm Fluent-round-Dark Fluent-Dark Fluent-round-Light)" \
           "$(theme_icones We10X-dark We10X Fluent-dark Fluent)" "O|HMC" "menu:minimize,maximize,close"
+        xq xfce4-panel /panels/dark-mode bool true
+        xfconf-query -c xfce4-panel -p /panels/panel-1/background-rgba -n \
+          -t double -t double -t double -t double -s 0.11 -s 0.11 -s 0.14 -s 0.92 2>/dev/null || true
       else
         apparence "$(theme_gtk Fluent-round-Light Fluent-Light)" "$(theme_xfwm Fluent-round-Light Fluent-Light)" \
           "$(theme_icones We10X Fluent Fluent-light)" "O|HMC" "menu:minimize,maximize,close"
+        xq xfce4-panel /panels/dark-mode bool false
+        xfconf-query -c xfce4-panel -p /panels/panel-1/background-rgba -n \
+          -t double -t double -t double -t double -s 0.95 -s 0.95 -s 0.97 -s 0.88 2>/dev/null || true
       fi ;;
     macos)
       if [ "$s" = sombre ]; then
         apparence "$(theme_gtk MacTahoe-Dark-solid MacTahoe-Dark MacTahoe-Light-solid)" "$(theme_xfwm MacTahoe-Dark-solid MacTahoe-Dark MacTahoe-Light-solid)" \
           "$(theme_icones MacTahoe-dark MacTahoe)" "CHM|" "close,minimize,maximize:"
+        xfconf-query -c xfce4-panel -p /panels/panel-3/background-rgba -n \
+          -t double -t double -t double -t double -s 0.12 -s 0.12 -s 0.16 -s 0.55 2>/dev/null || true
       else
         apparence "$(theme_gtk MacTahoe-Light-solid MacTahoe-Light)" "$(theme_xfwm MacTahoe-Light-solid MacTahoe-Light)" \
           "$(theme_icones MacTahoe MacTahoe-light)" "CHM|" "close,minimize,maximize:"
+        xfconf-query -c xfce4-panel -p /panels/panel-3/background-rgba -n \
+          -t double -t double -t double -t double -s 1.0 -s 1.0 -s 1.0 -s 0.30 2>/dev/null || true
       fi ;;
   esac
   # Applications GTK 4 et navigateurs : préférence claire/sombre

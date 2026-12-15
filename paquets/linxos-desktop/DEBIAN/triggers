@@ -1,2 +1,4 @@
 interest-noawait /usr/share/backgrounds/xfce
 interest-noawait /usr/share/xfce4/panel/plugins
+interest-noawait /usr/share/dbus-1/services
+interest-noawait /usr/lib/x86_64-linux-gnu/tumbler-1/plugins

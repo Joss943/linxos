@@ -18,9 +18,12 @@ notifier() {
 
 case "${1:-}" in
   --effacer)
-    pkill -USR1 -u "$(id -u)" -x linxos-clipd 2>/dev/null || true
-    : > "$FICHIER" 2>/dev/null || true
-    printf '' | xclip -selection clipboard >/dev/null 2>&1 || true
+    if pgrep -u "$(id -u)" -x linxos-clipd >/dev/null 2>&1; then
+      pkill -USR1 -u "$(id -u)" -x linxos-clipd 2>/dev/null || true
+    else
+      : > "$FICHIER" 2>/dev/null || true
+      printf '' | xclip -selection clipboard >/dev/null 2>&1 || true
+    fi
     notifier "Presse-papiers effacé" "L'historique en mémoire a été vidé."
     exit 0 ;;
   --desactiver)

@@ -29,6 +29,23 @@ if [ "$1" = configure ] || [ "$1" = triggered ]; then
   if [ -f "$M" ] && [ ! -e "$M.linxos-orig" ]; then
     dpkg-divert --package linxos-desktop --rename --divert "$M.linxos-orig" --add "$M"
   fi
+  # Service D-Bus de notifications : remplacé par linxos-notifyd (C/Cairo sans GTK,
+  # lancé à la demande et qui quitte après 15 s d'inactivité : 0 Mo au repos).
+  N=/usr/share/dbus-1/services/org.xfce.xfce4-notifyd.Notifications.service
+  if [ -f "$N" ] && [ ! -e "$N.linxos-orig" ]; then
+    dpkg-divert --package linxos-desktop --rename --divert "$N.linxos-orig" --add "$N"
+  fi
+  if [ -e "$N.linxos-orig" ] && [ -x /usr/libexec/linxos/linxos-notifyd ]; then
+    printf '[D-BUS Service]\nName=org.freedesktop.Notifications\nExec=/usr/libexec/linxos/linxos-notifyd\n' > "$N"
+  fi
+  # Greffons Tumbler déjà coupés dans tumbler.rc (pochettes en ligne = confidentialité/libcrypto ;
+  # GStreamer = libgstreamer/libstdc++ chargés dès l'ouverture avant lecture de tumbler.rc).
+  for tp in /usr/lib/x86_64-linux-gnu/tumbler-1/plugins/tumbler-cover-thumbnailer.so \
+            /usr/lib/x86_64-linux-gnu/tumbler-1/plugins/tumbler-gst-thumbnailer.so; do
+    if [ -f "$tp" ] && [ ! -e "$tp.linxos-orig" ]; then
+      dpkg-divert --package linxos-desktop --rename --divert "$tp.linxos-orig" --add "$tp"
+    fi
+  done
   # Greffons de la barre chargés dans la barre elle-même plutôt que dans un
   # processus à part (« wrapper ») : environ 10 Mo de mémoire en moins chacun.
   # Le fichier d'origine est mis de côté (.linxos-orig) et recopié à chaque mise

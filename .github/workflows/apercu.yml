@@ -187,9 +187,9 @@ jobs:
                   printf 'LynxClipTest42' | xclip -selection clipboard >/dev/null 2>&1; sleep 2
                   P_CLIP=$(pgrep -n -x linxos-clipd)
                   [ -n "$P_CLIP" ] && echo "linxos-clipd PSS : $(awk '/^Pss:/{print $2}' /proc/$P_CLIP/smaps_rollup) Kio" >> captures/ram.txt
-                  grep -q 'LynxClipTest42' "${XDG_RUNTIME_DIR:-/tmp}/linxos-clips-$(id -u)" || { echo "linxos-clipd capture KO"; exit 1; }
+                  grep -q 'LynxClipTest42' "${XDG_RUNTIME_DIR:-/tmp}/linxos-clips-$(id -u)" || { echo "linxos-clipd capture KO"; cat "${XDG_RUNTIME_DIR:-/tmp}/linxos-clips-$(id -u)" 2>/dev/null; exit 1; }
                   linxos-presse-papiers --effacer; sleep 1
-                  [ ! -s "${XDG_RUNTIME_DIR:-/tmp}/linxos-clips-$(id -u)" ] || { echo "linxos-clipd effacement KO"; exit 1; }
+                  [ ! -s "${XDG_RUNTIME_DIR:-/tmp}/linxos-clips-$(id -u)" ] || { echo "linxos-clipd effacement KO"; cat "${XDG_RUNTIME_DIR:-/tmp}/linxos-clips-$(id -u)" 2>/dev/null; exit 1; }
                   linxos-presse-papiers --desactiver; sleep 1
                   echo "Presse-papiers linxos-clipd : OK" >> captures/ram.txt
                   xdotool key super+shift+p; sleep 3
@@ -242,6 +242,13 @@ jobs:
                   echo "bureaux après Win+Ctrl+D : $(xfconf-query -c xfwm4 -p /general/workspace_count), affiché $(linxos-ancrage bureau-courant)" >> captures/ram.txt
                   xdotool key ctrl+super+F4; sleep 2
                   echo "bureaux après Win+Ctrl+F4 : $(xfconf-query -c xfwm4 -p /general/workspace_count)" >> captures/ram.txt
+                  notify-send -a "Lynx OS" -t 2000 "Système prêt" "Aucune mise à jour en attente"
+                  sleep 1
+                  P_NOTIF=$(pgrep -n -x linxos-notifyd)
+                  [ -n "$P_NOTIF" ] && echo "linxos-notifyd actif (PSS) : $(awk '/^Pss:/{print $2}' /proc/$P_NOTIF/smaps_rollup) Kio" >> captures/ram.txt
+                  grep -q "Système prêt" "$HOME/.cache/xfce4/notifyd/log" || { echo "Journal linxos-notifyd KO"; exit 1; }
+                  echo "Notifications linxos-notifyd : OK" >> captures/ram.txt
+                  sleep 2
                   linxos-notifications & sleep 3; cap 5s-windows-notifications; pkill -x rofi; sleep 1
                   linxos-interface --variante sombre; sleep 5; thunar /home/lynx & sleep 4; verifier_icones We10X-dark; cap 5p-windows-sombre; pkill -x thunar
                   linxos-demarrer & sleep 3; cap 5q-windows-demarrer-sombre; pkill -x rofi; sleep 1
@@ -396,6 +403,7 @@ jobs:
           grep -q "Recherche fichiers hors ligne : OK" captures/ram.txt || { echo "Test recherche fichiers manquant"; exit 1; }
           grep -q "Espaces de travail : OK" captures/ram.txt || { echo "Test espaces manquant"; exit 1; }
           grep -q "Presse-papiers linxos-clipd : OK" captures/ram.txt || { echo "Test linxos-clipd manquant"; exit 1; }
+          grep -q "Notifications linxos-notifyd : OK" captures/ram.txt || { echo "Test linxos-notifyd manquant"; exit 1; }
 
       - uses: actions/upload-artifact@v4
         if: always()
