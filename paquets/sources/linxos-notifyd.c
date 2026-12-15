@@ -153,7 +153,8 @@ static void nettoyer_texte(const char *src, char *dst, size_t max, int garder_ba
         dst[0] = '\0';
         return;
     }
-    for (const unsigned char *s = (const unsigned char *)src; *s && j + 1 < max; s++) {
+    const unsigned char *s = (const unsigned char *)src;
+    for (; *s && j + 1 < max; s++) {
         if (!garder_balises && *s == '<') {
             dans_balise = 1;
             continue;
@@ -169,11 +170,17 @@ static void nettoyer_texte(const char *src, char *dst, size_t max, int garder_ba
         }
     }
     while (j > 0 && dst[j - 1] == ' ') j--;
-    /* Éviter de couper une séquence UTF-8 multi-octets en fin de tampon */
-    while (j > 0 && ((unsigned char)dst[j - 1] & 0xC0) == 0x80) j--;
-    if (j > 0 && ((unsigned char)dst[j - 1] & 0x80) != 0) {
-        unsigned char lead = (unsigned char)dst[j - 1];
-        if ((lead & 0xE0) == 0xC0 || (lead & 0xF0) == 0xE0 || (lead & 0xF8) == 0xF0) j--;
+    /* Si tronqué en milieu de caractère UTF-8 multi-octets, reculer au début de la séquence */
+    if (*s != '\0' && j > 0 && ((unsigned char)dst[j - 1] & 0x80) != 0) {
+        size_t k = j;
+        while (k > 0 && ((unsigned char)dst[k - 1] & 0xC0) == 0x80) k--;
+        if (k > 0) {
+            unsigned char lead = (unsigned char)dst[k - 1];
+            size_t attendu = ((lead & 0xE0) == 0xC0) ? 2
+                           : ((lead & 0xF0) == 0xE0) ? 3
+                           : ((lead & 0xF8) == 0xF0) ? 4 : 1;
+            if (j - (k - 1) < attendu) j = k - 1;
+        }
     }
     dst[j] = '\0';
 }
