@@ -21,13 +21,16 @@ sudo podman run --rm --privileged --network host \
     paquets/preparer-iso.sh
     lb clean   # garde cache/ : les paquets déjà téléchargés ne sont pas retéléchargés
     lb config
-    MKSQUASHFS_OPTIONS="-comp xz -Xbcj x86 -b 1M" lb build
+    MKSQUASHFS_OPTIONS="-b 1M" lb build
   '
 
 ISO=$(ls -1 linxos*.iso 2>/dev/null | head -1 || true)
 if [ -n "$ISO" ]; then
+  python3 paquets/generer-torrent.py "$ISO" --magnet MAGNET.txt || true
+  sha256sum "$ISO" "${ISO}.torrent" 2>/dev/null | tee SHA256SUMS || sha256sum "$ISO" | tee SHA256SUMS
   echo
   echo "ISO prête : $PWD/$ISO ($(du -h "$ISO" | cut -f1))"
+  [ -f "${ISO}.torrent" ] && echo "Torrent prêt : $PWD/${ISO}.torrent"
   echo "Écris-la sur une clé USB avec « Impression de médias Fedora » ou GNOME Disques."
 else
   echo "Échec : regarde build.log" >&2; exit 1

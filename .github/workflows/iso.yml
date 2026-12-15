@@ -19,6 +19,10 @@ on:
         description: "SHA-256 attendu du fichier ISO testé"
         type: string
         required: false
+      webseed:
+        description: "URL HTTP WebSeed facultative (BEP-19) à intégrer dans le .torrent"
+        type: string
+        required: false
   push:
     branches: [sprint-systeme]
     tags: ['v*']
@@ -55,10 +59,16 @@ jobs:
           gh run download "$RUN" -n linxos-iso -D image
           cd image
           ISO=linxos-amd64.hybrid.iso
-          test -s "$ISO" && test ! -L "$ISO" && test "$(stat -c %s "$ISO")" -lt 2147483648
+          test -s "$ISO" && test ! -L "$ISO" && test "$(stat -c %s "$ISO")" -lt 4294967296
           printf '%s  %s\n' "$SHA" "$ISO" > SHA256SUMS
           sha256sum -c SHA256SUMS
-          gh release upload "$TAG" "$ISO" SHA256SUMS
+          ASSETS=(SHA256SUMS)
+          [ -s "${ISO}.torrent" ] && ASSETS+=("${ISO}.torrent")
+          [ -s MAGNET.txt ] && ASSETS+=(MAGNET.txt)
+          if [ "$(stat -c %s "$ISO")" -lt 2147483648 ]; then
+            ASSETS=("$ISO" "${ASSETS[@]}")
+          fi
+          gh release upload "$TAG" "${ASSETS[@]}"
 
   iso:
     if: github.event_name != 'workflow_dispatch' || inputs.brouillon == ''
@@ -87,12 +97,12 @@ jobs:
               nft -c -f paquets/linxos-base/usr/share/linxos/parefeu.nft
               paquets/preparer-iso.sh "$(cat paquets/VERSION)~iso${{ github.run_number }}"
               lb config
-              MKSQUASHFS_OPTIONS="-comp xz -Xbcj x86 -b 1M" lb build
+              MKSQUASHFS_OPTIONS="-b 1M" lb build
             '
           sudo chown -R "$(id -u):$(id -g)" .
           stat -c '%n %s octets' linxos*.iso
-          if [ "$(stat -c %s linxos*.iso)" -ge 2147483648 ]; then
-            echo "::error::ISO trop volumineuse pour une publication en un fichier (limite de 2 Gio)"
+          if [ "$(stat -c %s linxos*.iso)" -ge 4294967296 ]; then
+            echo "::error::ISO trop volumineuse (limite de 4 Gio en un seul fichier)"
             exit 1
           fi
 
@@ -100,16 +110,29 @@ jobs:
         if: failure()
         run: tail -n 150 build.log || true
 
-      - name: Somme de contrôle
-        run: sha256sum linxos*.iso | tee SHA256SUMS
+      - name: Somme de contrôle et fichier .torrent
+        run: |
+          ISO=$(ls linxos*.iso)
+          python3 paquets/generer-torrent.py --test
+          WS_ARGS=()
+          if [ -n "${{ inputs.webseed }}" ]; then
+            WS_ARGS+=(--webseed "${{ inputs.webseed }}")
+          elif [[ "${GITHUB_REF}" == refs/tags/v* ]] && [ "$(stat -c %s "$ISO")" -lt 2147483648 ]; then
+            WS_ARGS+=(--webseed "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/${ISO}")
+          fi
+          python3 paquets/generer-torrent.py "$ISO" --sortie "${ISO}.torrent" --magnet MAGNET.txt "${WS_ARGS[@]}"
+          sha256sum "$ISO" "${ISO}.torrent" | tee SHA256SUMS
+          cat MAGNET.txt
 
-      - name: Envoyer l'ISO (artefact, 30 jours)
+      - name: Envoyer l'ISO et le .torrent (artefact, 30 jours)
         uses: actions/upload-artifact@v4
         with:
           name: linxos-iso
           path: |
             linxos*.iso
+            linxos*.iso.torrent
             SHA256SUMS
+            MAGNET.txt
           compression-level: 0
           retention-days: 30
 
@@ -128,13 +151,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ISO=$(ls linxos*.iso)
+          TAILLE=$(stat -c %s "$ISO")
+          ASSETS=("${ISO}.torrent" SHA256SUMS MAGNET.txt)
+          if [ "$TAILLE" -lt 2147483648 ]; then
+            ASSETS=("$ISO" "${ASSETS[@]}")
+            MODE_DL="Télécharge \`$ISO\` directement (ou via BitTorrent avec \`${ISO}.torrent\`) ainsi que \`SHA256SUMS\`."
+          else
+            MODE_DL="L'ISO dépasse la limite de 2 Gio des pièces jointes GitHub Releases ($(numfmt --to=iec-i --suffix=o "$TAILLE")) : télécharge-la en un seul fichier via BitTorrent avec \`${ISO}.torrent\` (ou le lien magnet dans \`MAGNET.txt\`), puis vérifie \`SHA256SUMS\`."
+          fi
           cat > notes.md <<NOTES
           > **Version bêta.** Lynx OS est testé automatiquement (installation complète dans QEMU, BIOS et UEFI,
           > disque chiffré), mais des défauts peuvent subsister : sauvegarde tes fichiers avant d'installer.
 
           ## Installer Lynx OS
 
-          Télécharge \`$ISO\` et \`SHA256SUMS\`.
+          $MODE_DL
 
           Vérifier (facultatif) : \`sha256sum -c SHA256SUMS\` sous Linux, \`Get-FileHash $ISO\` sous Windows.
 
@@ -142,7 +173,7 @@ jobs:
           puis démarre le PC sur la clé (BIOS ou UEFI, Secure Boot accepté).
           Tu peux aussi l'essayer dans une machine virtuelle (VMware, VirtualBox, GNOME Boxes).
           NOTES
-          gh release create "$GITHUB_REF_NAME" "$ISO" SHA256SUMS \
+          gh release create "$GITHUB_REF_NAME" "${ASSETS[@]}" \
             --title "Lynx OS $GITHUB_REF_NAME (bêta)" --notes-file notes.md
 
   restauration:
