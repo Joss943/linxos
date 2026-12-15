@@ -52,22 +52,23 @@ CLAVIERS = [
 ]
 INTERFACES = [
     ("windows", "Windows 11", "Barre des tâches en bas, menu Démarrer, raccourcis Windows"),
-    ("macos", "macOS", "Barre de menus en haut, dock, Spotlight"),
-    ("expert", "Expert", "Barre du haut, vue Activités, espaces de travail"),
+    ("macos", "macOS Tahoe", "Barre de menus en haut, dock, Spotlight et verre"),
+    ("expert", "Expert", "Barre du haut, vue Activités, palette, mosaïque"),
     ("lite", "Lite", "La plus légère : vieux PC, peu de mémoire"),
 ]
 DIAPOS = [
     ("preferences-desktop-theme", "Quatre interfaces, un seul système",
-     "Windows 11, macOS, Expert ou Lite : tu peux en changer à tout moment depuis « Apparence Lynx »."),
+     "Windows 11, macOS Tahoe, Expert ou Lite : tu peux en changer à tout moment depuis « Apparence Lynx »."),
     ("utilities-system-monitor", "Léger, même sur un vieux PC",
-     "Le menu Démarrer, la recherche et les réglages rapides ne tournent que lorsqu'ils sont ouverts.\n"
-     "Le mode performances coupe les effets d'un clic."),
+     "Le menu Démarrer, la recherche, les notifications et les réglages rapides ne tournent qu’à la demande.\n"
+     "Le mode performances coupe les effets d’un clic."),
     ("security-high", "Sûr par défaut",
-     "Pare-feu actif, correctifs de sécurité installés automatiquement, aucun compte inutile."),
-    ("system-software-install", "Tes applications en un clic",
-     "Au premier démarrage, choisis navigateur, bureautique, jeux ou outils de création."),
+     "Pare-feu actif, AppArmor, instantanés Btrfs avant chaque mise à jour et aucun compte inutile."),
+    ("system-software-install", "Prêt à travailler dès le premier démarrage",
+     "Brave Origin, la suite ArtCraft (WordCraft, GridCraft, DeckCraft) et Wine sont déjà prêts ; "
+     "ajoute jeux ou outils en un clic."),
     ("input-keyboard", "Les raccourcis que tu connais",
-     "Win+E, Win+V, Win+Maj+S sous Windows ; Cmd+Espace, Cmd+Q sous macOS."),
+     "Win+E, Win+V, Win+N, Win+A sous Windows ; Cmd+Espace, Cmd+Q sous macOS ; Super+Maj+P sous Expert."),
 ]
 
 CSS = b"""
@@ -99,6 +100,7 @@ button.precedent { border-radius: 8px; padding: 8px 20px; }
 .ok { color: #1f7a3a; }
 list.liste { background: #ffffff; border: 1px solid #dfe2e8; border-radius: 8px; }
 list.liste row { padding: 8px 12px; }
+list.liste row:selected .discret { color: rgba(255, 255, 255, 0.88); }
 .diapo-titre { font-size: 18px; font-weight: 700; color: #15171c; }
 progressbar trough { min-height: 8px; border-radius: 4px; }
 progressbar progress { min-height: 8px; border-radius: 4px; background: #2563eb; }
@@ -198,11 +200,11 @@ class Installateur(Gtk.Window):
         Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov,
                                                  Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         self.ram = memoire_go()
-        # Choix (valeurs par défaut)
+        # Choix (valeurs par défaut : un PC de 4 Go affiche ~3,8 Go utiles, donc seuil à 2,5 Go)
         self.c = {"langue": 0, "clavier": 0, "fuseau": "Europe/Paris", "disque": None, "mode": "effacer",
-                  "partition": "", "chiffrer": False, "interface": "lite" if self.ram < 3 else "windows",
+                  "partition": "", "chiffrer": False, "interface": "lite" if self.ram < 2.5 else "windows",
                   "nom": "", "ident": "", "machine": "", "mdp": "", "auto": False,
-                  "maj": True, "perf": self.ram < 4}
+                  "maj": True, "perf": self.ram < 2.5}
         self.installation = False
 
         racine = Gtk.Box()
@@ -383,13 +385,15 @@ class Installateur(Gtk.Window):
                       "Rien n'est modifié avant que tu cliques sur « Installer maintenant ».")
         g = Gtk.Grid(column_spacing=14, row_spacing=12, margin_top=10)
         # Plusieurs noms possibles : le premier présent dans le thème d'icônes est pris
-        points = [(("preferences-desktop-locale",), "Ta langue, ton clavier et ton fuseau horaire"),
-                  (("drive-harddisk",), "Le disque : tout effacer, ou à côté de Windows"),
+        points = [(("preferences-desktop-locale", "input-keyboard", "preferences-desktop-keyboard-symbolic",
+                    "accessories-character-map"), "Ta langue, ton clavier et ton fuseau horaire"),
+                  (("drive-harddisk", "drive-harddisk-symbolic"), "Le disque : tout effacer, ou à côté de Windows"),
                   (("preferences-desktop-theme", "preferences-desktop-wallpaper", "video-display",
-                    "preferences-desktop-appearance-symbolic"), "Ton interface : Windows 11, macOS, Expert ou Lite"),
-                  (("system-users",), "Ton compte : ce sera le seul de l'ordinateur"),
+                    "preferences-desktop-appearance-symbolic"), "Ton interface : Windows 11, macOS Tahoe, Expert ou Lite"),
+                  (("system-users", "avatar-default", "avatar-default-symbolic",
+                    "user-info-symbolic"), "Ton compte : ce sera le seul de l'ordinateur"),
                   (("alarm-symbolic", "appointment-soon", "document-open-recent", "document-open-recent-symbolic",
-                    "emblem-ok-symbolic", "object-select-symbolic"), "Environ 10 minutes, puis tu redémarres")]
+                    "emblem-ok-symbolic", "object-select-symbolic"), "En quelques minutes, puis tu redémarres")]
         theme = Gtk.IconTheme.get_default()
         for n, (noms, t) in enumerate(points):
             ic = next((x for x in noms if theme.has_icon(x)), None)
@@ -682,7 +686,7 @@ class Installateur(Gtk.Window):
             self.w_interfaces[cle] = r
             g.attach(r, n % 2, n // 2, 1, 1)
         b.pack_start(g, False, False, 0)
-        conseil = "Lite est conseillée : cet ordinateur a peu de mémoire." if self.ram < 3 else \
+        conseil = "Lite est conseillée : cet ordinateur a peu de mémoire." if self.ram < 2.5 else \
             "Toutes les interfaces fonctionnent bien sur cet ordinateur."
         b.pack_start(self.classe(Gtk.Label(label=conseil, xalign=0), "discret"), False, False, 0)
         return b
@@ -783,7 +787,7 @@ class Installateur(Gtk.Window):
                                            xalign=0, margin_start=26), "discret"), False, False, 0)
         b.pack_start(self.w_perf, False, False, 0)
         b.pack_start(self.classe(Gtk.Label(
-            label=("Conseillé sur cet ordinateur (moins de 4 Go de mémoire)." if self.ram < 4 else
+            label=("Conseillé sur cet ordinateur (moins de 3 Go de mémoire)." if self.ram < 2.5 else
                    "Utile sur un vieil ordinateur ou une petite carte graphique."),
             xalign=0, margin_start=26), "discret"), False, False, 0)
         return b
