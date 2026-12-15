@@ -6,7 +6,7 @@
 #                               bilan enregistré dans /var/log/linxos/rapport-sante.txt
 set -uo pipefail
 case "${1:-}" in
-  --etat|--ports|--historique|--export|--help)
+  --etat|--materiel|--journaux-anciens|--ports|--historique|--export|--help)
     exec /usr/libexec/linxos/linxos-diagnostic "$@" ;;
 esac
 export LC_ALL=C.UTF-8
@@ -89,6 +89,15 @@ if resolvectl status 2>/dev/null | grep -qi '+DNSOverTLS\|DNSOverTLS.*opportunis
 fi
 if [ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" = yes ]; then bon "Heure synchronisée"
 else alerte "Heure non synchronisée" heure; fi
+# Dépannage rapide des problèmes fréquents : blocage logiciel Wi-Fi et son PipeWire
+if grep -qsx 1 /sys/class/rfkill/rfkill*/soft 2>/dev/null; then
+  alerte "Une radio Wi-Fi ou Bluetooth est bloquée logiciellement (rfkill)" wifi
+fi
+if [ "$(id -u)" != 0 ] && command -v systemctl >/dev/null 2>&1 && systemctl --user list-unit-files pipewire.service >/dev/null 2>&1; then
+  if [ "$(systemctl --user is-active pipewire.service 2>/dev/null || true)" = failed ]; then
+    alerte "Service audio PipeWire en échec" audio
+  fi
+fi
 
 titre "Mémoire"
 total=$(awk '/MemTotal/{printf "%.1f", $2/1048576}' /proc/meminfo)
@@ -109,6 +118,7 @@ if [ "$MODE" = --corriger ]; then
   for c in $uniques; do
     echo; echo "${G}Correctif : $c${N}"
     if [ "$c" = nettoyer ]; then pkexec /usr/sbin/linxos-entretien nettoyer
+    elif [ "$c" = audio ]; then systemctl --user restart pipewire.service pipewire-pulse.service wireplumber.service 2>/dev/null || true
     else pkexec /usr/sbin/linxos-entretien corriger "$c"; fi
   done
 else

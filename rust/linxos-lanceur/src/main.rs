@@ -1,13 +1,13 @@
-//! linxos-lanceur : liste les applications installées pour le menu Démarrer
-//! (rofi en mode dmenu) et lance celle qui est choisie.
+//! linxos-lanceur : lanceur universel hors ligne (applications + recherche de fichiers).
 //!
 //!   linxos-lanceur liste epingles|toutes    une ligne par application (format rofi)
 //!   linxos-lanceur lancer epingles|toutes N lance la N-ième application de la liste
+//!   linxos-lanceur fichiers [REQUÊTE]       liste instantanée des fichiers du dossier personnel
+//!   linxos-lanceur ouvrir CHEMIN            ouvre un fichier avec son application par défaut
 //!
 //! Sécurité : aucun code non sûr, aucun shell. La ligne Exec des fichiers
 //! .desktop est découpée selon la spécification freedesktop puis passée
-//! directement à execve. Les fichiers trop gros sont ignorés.
-//! Bibliothèque standard uniquement ; ne tourne que le temps d'un clic.
+//! directement à execve. Aucun démon ni index persistant en mémoire.
 #![forbid(unsafe_code)]
 
 use std::collections::HashMap;
@@ -17,9 +17,12 @@ use std::io::{self, Write};
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{exit, Command, Stdio};
+use std::time::SystemTime;
 
 const TAILLE_MAX: u64 = 256 * 1024;
 const PROFONDEUR_MAX: usize = 3;
+const FICHIERS_PROFONDEUR_MAX: usize = 4;
+const FICHIERS_MAX: usize = 1200;
 
 #[derive(Debug, Clone)]
 struct Appli {
@@ -401,8 +404,157 @@ fn lancer(a: &Appli) -> io::Result<()> {
         .map(|_| ())
 }
 
+/* ----------------------------------------------------- recherche instantanée de fichiers */
+
+fn icone_fichier(chemin: &Path, est_dossier: bool) -> &'static str {
+    if est_dossier {
+        return "folder";
+    }
+    let ext = chemin
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_ascii_lowercase());
+    match ext.as_deref() {
+        Some("pdf") => "application-pdf",
+        Some("doc" | "docx" | "odt" | "rtf") => "x-office-document",
+        Some("xls" | "xlsx" | "ods" | "csv") => "x-office-spreadsheet",
+        Some("ppt" | "pptx" | "odp") => "x-office-presentation",
+        Some("png" | "jpg" | "jpeg" | "webp" | "gif" | "svg" | "bmp") => "image-x-generic",
+        Some("mp4" | "mkv" | "webm" | "avi" | "mov") => "video-x-generic",
+        Some("mp3" | "flac" | "ogg" | "wav" | "opus" | "m4a") => "audio-x-generic",
+        Some("zip" | "tar" | "gz" | "xz" | "zst" | "7z" | "rar") => "package-x-generic",
+        Some("rs" | "c" | "h" | "py" | "sh" | "js" | "ts" | "html" | "css" | "json" | "toml" | "yml" | "yaml") => {
+            "text-x-script"
+        }
+        _ => "text-x-generic",
+    }
+}
+
+fn ignorer_dossier(nom: &str) -> bool {
+    nom.starts_with('.')
+        || matches!(
+            nom,
+            "node_modules" | "target" | "__pycache__" | "venv" | ".venv" | "dist" | "build"
+        )
+}
+
+fn collecter_fichiers(
+    racine: &Path,
+    courant: &Path,
+    profondeur: usize,
+    filtre: &str,
+    out: &mut Vec<(SystemTime, PathBuf, bool)>,
+) {
+    if out.len() >= FICHIERS_MAX || profondeur > FICHIERS_PROFONDEUR_MAX {
+        return;
+    }
+    let Ok(entrees) = fs::read_dir(courant) else { return };
+    for e in entrees.flatten() {
+        if out.len() >= FICHIERS_MAX {
+            break;
+        }
+        let nom = e.file_name().to_string_lossy().into_owned();
+        if nom.starts_with('.') {
+            continue;
+        }
+        let chemin = e.path();
+        let Ok(ty) = e.file_type() else { continue };
+        if ty.is_symlink() {
+            continue;
+        }
+        let est_dir = ty.is_dir();
+        let rel = chemin
+            .strip_prefix(racine)
+            .unwrap_or(&chemin)
+            .to_string_lossy()
+            .into_owned();
+        let correspond = filtre.is_empty() || cle(&rel).contains(filtre);
+        if correspond {
+            let mtime = e
+                .metadata()
+                .and_then(|m| m.modified())
+                .unwrap_or(SystemTime::UNIX_EPOCH);
+            out.push((mtime, chemin.clone(), est_dir));
+        }
+        if est_dir && !ignorer_dossier(&nom) && profondeur < FICHIERS_PROFONDEUR_MAX {
+            collecter_fichiers(racine, &chemin, profondeur + 1, filtre, out);
+        }
+    }
+}
+
+fn lister_fichiers(racine: &Path, requete: &str) -> Vec<(PathBuf, bool)> {
+    let filtre = cle(requete.trim());
+    let mut trouves = Vec::new();
+    collecter_fichiers(racine, racine, 0, &filtre, &mut trouves);
+    trouves.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+    trouves.into_iter().map(|(_, p, d)| (p, d)).collect()
+}
+
+fn ouvrir_fichier(chemin: &Path) -> io::Result<()> {
+    if !chemin.exists() {
+        return Err(io::Error::new(io::ErrorKind::NotFound, "chemin introuvable"));
+    }
+    Command::new("xdg-open")
+        .arg(chemin)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .process_group(0)
+        .spawn()
+        .map(|_| ())
+}
+
 fn main() {
     let args: Vec<String> = env::args().collect();
+    match args.get(1).map(String::as_str) {
+        Some("fichiers") => {
+            let requete = args.get(2).map(String::as_str).unwrap_or("");
+            let base = maison();
+            let sortie = io::stdout();
+            let mut s = io::BufWriter::new(sortie.lock());
+            for (chemin, est_dir) in lister_fichiers(&base, requete) {
+                let nom = chemin
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                let parent = chemin
+                    .parent()
+                    .and_then(|p| p.strip_prefix(&base).ok())
+                    .map(|p| p.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                let affiche = if parent.is_empty() {
+                    format!("~/{nom}")
+                } else {
+                    format!("{nom}  ·  ~/{parent}")
+                };
+                let abs = chemin.to_string_lossy();
+                let rel = chemin.strip_prefix(&base).unwrap_or(&chemin).to_string_lossy();
+                let _ = write!(
+                    s,
+                    "{}\0icon\x1f{}\x1finfo\x1f{}\x1fmeta\x1f{}\n",
+                    propre(&affiche),
+                    icone_fichier(&chemin, est_dir),
+                    propre(&abs),
+                    propre(&rel)
+                );
+            }
+            let _ = s.flush();
+            return;
+        }
+        Some("ouvrir") => {
+            let Some(cible) = args.get(2) else {
+                eprintln!("chemin attendu");
+                exit(2);
+            };
+            if let Err(e) = ouvrir_fichier(Path::new(cible)) {
+                eprintln!("{cible} : {e}");
+                exit(1);
+            }
+            return;
+        }
+        _ => {}
+    }
+
     let vue = args.get(2).map(String::as_str).unwrap_or("epingles");
     if vue != "epingles" && vue != "toutes" {
         eprintln!("vue inconnue : {vue}");
@@ -433,7 +585,7 @@ fn main() {
             }
         }
         _ => {
-            eprintln!("usage : linxos-lanceur liste|lancer epingles|toutes [N]");
+            eprintln!("usage : linxos-lanceur liste|lancer epingles|toutes [N] | fichiers [REQUÊTE] | ouvrir CHEMIN");
             exit(2);
         }
     }
@@ -475,5 +627,26 @@ mod tests {
     #[test]
     fn texte_propre() {
         assert_eq!(propre("a\nb\x1fc"), "a b c");
+    }
+
+    #[test]
+    fn recherche_fichiers_ignore_caches_et_trouve_accents() {
+        let d = env::temp_dir().join(format!("linxos-lanceur-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(d.join("Documents")).unwrap();
+        fs::create_dir_all(d.join(".cache")).unwrap();
+        fs::create_dir_all(d.join("node_modules")).unwrap();
+        fs::write(d.join("Documents/Résumé.docx"), "ok").unwrap();
+        fs::write(d.join(".cache/secret.txt"), "non").unwrap();
+        fs::write(d.join("node_modules/ignore.js"), "non").unwrap();
+
+        let res = lister_fichiers(&d, "resume");
+        assert_eq!(res.len(), 1);
+        assert!(res[0].0.ends_with("Résumé.docx"));
+        assert_eq!(icone_fichier(&res[0].0, false), "x-office-document");
+        assert!(lister_fichiers(&d, "secret").is_empty());
+        assert!(lister_fichiers(&d, "ignore").is_empty());
+
+        let _ = fs::remove_dir_all(&d);
     }
 }

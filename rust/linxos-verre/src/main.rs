@@ -1,6 +1,10 @@
-//! Sélecteur de réglages macOS. Seul l'indice de l'action sort du processus.
+//! Centre de contrôle macOS en verre liquide (rust-glass).
+//! Seul l'indice de l'action cliquée (0..11) sort sur stdout ; les curseurs
+//! volume et luminosité appliquent directement leurs réglages sans shell.
 #![forbid(unsafe_code)]
+
 use rust_glass::{context::HostCommand, input::Key, prelude::*};
+use std::process::Command;
 
 const ICONS: [Icon; 12] = [
     Icon::Wifi,
@@ -19,10 +23,63 @@ const ICONS: [Icon; 12] = [
 
 struct Controls {
     labels: Vec<String>,
+    active: [bool; 12],
     title: String,
+    dark: bool,
+    fr: bool,
+    volume: f32,
+    last_vol_pct: i32,
+    brightness: Option<f32>,
+    last_lum_pct: i32,
+    show_sliders: bool,
+}
+
+impl Controls {
+    fn appliquer_volume(&mut self) {
+        let pct = (self.volume * 100.0).round().clamp(0.0, 100.0) as i32;
+        if pct == self.last_vol_pct {
+            return;
+        }
+        self.last_vol_pct = pct;
+        let arg = format!("{:.2}", pct as f32 / 100.0);
+        let _ = Command::new("wpctl")
+            .args(["set-volume", "@DEFAULT_AUDIO_SINK@", &arg])
+            .status();
+    }
+
+    fn appliquer_luminosite(&mut self, val: f32) {
+        let pct = (val * 100.0).round().clamp(5.0, 100.0) as i32;
+        if pct == self.last_lum_pct {
+            return;
+        }
+        self.last_lum_pct = pct;
+        // Essai via xfpm-power-backlight-helper (polkit sans mot de passe sur portable)
+        if let Ok(out) = Command::new("xfpm-power-backlight-helper")
+            .arg("--get-max-brightness")
+            .output()
+        {
+            if out.status.success() {
+                if let Ok(max_b) = String::from_utf8_lossy(&out.stdout).trim().parse::<u32>() {
+                    let target = ((max_b as f32 * pct as f32) / 100.0).round().max(1.0) as u32;
+                    let _ = Command::new("pkexec")
+                        .args([
+                            "/usr/sbin/xfpm-power-backlight-helper",
+                            "--set-brightness",
+                            &target.to_string(),
+                        ])
+                        .status();
+                }
+            }
+        }
+    }
 }
 
 impl App for Controls {
+    fn setup(&mut self, ctx: &mut Context) {
+        ctx.theme.dark = self.dark;
+        ctx.theme.accent = Color::hex(0x0a84ff);
+    }
+
     fn window_created(&mut self, w: &rust_glass::winit::window::Window) {
         use rust_glass::winit::dpi::PhysicalPosition;
         w.set_decorations(false);
@@ -47,22 +104,41 @@ impl App for Controls {
             return;
         }
         let area = ctx.screen;
+        let bg_area = area.expand(64.0);
         let mut bg = ctx.background();
-        bg.gradient(
-            area,
-            0.,
-            Color::hex(0x15275a),
-            Color::hex(0x998ad9),
-            vec2(0.7, 0.9),
-        );
-        let lens = Rect::from_center_size(area.center() + vec2(158., -155.), vec2(415., 410.));
-        bg.gradient(
-            lens,
-            205.,
-            Color::hex(0x65e5ff),
-            Color::hex(0x165bd5),
-            vec2(0., 1.),
-        );
+        if self.dark {
+            bg.gradient(
+                bg_area,
+                0.,
+                Color::hex(0x0b142e),
+                Color::hex(0x3a266e),
+                vec2(0.7, 0.9),
+            );
+            let lens = Rect::from_center_size(area.center() + vec2(150., -145.), vec2(420., 420.));
+            bg.gradient(
+                lens,
+                210.,
+                Color::hex(0x1f9bff),
+                Color::hex(0x0e388a),
+                vec2(0., 1.),
+            );
+        } else {
+            bg.gradient(
+                bg_area,
+                0.,
+                Color::hex(0x15275a),
+                Color::hex(0x998ad9),
+                vec2(0.7, 0.9),
+            );
+            let lens = Rect::from_center_size(area.center() + vec2(158., -155.), vec2(415., 410.));
+            bg.gradient(
+                lens,
+                205.,
+                Color::hex(0x65e5ff),
+                Color::hex(0x165bd5),
+                vec2(0., 1.),
+            );
+        }
         Panel::new("controls", area.shrink(12.))
             .padding(18.)
             .show(ctx, |ui| {
@@ -71,10 +147,13 @@ impl App for Controls {
                 for row in 0..6 {
                     ui.horizontal(|ui| {
                         for i in [row * 2, row * 2 + 1] {
-                            let b = Button::new(&self.labels[i])
+                            let mut b = Button::new(&self.labels[i])
                                 .large()
                                 .width(222.)
                                 .icon(ICONS[i]);
+                            if self.active[i] {
+                                b = b.prominent();
+                            }
                             if ui.add(b).clicked() {
                                 println!("{i}");
                                 ui.ctx.host_commands.push(HostCommand::Close);
@@ -82,8 +161,59 @@ impl App for Controls {
                         }
                     });
                 }
+                if self.show_sliders {
+                    ui.space(6.);
+                    ui.separator();
+                    ui.space(4.);
+                    let vol_lbl = if self.fr {
+                        format!("Volume · {} %", (self.volume * 100.0).round() as i32)
+                    } else {
+                        format!("Volume · {}%", (self.volume * 100.0).round() as i32)
+                    };
+                    ui.caption(&vol_lbl);
+                    let r_vol = ui.add(Slider::new(&mut self.volume, 0.0..=1.0).step(0.05).width(448.));
+                    if r_vol.released || (r_vol.changed() && !r_vol.held) {
+                        self.appliquer_volume();
+                    }
+                    if let Some(mut lum) = self.brightness {
+                        let lum_lbl = if self.fr {
+                            format!("Luminosité · {} %", (lum * 100.0).round() as i32)
+                        } else {
+                            format!("Brightness · {}%", (lum * 100.0).round() as i32)
+                        };
+                        ui.caption(&lum_lbl);
+                        let r_lum = ui.add(Slider::new(&mut lum, 0.05..=1.0).step(0.05).width(448.));
+                        self.brightness = Some(lum);
+                        if r_lum.released || (r_lum.changed() && !r_lum.held) {
+                            self.appliquer_luminosite(lum);
+                        }
+                    }
+                }
             });
     }
+}
+
+fn lire_actifs() -> [bool; 12] {
+    let mut a = [false; 12];
+    if let Ok(s) = std::env::var("LINXOS_VERRE_ACTIFS") {
+        for (i, b) in s.bytes().take(12).enumerate() {
+            a[i] = b == b'1';
+        }
+    }
+    a
+}
+
+fn lire_sombre() -> bool {
+    if let Ok(v) = std::env::var("LINXOS_VERRE_SOMBRE") {
+        return v == "1" || v == "true";
+    }
+    if let Ok(home) = std::env::var("HOME") {
+        let p = format!("{home}/.config/linxos/variante-appliquee");
+        if let Ok(s) = std::fs::read_to_string(p) {
+            return s.trim() == "sombre";
+        }
+    }
+    false
 }
 
 fn main() -> Result<(), String> {
@@ -95,20 +225,50 @@ fn main() -> Result<(), String> {
     if labels.len() != ICONS.len() {
         return Err("12 libellés requis / 12 labels required".into());
     }
-    let title = if std::env::var("LANG").unwrap_or_default().starts_with("fr") {
+    let fr = std::env::var("LANG").unwrap_or_default().starts_with("fr");
+    let title = if fr {
         "Centre de contrôle"
     } else {
         "Control Center"
     }
     .to_string();
-    let size = (520., 452.);
+
+    let vol_env = std::env::var("LINXOS_VERRE_VOL")
+        .ok()
+        .and_then(|s| s.parse::<f32>().ok());
+    let lum_env = std::env::var("LINXOS_VERRE_LUM")
+        .ok()
+        .and_then(|s| s.parse::<f32>().ok())
+        .map(|v| v.clamp(0.05, 1.0));
+    let show_sliders = vol_env.is_some() || lum_env.is_some();
+    let volume = vol_env.unwrap_or(0.5).clamp(0.0, 1.0);
+    let height = match (show_sliders, lum_env.is_some()) {
+        (false, _) => 452.,
+        (true, false) => 544.,
+        (true, true) => 612.,
+    };
+    let size = (520., height);
+    let active = lire_actifs();
+    let dark = lire_sombre();
     run(
         Options {
             size,
             min_size: size,
             title: title.clone(),
+            low_power: true,
             ..Default::default()
         },
-        Controls { labels, title },
+        Controls {
+            labels,
+            active,
+            title,
+            dark,
+            fr,
+            volume,
+            last_vol_pct: (volume * 100.0).round() as i32,
+            brightness: lum_env,
+            last_lum_pct: lum_env.map(|v| (v * 100.0).round() as i32).unwrap_or(-1),
+            show_sliders,
+        },
     )
 }

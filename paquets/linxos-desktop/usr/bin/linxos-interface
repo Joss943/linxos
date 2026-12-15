@@ -202,32 +202,35 @@ pave_tactile() { # naturel(true|false) toucher(1|0)
   done
 }
 
-# Historique du presse-papiers (Win+V) : seulement sous Windows
-# (même nom que le lancement automatique de Xfce, qu'il remplace : jamais deux à la fois)
+# Historique du presse-papiers configurable (linxos-clipd, < 1 Mo, opt-in)
 presse_papiers() {
-  local a="$HOME/.config/autostart/xfce4-clipman-plugin-autostart.desktop"
+  local a_old="$HOME/.config/autostart/xfce4-clipman-plugin-autostart.desktop"
+  local a="$HOME/.config/autostart/linxos-clipd.desktop"
   mkdir -p "${a%/*}"; rm -f "$HOME/.config/autostart/linxos-presse-papiers.desktop"
+  # Toujours désactiver xfce4-clipman (~12 Mo) au profit de linxos-clipd (< 1 Mo)
+  printf '[Desktop Entry]\nType=Application\nName=Presse-papiers\nExec=xfce4-clipman\nHidden=true\n' > "$a_old"
+  pkill -u "$USER" -x xfce4-clipman 2>/dev/null || true
   if [ "$1" = on ]; then
-    printf '[Desktop Entry]\nType=Application\nName=Presse-papiers\nExec=xfce4-clipman\nNoDisplay=true\n' > "$a"
-    pgrep -u "$USER" -x xfce4-clipman >/dev/null || { [ -n "${DISPLAY:-}" ] && { setsid xfce4-clipman >/dev/null 2>&1 & }; }
+    printf '[Desktop Entry]\nType=Application\nName=Historique du presse-papiers\nExec=/usr/libexec/linxos/linxos-clipd\nNoDisplay=true\n' > "$a"
+    pgrep -u "$USER" -x linxos-clipd >/dev/null || { [ -n "${DISPLAY:-}" ] && { setsid /usr/libexec/linxos/linxos-clipd >/dev/null 2>&1 & }; }
   else
-    printf '[Desktop Entry]\nType=Application\nName=Presse-papiers\nExec=xfce4-clipman\nHidden=true\n' > "$a"
-    pkill -u "$USER" -x xfce4-clipman 2>/dev/null || true
+    rm -f "$a"
+    pkill -u "$USER" -x linxos-clipd 2>/dev/null || true
   fi
 }
 
 # Raccourcis propres à une interface : retirés avant d'appliquer la suivante
 nettoyer_raccourcis() {
   local k
-  for k in "<Super>r" "<Super>i" "<Super>v" "<Super>x" "<Super>p" "<Super>a" "<Super>s" "<Super><Shift>s" "<Super>Print" "<Super>Tab" \
+  for k in "<Super>r" "<Super>i" "<Super>v" "<Super><Shift>v" "<Super>n" "<Super>x" "<Super>p" "<Super>a" "<Super>s" "<Super><Shift>s" "<Super>Print" "<Super>Tab" \
            "<Super>comma" "<Super><Shift>3" "<Super><Shift>4" "<Super><Shift>5" "<Super><Alt>Escape" \
            "<Primary>Up" "<Super>Return" "<Super>l" "<Super>space" "<Primary><Alt>Delete" "<Super>Pause" \
            "<Primary><Super>q" "<Super><Shift>q" "<Super><Alt>space" "<Super><Alt>d" "<Super>period" \
            "<Super>Left" "<Super>Right" "<Super>Up" "<Super>Down" "<Super>z" "<Primary><Super>Left" \
            "<Primary><Super>Right" "<Primary><Super>Up" "<Primary><Super>Down" "<Primary><Super>f" \
            "<Primary><Super>c" "<Primary><Super>r" "<Super><Shift>Left" "<Super><Shift>Right" "<Super>Home" \
-           "<Primary><Super>d" "<Primary><Super>F4" "<Super><Shift>p" "<Super>t" "<Super>twosuperior" \
-           "<Super>grave" "<Super><Shift>Return"; do
+           "<Primary><Super>d" "<Primary><Super>F4" "<Super><Shift>p" "<Super>t" "<Super><Shift>g" "<Super><Shift>w" \
+           "<Super><Alt>t" "<Super>twosuperior" "<Super>grave" "<Super><Shift>Return"; do
     xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/$k" -r 2>/dev/null || true
   done
   for k in "<Super>q" "<Super>w" "<Super>m" "<Super>h" "<Super>Tab" "<Primary>Left" "<Primary>Right" \
@@ -489,14 +492,21 @@ raccourcis_plus() {
     windows)
       raccourci "<Primary><Super>d" "/usr/bin/linxos-bureaux ajouter"
       raccourci "<Primary><Super>F4" "/usr/bin/linxos-bureaux fermer"
+      raccourci "<Super>n" /usr/bin/linxos-notifications
+      raccourci "<Super><Shift>w" /usr/bin/linxos-espaces
       raccourci_fenetre "<Primary><Super>Left" left_workspace_key
       raccourci_fenetre "<Primary><Super>Right" right_workspace_key ;;
     macos)
+      raccourci "<Super><Shift>v" /usr/bin/linxos-presse-papiers
       raccourci_fenetre "<Super>grave" switch_window_key
       raccourci_fenetre "<Super>twosuperior" switch_window_key ;;
     expert)
       raccourci "<Super><Shift>p" /usr/bin/linxos-palette
       raccourci "<Super>t" "/usr/bin/linxos-ancrage mosaique"
+      raccourci "<Super><Shift>g" "/usr/bin/linxos-ancrage grille"
+      raccourci "<Super><Shift>w" /usr/bin/linxos-espaces
+      raccourci "<Super><Shift>v" /usr/bin/linxos-presse-papiers
+      raccourci "<Super><Alt>t" /usr/bin/linxos-terminal-profils
       raccourci "<Super>twosuperior" "xfce4-terminal --drop-down"
       raccourci "<Super>grave" "xfce4-terminal --drop-down"
       raccourci "<Super><Shift>Return" /usr/bin/linxos-centre-expert
@@ -663,7 +673,7 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
       noms_applis
       notifications 2
       pave_tactile false 1
-      presse_papiers off
+      [ -f "$CONF/historique-presse-papiers" ] && presse_papiers on || presse_papiers off
       reglages_expert
       [ -n "${DISPLAY:-}" ] && outils_expert auto ;;
     windows)
@@ -696,7 +706,7 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
         linxos-taches "Moniteur d'activité" "org.xfce.mousepad mousepad" "Éditeur de texte" \
         "org.xfce.ristretto ristretto" "Aperçu" "xfce4-screenshooter org.xfce.screenshooter" "Capture d'écran"
       pave_tactile true 0
-      presse_papiers off
+      [ -f "$CONF/historique-presse-papiers" ] && presse_papiers on || presse_papiers off
       notifications 2
       xq xfwm4 /general/cycle_preview bool false
       xq xfwm4 /general/cycle_tabwin_mode int 0

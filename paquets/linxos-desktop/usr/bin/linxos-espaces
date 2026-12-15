@@ -1,0 +1,115 @@
+#!/bin/bash
+# Lynx OS : sauvegarde et restauration des espaces de travail (façon PowerToys Workspaces).
+# Aucun démon : enregistre les fenêtres ouvertes (exécutable + zone) et les rétablit à la demande.
+#   linxos-espaces                       menu interactif Rofi
+#   linxos-espaces enregistrer [NOM]     enregistre les fenêtres du bureau courant
+#   linxos-espaces restaurer NOM         lance les applis et replace chaque fenêtre dans sa zone
+#   linxos-espaces lister                affiche les espaces enregistrés
+#   linxos-espaces supprimer NOM         supprime un espace enregistré
+set -u
+DIR="$HOME/.config/linxos/espaces"
+mkdir -p "$DIR"
+A=/usr/bin/linxos-ancrage
+
+notifier() {
+  gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications \
+    --method org.freedesktop.Notifications.Notify Lynx 0 user-desktop "$1" "$2" '[]' '{}' 4000 >/dev/null 2>&1 || true
+}
+
+nom_propre() {
+  printf '%s' "$1" | tr -cd 'A-Za-z0-9 _-' | sed 's/^ *//; s/ *$//'
+}
+
+lister() {
+  local f
+  for f in "$DIR"/*.espace; do
+    [ -f "$f" ] || continue
+    basename "$f" .espace
+  done
+}
+
+enregistrer() {
+  local nom="${1:-}"
+  if [ -z "$nom" ]; then
+    nom=$(zenity --entry --title="Enregistrer l'espace de travail" \
+      --text="Nom de cet espace (ex. Travail, Dev, Bureautique) :" --entry-text="Travail" 2>/dev/null) || exit 0
+  fi
+  nom=$(nom_propre "$nom")
+  [ -n "$nom" ] || exit 1
+  local fichier="$DIR/$nom.espace" tmp="$DIR/.$nom.tmp" n=0
+  : > "$tmp"
+  while IFS=$'\t' read -r wid cls zone pid; do
+    [ -n "${wid:-}" ] || continue
+    local exe=""
+    if [ -n "${pid:-}" ] && [ -r "/proc/$pid/exe" ]; then
+      exe=$(readlink -f "/proc/$pid/exe" 2>/dev/null || true)
+    fi
+    [ -n "$exe" ] && [ -x "$exe" ] || continue
+    printf '%s\t%s\t%s\n' "$cls" "$zone" "$exe" >> "$tmp"
+    n=$((n + 1))
+  done < <($A etat-bureau 2>/dev/null)
+  if [ "$n" -eq 0 ]; then
+    rm -f "$tmp"
+    notifier "Espace de travail" "Aucune fenêtre ouverte à enregistrer sur ce bureau."
+    exit 1
+  fi
+  mv -f "$tmp" "$fichier"
+  notifier "Espace enregistré : $nom" "$n fenêtre(s) mémorisée(s)."
+  echo "$nom ($n)"
+}
+
+restaurer() {
+  local nom
+  nom=$(nom_propre "${1:-}")
+  local fichier="$DIR/$nom.espace"
+  [ -f "$fichier" ] || { echo "Espace inconnu : $nom" >&2; exit 1; }
+  local lancees=0
+  while IFS=$'\t' read -r cls zone exe; do
+    [ -n "${exe:-}" ] && [ -x "$exe" ] || continue
+    # Chercher si une fenêtre de cette classe existe déjà sur le bureau courant
+    local wid=""
+    wid=$($A etat-bureau 2>/dev/null | awk -F'\t' -v c="$cls" '$2==c {print $1; exit}')
+    if [ -z "$wid" ]; then
+      setsid "$exe" >/dev/null 2>&1 &
+      lancees=$((lancees + 1))
+      for _ in $(seq 20); do
+        sleep 0.25
+        wid=$($A etat-bureau 2>/dev/null | awk -F'\t' -v c="$cls" '$2==c {print $1; exit}')
+        [ -n "$wid" ] && break
+      done
+    fi
+    if [ -n "$wid" ] && [ -n "${zone:-}" ] && [ "$zone" != libre ]; then
+      $A zone "$zone" "$wid" 2>/dev/null || true
+    fi
+  done < "$fichier"
+  notifier "Espace restauré : $nom" "Disposition rétablie ($lancees application(s) lancée(s))."
+}
+
+supprimer() {
+  local nom
+  nom=$(nom_propre "${1:-}")
+  [ -n "$nom" ] && rm -f "$DIR/$nom.espace"
+}
+
+case "${1:-}" in
+  enregistrer) enregistrer "${2:-}" ;;
+  restaurer) restaurer "${2:-}" ;;
+  lister) lister ;;
+  supprimer) supprimer "${2:-}" ;;
+  "")
+    pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
+    ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo Qogir-Dark)
+    mapfile -t ESP < <(lister)
+    MENU=("Enregistrer l'espace actuel…")
+    for e in "${ESP[@]}"; do MENU+=("Restaurer : $e"); done
+    for e in "${ESP[@]}"; do MENU+=("Supprimer : $e"); done
+    choix=$(printf '%s\n' "${MENU[@]}" | rofi -dmenu -i -p "Espaces" -no-custom -show-icons -icon-theme "$ICONES" \
+      -theme /usr/share/linxos/rofi/palette.rasi -kb-cancel "Escape,Control+g,Super_L,Super_R") || exit 0
+    case "$choix" in
+      "Enregistrer l'espace actuel…") enregistrer "" ;;
+      "Restaurer : "*) restaurer "${choix#Restaurer : }" ;;
+      "Supprimer : "*) supprimer "${choix#Supprimer : }" ;;
+    esac ;;
+  *) echo "usage : linxos-espaces [enregistrer|restaurer|lister|supprimer [NOM]]" >&2; exit 2 ;;
+esac
+exit 0

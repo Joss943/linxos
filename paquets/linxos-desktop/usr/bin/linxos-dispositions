@@ -5,6 +5,13 @@ pkill -x rofi 2>/dev/null && exit 0
 A=/usr/bin/linxos-ancrage
 T=/usr/share/linxos/rofi/dispositions.rasi
 K=(-kb-cancel "Escape,Control+g,Super_L,Super_R")
+CONF="$HOME/.config/linxos"
+I=$(cat "$CONF/interface" 2>/dev/null || echo windows)
+VAR=$(cat "$CONF/variante-appliquee" 2>/dev/null || echo clair)
+STYLE=()
+if [ "$I" = expert ] || [ "$VAR" = sombre ]; then
+  STYLE=(-theme-str '* { text-color: #f2f2f7; } window { background-color: #202026f5; border-color: #ffffff24; } element selected { background-color: #4cc2ff2e; } message { text-color: #a8a8b5; }')
+fi
 W=$($A active) || exit 0
 [ "$($A zone-de "$W" 2>/dev/null)" ] || exit 0
 
@@ -14,20 +21,27 @@ declare -A NOM=(
   [bas-gauche]="Quart en bas à gauche" [bas-droite]="Quart en bas à droite"
   [tiers-gauche]="Tiers gauche" [tiers-centre]="Tiers central" [tiers-droite]="Tiers droit"
   [deux-tiers-gauche]="Deux tiers à gauche" [deux-tiers-droite]="Deux tiers à droite"
-  [plein]="Agrandir" [centre]="Au centre" [libre]="Taille d'origine")
+  [plein]="Agrandir" [focus]="Mode focus (74 %)" [centre]="Au centre" [libre]="Taille d'origine"
+  [grille]="Grille (toutes les fenêtres)" [colonnes]="Colonnes égales (toutes)")
 ORDRE=(gauche droite haut-gauche haut-droite bas-gauche bas-droite tiers-gauche tiers-centre tiers-droite
-       deux-tiers-gauche deux-tiers-droite haut bas plein centre libre)
+       deux-tiers-gauche deux-tiers-droite haut bas plein focus centre libre grille colonnes)
 declare -A DESSIN=(
   [gauche]="▌ " [droite]=" ▐" [haut]="▀▀" [bas]="▄▄" [haut-gauche]="▘ " [haut-droite]=" ▝"
   [bas-gauche]="▖ " [bas-droite]=" ▗" [tiers-gauche]="▍  " [tiers-centre]=" ▍ " [tiers-droite]="  ▍"
-  [deux-tiers-gauche]="█▏ " [deux-tiers-droite]=" ▕█" [plein]="██" [centre]="▫" [libre]="↺")
+  [deux-tiers-gauche]="█▏ " [deux-tiers-droite]=" ▕█" [plein]="██" [focus]="▣" [centre]="▫" [libre]="↺"
+  [grille]="⊞" [colonnes]="⦀")
 
 choix=$(for z in "${ORDRE[@]}"; do printf '%s\t%s\t%s\n' "$z" "${DESSIN[$z]}" "${NOM[$z]}"; done |
   rofi "${K[@]}" -dmenu -i -p "Ancrer la fenêtre" -mesg "Choisis où placer la fenêtre" \
-       -display-columns 2,3 -display-column-separator '\t' -theme "$T") || exit 0
+       -display-columns 2,3 -display-column-separator '\t' -theme "$T" "${STYLE[@]}") || exit 0
 Z=${choix%%$'\t'*}
 [ -n "${NOM[$Z]:-}" ] || exit 0
-$A zone "$Z" "$W"
+case "$Z" in
+  grille) exec $A grille ;;
+  colonnes) exec $A colonnes ;;
+  focus) exec $A focus "$W" ;;
+  *) $A zone "$Z" "$W" ;;
+esac
 
 # Assistant d'ancrage : places restantes de la disposition
 case "$Z" in
@@ -46,7 +60,7 @@ for R in "${RESTE[@]}"; do
   sleep 0.15
   f=$(printf '%s\n' "$liste" | rofi "${K[@]}" -dmenu -i -p "${NOM[$R]}" \
         -mesg "Choisis la fenêtre à placer ici (Échap : terminer)" \
-        -display-columns 2 -display-column-separator '\t' -theme "$T") || break
+        -display-columns 2 -display-column-separator '\t' -theme "$T" "${STYLE[@]}") || break
   id=${f%%$'\t'*}
   $A zone "$R" "$id" && PLACEES="$PLACEES $id"
 done

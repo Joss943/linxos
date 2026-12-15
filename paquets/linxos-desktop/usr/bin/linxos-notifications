@@ -1,0 +1,67 @@
+#!/bin/bash
+# Lynx OS : Centre de notifications à la demande (Win+N sous Windows 11).
+# Lit le journal xfce4-notifyd (SQLite ou texte), gère Ne pas déranger et l'effacement.
+# Zéro processus permanent.
+set -u
+pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
+CONF="$HOME/.config/linxos"
+I=$(cat "$CONF/interface" 2>/dev/null || echo windows)
+VAR=$(cat "$CONF/variante-appliquee" 2>/dev/null || echo clair)
+dnd=0; [ "$(xfconf-query -c xfce4-notifyd -p /do-not-disturb 2>/dev/null)" = true ] && dnd=1
+
+LOG_DB="$HOME/.cache/xfce4/notifyd/log.sqlite"
+LOG_TXT="$HOME/.cache/xfce4/notifyd/log"
+
+ENTREES=()
+if [ -f "$LOG_DB" ]; then
+  while IFS= read -r l; do
+    [ -n "$l" ] && ENTREES+=("$l")
+  done < <(python3 -c '
+import sqlite3, sys
+try:
+  con = sqlite3.connect(sys.argv[1])
+  for ts, app, summary, body in con.execute("SELECT timestamp, app_name, summary, body FROM notifications ORDER BY id DESC LIMIT 15"):
+    t = (ts or "")[11:16]
+    msg = (summary or "").strip()
+    if body:
+      b = " ".join(str(body).split())[:70]
+      msg = f"{msg} — {b}" if msg else b
+    print(f"[{t}] {app}: {msg}"[:110])
+except Exception:
+  pass
+' "$LOG_DB" 2>/dev/null)
+elif [ -f "$LOG_TXT" ]; then
+  while IFS= read -r l; do
+    [ -n "$l" ] && ENTREES+=("$l")
+  done < <(awk -F= '/^summary=/{s=$2} /^app_name=/{a=$2; if(s) print a ": " s; s=""}' "$LOG_TXT" | tail -n 15 | tac)
+fi
+
+if [ "${#ENTREES[@]}" -eq 0 ]; then
+  ENTREES=("Aucune notification récente.")
+fi
+
+DND_LBL=$([ "$dnd" = 1 ] && echo "— Désactiver Ne pas déranger" || echo "— Activer Ne pas déranger")
+ENTREES+=("$DND_LBL" "— Effacer les notifications" "— Paramètres de notifications…")
+
+STYLE='window { location: south east; anchor: south east; x-offset: -12px; y-offset: -60px; width: 440px; border-radius: 10px; padding: 12px; } listview { columns: 1; lines: 8; }'
+[ "$I" != windows ] && STYLE='window { location: north east; anchor: north east; x-offset: -8px; y-offset: 36px; width: 440px; border-radius: 12px; padding: 12px; } listview { columns: 1; lines: 8; }'
+if [ "$I" = expert ] || [ "$VAR" = sombre ]; then
+  STYLE="$STYLE * { text-color: #f2f2f7; } window { background-color: #202026f5; border-color: #ffffff24; } element selected { background-color: #4cc2ff2e; }"
+fi
+
+choix=$(printf '%s\n' "${ENTREES[@]}" | rofi -dmenu -i -p "Notifications" -no-custom \
+  -mesg "$(date '+%A %d %B %Y · %H:%M')" \
+  -theme /usr/share/linxos/rofi/reglages-rapides.rasi -theme-str "$STYLE" \
+  -kb-cancel "Escape,Control+g,Super_L,Super_R") || exit 0
+
+case "$choix" in
+  "— Activer Ne pas déranger")
+    xfconf-query -c xfce4-notifyd -p /do-not-disturb -n -t bool -s true ;;
+  "— Désactiver Ne pas déranger")
+    xfconf-query -c xfce4-notifyd -p /do-not-disturb -n -t bool -s false ;;
+  "— Effacer les notifications")
+    rm -f "$LOG_DB" "$LOG_TXT" ;;
+  "— Paramètres de notifications…")
+    exec xfce4-notifyd-config ;;
+esac
+exit 0

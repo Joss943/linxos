@@ -1,11 +1,13 @@
 #!/bin/bash
 # Lynx OS : réglages rapides (Win+A sous Windows 11, centre de contrôle sous macOS).
-# Wi-Fi, Bluetooth, mode avion, éclairage nocturne, ne pas déranger, performances, moniteur, son.
+# Wi-Fi, Bluetooth, mode avion, éclairage nocturne, ne pas déranger, performances,
+# moniteur, son (curseur + muet), luminosité auto (si rétroéclairage), thème clair/sombre.
 # Ne tourne que lorsqu'il est ouvert. Un second appui le ferme.
 set -u
 pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
 CONF="$HOME/.config/linxos"; mkdir -p "$CONF"
 I=$(cat "$CONF/interface" 2>/dev/null || echo expert)
+VAR_APP=$(cat "$CONF/variante-appliquee" 2>/dev/null || echo clair)
 # Le lanceur du premier appui doit distinguer une fermeture d'un échec Vulkan.
 pkill -u "$(id -u)" -x linxos-verre 2>/dev/null && exit 0
 etat() { [ "$1" = 1 ] && echo "oui" || echo "non"; }
@@ -19,8 +21,26 @@ dnd=0;   [ "$(xfconf-query -c xfce4-notifyd -p /do-not-disturb 2>/dev/null)" = t
 perf=0;  [ -f "$CONF/performances" ] && perf=1
 mon=0;   [ "$(linxos-interface --moniteur etat)" = on ] && mon=1
 v=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null)   # « Volume: 0.40 [MUTED] »
+vol_num=$(awk '$1 == "Volume:" {printf "%.2f", $2}' <<<"$v")
 son=$(awk '$1 == "Volume:" {printf "%d%%", $2*100}' <<<"$v")
 muet=$(grep -q MUTED <<<"$v" && echo " (coupé)")
+son_actif=0; [ -n "$son" ] && [ -z "$muet" ] && son_actif=1
+
+# Détection automatique du rétroéclairage matériel (portables uniquement)
+lum_num=""
+for bl in /sys/class/backlight/*; do
+  if [ -r "$bl/brightness" ] && [ -r "$bl/max_brightness" ]; then
+    cur=$(cat "$bl/brightness" 2>/dev/null || echo 0)
+    max=$(cat "$bl/max_brightness" 2>/dev/null || echo 0)
+    if [ "$max" -gt 0 ] 2>/dev/null; then
+      lum_num=$(awk -v c="$cur" -v m="$max" 'BEGIN{printf "%.2f", c/m}')
+      break
+    fi
+  fi
+done
+
+# Profil d'alimentation actif (power-profiles-daemon)
+pprof=$(powerprofilesctl get 2>/dev/null || echo "")
 
 libelles=(
   "Wi-Fi · $(etat $wifi)"
@@ -61,6 +81,11 @@ icones=(
   preferences-system-network-symbolic
   preferences-system-symbolic
 )
+
+nuit_actif=0; [ "$nuit" != 0 ] && nuit_actif=1
+sombre_actif=0; [ "$VAR_APP" = sombre ] && sombre_actif=1
+actifs="${wifi}${bt}${avion}${nuit_actif}${dnd}${perf}${mon}${son_actif}${sombre_actif}000"
+
 verre() {
   [[ "$I" = macos && ! -e "$CONF/sans-effets" && ! -e "$CONF/performances" ]] || return 1
   [[ -x /usr/libexec/linxos/linxos-verre ]] || return 1
@@ -74,7 +99,11 @@ verre() {
     # Ne pas utiliser le moteur Vulkan logiciel sur les anciens GPU.
     LC_ALL=C timeout 3 vulkaninfo --summary 2>/dev/null | grep -Eq 'deviceType.*(INTEGRATED|DISCRETE)_GPU' || return 1
   fi
-  /usr/libexec/linxos/linxos-verre "${libelles[@]}"
+  LINXOS_VERRE_ACTIFS="$actifs" \
+  LINXOS_VERRE_SOMBRE="$sombre_actif" \
+  LINXOS_VERRE_VOL="${vol_num:-0.50}" \
+  LINXOS_VERRE_LUM="$lum_num" \
+    /usr/libexec/linxos/linxos-verre "${libelles[@]}"
   local rc=$?
   [[ $rc = 0 || $rc = 143 ]]
 }
@@ -88,9 +117,26 @@ else
     windows) pos='window { location: south east; anchor: south east; x-offset: -12px; y-offset: -60px; }' ;;
     *) pos='window { location: north east; anchor: north east; x-offset: -8px; y-offset: 40px; }' ;;
   esac
+  # Adaptation sombre pour Windows 11 sombre, macOS sombre et Expert
+  if [ "$I" = expert ] || [ "$VAR_APP" = sombre ]; then
+    pos="$pos * { text-color: #f2f2f7; } window { background-color: #202026f5; border-color: #ffffff24; } element selected { background-color: #4cc2ff2e; } message { text-color: #a8a8b5; }"
+  fi
+  aide="Alt+↑/↓ : volume ±10 %"
+  [ -n "$pprof" ] && aide="$aide  ·  Énergie : $pprof"
   ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo Adwaita)
   c=$(printf '%b\n' "${lignes[@]}" | rofi -kb-cancel "Escape,Control+g,Super_L,Super_R" -dmenu -i -p "" -no-custom -show-icons -icon-theme "$ICONES" \
-      -format i -theme /usr/share/linxos/rofi/reglages-rapides.rasi -theme-str "$pos") || exit 0
+      -mesg "$aide" -kb-custom-1 "Alt+Up" -kb-custom-2 "Alt+Down" \
+      -format i -theme /usr/share/linxos/rofi/reglages-rapides.rasi -theme-str "$pos")
+  rc=$?
+  if [ "$rc" -eq 10 ]; then
+    wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 10%+ 2>/dev/null || true
+    exec "$0"
+  elif [ "$rc" -eq 11 ]; then
+    wpctl set-volume @DEFAULT_AUDIO_SINK@ 10%- 2>/dev/null || true
+    exec "$0"
+  elif [ "$rc" -ne 0 ]; then
+    exit 0
+  fi
 fi
 
 case "$c" in

@@ -1,13 +1,85 @@
 #!/bin/bash
-# Rofi renvoie l'index (-1 pour une saisie libre) puis le filtre, sans shell intermédiaire.
+# Lynx OS : lanceur universel hors ligne façon Spotlight / Raycast.
+#   linxos-spotlight             applications + calculatrice/conversions + préfixes :
+#                                  « f texte » ou « ~/ » : recherche de fichiers
+#                                  « > » : palette de commandes
+#                                  « cb » : historique du presse-papiers
+#                                  « 2*(3+4) », « 25 c in f », « 255 in hex » : calcul & copie
+#   linxos-spotlight --fichiers [filtre]  recherche instantanée de fichiers (Alt+1 : aperçu rapide)
+#   linxos-spotlight --calcul             calculatrice et convertisseur hors ligne
+set -u
 pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
+CONF="$HOME/.config/linxos"
 icones=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo Adwaita)
-liste() { [ "$1" = --calcul ] || linxos-lanceur liste toutes; }
-choix=$(liste "$1" | rofi -dmenu -i -format 'i f' -p "" -show-icons -icon-theme "$icones" \
-    -theme /usr/share/linxos/rofi/spotlight.rasi -kb-cancel "Escape,Control+g,Super_L,Super_R") || exit 0
+I=$(cat "$CONF/interface" 2>/dev/null || echo expert)
+VAR=$(cat "$CONF/variante-appliquee" 2>/dev/null || echo clair)
+
+# Adaptation clair/sombre pour Spotlight sur macOS (sombre par défaut ailleurs)
+STYLE=""
+if [ "$I" = macos ] && [ "$VAR" = clair ]; then
+  STYLE='* { fond: #f5f5f7f2; texte: #1d1d1f; discret: #6e6e73; accent: #007affd9; } window { border-color: #00000022; } listview { border-color: #00000014; } element selected { text-color: #ffffff; }'
+fi
+
+chercher_fichiers() {
+  local filtre="${1:-}"
+  mapfile -t LIGNES < <(linxos-lanceur fichiers "$filtre")
+  if [ "${#LIGNES[@]}" -eq 0 ]; then
+    notify-send "Lynx" "Aucun fichier correspondant." 2>/dev/null || true
+    exit 0
+  fi
+  local out rc
+  out=$(printf '%s\n' "${LIGNES[@]}" | rofi -dmenu -i -format i -p "" -show-icons -icon-theme "$icones" \
+    -mesg "Entrée : ouvrir  ·  Alt+1 : aperçu rapide (Quick Look)" \
+    -kb-custom-1 "Alt+1" \
+    -theme /usr/share/linxos/rofi/spotlight.rasi ${STYLE:+-theme-str "$STYLE"} \
+    -kb-cancel "Escape,Control+g,Super_L,Super_R")
+  rc=$?
+  [[ "$out" =~ ^[0-9]+$ ]] || exit 0
+  # Extraire le chemin absolu après \x1finfo\x1f et avant \x1fmeta\x1f
+  local ligne="${LIGNES[$out]}"
+  local chemin="${ligne#*$'\x1f'info$'\x1f'}"
+  chemin="${chemin%%$'\x1f'*}"
+  [ -n "$chemin" ] || exit 0
+  if [ "$rc" -eq 10 ]; then
+    exec /usr/bin/linxos-apercu "$chemin"
+  elif [ "$rc" -eq 0 ]; then
+    exec linxos-lanceur ouvrir "$chemin"
+  fi
+  exit 0
+}
+
+if [ "${1:-}" = --fichiers ]; then
+  chercher_fichiers "${2:-}"
+fi
+
+liste() { [ "${1:-}" = --calcul ] || linxos-lanceur liste toutes; }
+aide="Calcul : 2*(3+4), 25 c in f, 255 in hex  ·  Alt+1 : fichiers  ·  Alt+2 : commandes"
+[ "${1:-}" = --calcul ] && aide="Calculatrice et conversions hors ligne (Entrée copie le résultat)"
+
+choix=$(liste "${1:-}" | rofi -dmenu -i -format 'i f' -p "" -show-icons -icon-theme "$icones" \
+  -mesg "$aide" -kb-custom-1 "Alt+1" -kb-custom-2 "Alt+2" \
+  -theme /usr/share/linxos/rofi/spotlight.rasi ${STYLE:+-theme-str "$STYLE"} \
+  -kb-cancel "Escape,Control+g,Super_L,Super_R")
+rc=$?
+case "$rc" in
+  10) chercher_fichiers "" ;;
+  11) exec /usr/bin/linxos-palette ;;
+  0) ;;
+  *) exit 0 ;;
+esac
+
 index=${choix%% *}
 expression=${choix#* }
-if [[ "$1" != --calcul && "$index" =~ ^[0-9]+$ ]]; then
-    exec linxos-lanceur lancer toutes "$index"
+if [[ "${1:-}" != --calcul && "$index" =~ ^[0-9]+$ ]]; then
+  exec linxos-lanceur lancer toutes "$index"
 fi
+
+# Routage par préfixes façon Raycast / Alfred
+case "$expression" in
+  "f "*|"F "*) chercher_fichiers "${expression:2}" ;;
+  "~/"*|/*) chercher_fichiers "${expression#\~/}" ;;
+  ">"*) exec /usr/bin/linxos-palette ;;
+  cb|CB|"clip"*) exec /usr/bin/linxos-presse-papiers ;;
+esac
+
 exec /usr/libexec/linxos/linxos-calcul-mode --copy "$expression"

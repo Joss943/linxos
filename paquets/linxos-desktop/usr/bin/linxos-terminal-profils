@@ -1,0 +1,47 @@
+#!/bin/bash
+# Lynx OS : terminal déroulant avec profils (Expert et raccourcis rapides).
+# Aucun processus permanent : choisit un profil puis ouvre xfce4-terminal --drop-down.
+set -u
+pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
+
+lancer_profil() {
+  case "$1" in
+    standard) exec xfce4-terminal --drop-down --title="Terminal Lynx" ;;
+    moniteur)
+      if command -v btop >/dev/null 2>&1; then
+        exec xfce4-terminal --drop-down --title="Moniteur btop" -x btop
+      else
+        exec xfce4-terminal --drop-down --title="Moniteur htop" -x htop
+      fi ;;
+    journal) exec xfce4-terminal --drop-down --title="Journal système" -x journalctl -f -n 150 ;;
+    reseau)  exec xfce4-terminal --drop-down --title="Réseau et ports" -x sh -c 'ip -br a; echo; ss -lntup 2>/dev/null; echo; read -r -p "Entrée pour fermer " _' ;;
+    materiel) exec xfce4-terminal --drop-down --title="Diagnostic matériel" -x sh -c '/usr/bin/linxos-docteur --materiel; echo; read -r -p "Entrée pour fermer " _' ;;
+    root)    exec xfce4-terminal --drop-down --title="Session administrateur" -x pkexec bash -l ;;
+    *) exit 2 ;;
+  esac
+}
+
+if [ "${1:-}" = --profil ] && [ -n "${2:-}" ]; then
+  lancer_profil "$2"
+fi
+
+ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo Qogir-Dark)
+c=$(printf '%b\n' \
+  "Standard (shell interactif)\0icon\x1futilities-terminal" \
+  "Moniteur temps réel (btop)\0icon\x1futilities-system-monitor" \
+  "Journal du système en direct\0icon\x1ftext-x-generic" \
+  "Réseau et ports locaux\0icon\x1fnetwork-workgroup" \
+  "Diagnostic matériel hors ligne\0icon\x1fcomputer" \
+  "Session administrateur (pkexec)\0icon\x1fdialog-password" |
+  rofi -dmenu -i -p "Terminal" -no-custom -format i -show-icons -icon-theme "$ICONES" \
+    -theme /usr/share/linxos/rofi/palette.rasi -kb-cancel "Escape,Control+g,Super_L,Super_R") || exit 0
+
+case "$c" in
+  0) lancer_profil standard ;;
+  1) lancer_profil moniteur ;;
+  2) lancer_profil journal ;;
+  3) lancer_profil reseau ;;
+  4) lancer_profil materiel ;;
+  5) lancer_profil root ;;
+esac
+exit 0

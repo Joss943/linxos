@@ -46,7 +46,11 @@ jobs:
           bash tests/diagnostic.sh
           useradd -m -s /bin/bash -G video,audio -c "Camille Martin" lynx
           [ "$(/usr/libexec/linxos/linxos-calcul-mode --eval '2*(3+4)')" = 14 ]
-          mkdir -p /home/lynx/.config/linxos
+          [ "$(/usr/libexec/linxos/linxos-calcul-mode --eval 'sqrt(144)')" = 12 ]
+          [ "$(/usr/libexec/linxos/linxos-calcul-mode --eval '25 c in f')" = "77 °F" ]
+          [ "$(/usr/libexec/linxos/linxos-calcul-mode --eval '255 in hex')" = "0xff" ]
+          mkdir -p /home/lynx/.config/linxos /home/lynx/Documents
+          printf 'Lynx OS test recherche locale\n' > /home/lynx/Documents/note-lynx.txt
           touch /home/lynx/.config/linxos/bienvenue-ok /home/lynx/.config/linxos/interface-ok /home/lynx/.config/linxos/expert-propose
           chown -R lynx:lynx /home/lynx
           mkdir -p captures && chmod 777 captures
@@ -168,10 +172,26 @@ jobs:
                 expert)
                   verifier_icones Qogir-Dark
                   linxos-activites & sleep 5; verifier_rofi Qogir-Dark; cap 2-expert-activites; pkill -x rofi; sleep 1
-                  # Mosaïque (Super+T), palette de commandes (Super+Maj+P), Centre Expert
+                  # Mosaïque (Super+T), grille, espaces, presse-papiers C, palette (Super+Maj+P), Centre Expert
+                  linxos-lanceur fichiers note-lynx | grep -q "note-lynx.txt" || { echo "Recherche fichiers hors ligne KO"; exit 1; }
+                  echo "Recherche fichiers hors ligne : OK" >> captures/ram.txt
                   thunar /usr & sleep 3; thunar /etc & sleep 3; mousepad & sleep 4
                   xdotool key super+t; sleep 3; cap 2b-expert-mosaique
                   for w in $(linxos-ancrage autres 0); do case $w in 0x*) echo "mosaïque $w : $(linxos-ancrage zone-de $w)" >> captures/ram.txt ;; esac; done
+                  linxos-ancrage grille; sleep 2; cap 2f-expert-grille
+                  linxos-espaces enregistrer travail >/dev/null || { echo "Enregistrement espace KO"; exit 1; }
+                  linxos-espaces lister | grep -Fx travail || { echo "Liste espaces KO"; exit 1; }
+                  linxos-espaces supprimer travail
+                  echo "Espaces de travail : OK" >> captures/ram.txt
+                  /usr/libexec/linxos/linxos-clipd & sleep 2
+                  printf 'LynxClipTest42' | xclip -selection clipboard >/dev/null 2>&1; sleep 2
+                  P_CLIP=$(pgrep -n -x linxos-clipd)
+                  [ -n "$P_CLIP" ] && echo "linxos-clipd PSS : $(awk '/^Pss:/{print $2}' /proc/$P_CLIP/smaps_rollup) Kio" >> captures/ram.txt
+                  grep -q 'LynxClipTest42' "${XDG_RUNTIME_DIR:-/tmp}/linxos-clips-$(id -u)" || { echo "linxos-clipd capture KO"; exit 1; }
+                  linxos-presse-papiers --effacer; sleep 1
+                  [ ! -s "${XDG_RUNTIME_DIR:-/tmp}/linxos-clips-$(id -u)" ] || { echo "linxos-clipd effacement KO"; exit 1; }
+                  linxos-presse-papiers --desactiver; sleep 1
+                  echo "Presse-papiers linxos-clipd : OK" >> captures/ram.txt
                   xdotool key super+shift+p; sleep 3
                   pgrep -x rofi >/dev/null || { echo "!! Super+Maj+P sans effet : lancement direct" >> captures/ram.txt; linxos-palette & sleep 3; }
                   verifier_rofi Qogir-Dark; cap 2c-expert-palette; pkill -x rofi; sleep 1
@@ -222,7 +242,10 @@ jobs:
                   echo "bureaux après Win+Ctrl+D : $(xfconf-query -c xfwm4 -p /general/workspace_count), affiché $(linxos-ancrage bureau-courant)" >> captures/ram.txt
                   xdotool key ctrl+super+F4; sleep 2
                   echo "bureaux après Win+Ctrl+F4 : $(xfconf-query -c xfwm4 -p /general/workspace_count)" >> captures/ram.txt
+                  linxos-notifications & sleep 3; cap 5s-windows-notifications; pkill -x rofi; sleep 1
                   linxos-interface --variante sombre; sleep 5; thunar /home/lynx & sleep 4; verifier_icones We10X-dark; cap 5p-windows-sombre; pkill -x thunar
+                  linxos-demarrer & sleep 3; cap 5q-windows-demarrer-sombre; pkill -x rofi; sleep 1
+                  linxos-reglages-rapides & sleep 3; cap 5r-windows-reglages-sombre; pkill -x rofi; sleep 1
                   linxos-interface --variante clair; sleep 3 ;;
                 macos)
                   verifier_icones MacTahoe
@@ -276,7 +299,10 @@ jobs:
                   pkill -x thunar; sleep 1
                   taches super+alt+Escape 6e-macos-forcer-quitter --forcer; pkill -x linxos-taches; sleep 1
                   linxos-taches & sleep 6; cap 6f-macos-moniteur-activite; pkill -x linxos-taches; sleep 1
-                  linxos-interface --variante sombre; sleep 5; thunar /home/lynx & sleep 4; verifier_icones MacTahoe-dark; cap 6g-macos-sombre; pkill -x thunar
+                  linxos-interface --variante sombre; sleep 5; thunar /home/lynx & sleep 4; verifier_icones MacTahoe-dark; cap 6g-macos-sombre
+                  LINXOS_VERRE=test linxos-reglages-rapides & panel_d=$!
+                  sleep 8; cap 6j-macos-verre-sombre; xdotool key Escape; sleep 2; kill "$panel_d" 2>/dev/null || true
+                  pkill -x thunar
                   linxos-interface --variante clair; sleep 3
                   linxos-partage-connexion & sleep 5; cap 6h-partage-connexion; pkill -f linxos-partage-connexion; sleep 1 ;;
               esac
@@ -343,7 +369,7 @@ jobs:
           echo "--- lite"; cat /tmp/lite.log || true
           ls -l captures
           # Le contrôle échoue s'il manque une capture ou une mesure
-          for c in 1-expert 2-expert-activites 2b-expert-mosaique 2c-expert-palette 2d-centre-expert 4-windows 5-windows-demarrer 5h-windows-gestionnaire-taches 5i-windows-performances 5k-windows-ancrage-gauche 5l-windows-dispositions 5m-windows-assistant-ancrage 6-macos 6b-macos-spotlight 6i-macos-verre 6e-macos-forcer-quitter 6f-macos-moniteur-activite 7-lite 9-connexion-windows 9b-connexion-windows 9-connexion-macos 9-connexion-expert; do
+          for c in 1-expert 2-expert-activites 2b-expert-mosaique 2c-expert-palette 2d-centre-expert 2f-expert-grille 4-windows 5-windows-demarrer 5h-windows-gestionnaire-taches 5i-windows-performances 5k-windows-ancrage-gauche 5l-windows-dispositions 5m-windows-assistant-ancrage 5q-windows-demarrer-sombre 5r-windows-reglages-sombre 5s-windows-notifications 6-macos 6b-macos-spotlight 6i-macos-verre 6j-macos-verre-sombre 6e-macos-forcer-quitter 6f-macos-moniteur-activite 7-lite 9-connexion-windows 9b-connexion-windows 9-connexion-macos 9-connexion-expert; do
             [ -s "captures/$c.png" ] || { echo "Capture manquante : $c"; exit 1; }
           done
           for c in 7-lite 8-lite-fenetre; do
@@ -367,6 +393,9 @@ jobs:
           grep -Eq "Réglages rapides Windows : grille [0-9]+px, [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS réglages rapides Windows manquante"; exit 1; }
           grep -Eq "Centre de contrôle macOS : grille [0-9]+px, [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS centre de contrôle macOS manquante"; exit 1; }
           for p in Expert Windows macOS; do grep -q "Moniteur $p :" captures/ram.txt || { echo "Test du moniteur manquant : $p"; exit 1; }; done
+          grep -q "Recherche fichiers hors ligne : OK" captures/ram.txt || { echo "Test recherche fichiers manquant"; exit 1; }
+          grep -q "Espaces de travail : OK" captures/ram.txt || { echo "Test espaces manquant"; exit 1; }
+          grep -q "Presse-papiers linxos-clipd : OK" captures/ram.txt || { echo "Test linxos-clipd manquant"; exit 1; }
 
       - uses: actions/upload-artifact@v4
         if: always()

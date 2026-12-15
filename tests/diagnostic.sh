@@ -14,4 +14,12 @@ test -s "$tmp/paquets"
 test "$(wc -l < "$tmp/paquets")" -le 50
 LC_ALL=C linxos-docteur --ports > "$tmp/ports"
 grep -q Netid "$tmp/ports"
+LC_ALL=C linxos-docteur --materiel > "$tmp/mat-en"
+grep -q '^CPU = ' "$tmp/mat-en"
+grep -q '^RAM = ' "$tmp/mat-en"
+LC_ALL=fr_FR.UTF-8 linxos-docteur --materiel > "$tmp/mat-fr"
+grep -q '^Processeur = ' "$tmp/mat-fr"
+grep -q '^Mémoire vive = ' "$tmp/mat-fr"
+LC_ALL=fr_FR.UTF-8 linxos-docteur --journaux-anciens > "$tmp/jlog"
+test -s "$tmp/jlog"
 echo LYNX_DIAGNOSTIC_OK

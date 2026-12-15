@@ -47,6 +47,7 @@ case "${1:-}" in
       parefeu) systemctl enable --now linxos-parefeu.service ;;
       maj) rm -f /etc/apt/apt.conf.d/53-linxos-choix; systemctl enable --now apt-daily.timer apt-daily-upgrade.timer ;;
       menu) grub-mkconfig -o /boot/grub/grub.cfg ;;
+      wifi) command -v rfkill >/dev/null && rfkill unblock wifi || true ;;
       *) echo "Correctif inconnu : ${2:-}" >&2; exit 2 ;;
     esac ;;
   etat)

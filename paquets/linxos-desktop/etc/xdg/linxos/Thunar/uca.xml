@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<actions>
+<action>
+	<icon>quickview</icon>
+	<name>Aperçu rapide (Quick Look)</name>
+	<submenu></submenu>
+	<unique-id>1700000001-1</unique-id>
+	<command>/usr/bin/linxos-apercu %f</command>
+	<description>Afficher un aperçu instantané hors ligne</description>
+	<range>*</range>
+	<patterns>*</patterns>
+	<directories/>
+	<audio-files/>
+	<image-files/>
+	<other-files/>
+	<text-files/>
+	<video-files/>
+</action>
+<action>
+	<icon>utilities-terminal</icon>
+	<name>Ouvrir un terminal ici</name>
+	<submenu></submenu>
+	<unique-id>1700000001-2</unique-id>
+	<command>xfce4-terminal --working-directory=%f</command>
+	<description>Ouvrir le terminal dans ce dossier</description>
+	<range></range>
+	<patterns>*</patterns>
+	<startup-notify/>
+	<directories/>
+</action>
+</actions>
