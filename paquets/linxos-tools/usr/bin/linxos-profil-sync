@@ -63,12 +63,15 @@ verifier() {
   tar "$(tar_flag_pour "$src")" -tf "$src"
 }
 
+_SYNC_TMP=""
+trap '[ -n "${_SYNC_TMP:-}" ] && rm -rf "$_SYNC_TMP"' EXIT
+
 importer() {
   local src="${1:-}"
   [ -f "$src" ] || { echo "Archive introuvable : $src" >&2; exit 1; }
   mkdir -p "$CONF"
-  local tmp; tmp=$(mktemp -d)
-  trap 'rm -rf "$tmp"' EXIT
+  _SYNC_TMP=$(mktemp -d)
+  local tmp="$_SYNC_TMP"
   if head -c 8 "$src" | grep -q '^Salted__'; then
     openssl enc -d -aes-256-cbc -pbkdf2 -in "$src" -out "$tmp/dec.tar"
     tar "$(tar_flag_pour "$tmp/dec.tar")" -xf "$tmp/dec.tar" -C "$tmp"
@@ -84,6 +87,7 @@ importer() {
       n=$((n + 1))
     fi
   done
+  rm -rf "$_SYNC_TMP"; _SYNC_TMP=""
   echo "Profil importé ($n élément(s)). Relance « linxos-interface \$(linxos-interface --actuelle) » si tu as changé d'interface."
 }
 

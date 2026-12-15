@@ -59,6 +59,21 @@ installer We10X bash "$T/we10x/install.sh" -d "$ICONES"
 # Le script amont crée ici un lien absolu vers le répertoire temporaire.
 ln -sfn 32 "$ICONES/We10X/preferences/22"
 test -s "$ICONES/We10X-dark/places/scalable/folder.svg"
+# Pré-rendre les icônes de Corbeille du bureau Windows en PNG 48x48 (visuel strictement identique,
+# évite à xfdesktop de charger librsvg-2.so + ~5 Mo de tas pour une seule icône SVG).
+for t in We10X We10X-dark; do
+  mkdir -p "$ICONES/$t/places/48"
+  for ic in user-trash user-trash-full; do
+    src="$ICONES/$t/places/scalable/$ic.svg"
+    [ -e "$src" ] || src="$ICONES/We10X/places/scalable/$ic.svg"
+    [ -e "$src" ] && rsvg-convert -w 48 -h 48 "$src" -o "$ICONES/$t/places/48/$ic.png"
+  done
+  if ! grep -q '^\[places/48\]' "$ICONES/$t/index.theme"; then
+    sed -i 's/^Directories=/Directories=places\/48,/' "$ICONES/$t/index.theme"
+    printf '\n[places/48]\nContext=Places\nSize=48\nType=Fixed\n' >> "$ICONES/$t/index.theme"
+  fi
+  test -s "$ICONES/$t/places/48/user-trash.png"
+done
 
 # --- macOS Tahoe : MacTahoe (opaque, plus léger que la version transparente) ---
 cloner vinceliuice/MacTahoe-gtk-theme mactahoe

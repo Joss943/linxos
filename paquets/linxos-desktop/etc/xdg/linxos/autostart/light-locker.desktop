@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Verrouillage d'écran
+Comment=Lynx : remplacé par le verrouillage natif LightDM (dm-tool lock, 0 Mo au repos)
+Exec=true
+Hidden=true

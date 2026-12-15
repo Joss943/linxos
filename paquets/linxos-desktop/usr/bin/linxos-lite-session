@@ -8,8 +8,8 @@ export DESKTOP_SESSION=linxos-lite
 export XDG_CONFIG_DIRS="/etc/xdg/linxos-lite:/etc/xdg/linxos:${XDG_CONFIG_DIRS:-/etc/xdg}"
 # Réglages mémoire glibc + AT-SPI hors lecteur d'écran
 export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
-export MALLOC_TRIM_THRESHOLD_="${MALLOC_TRIM_THRESHOLD_:-65536}"
-export MALLOC_MMAP_THRESHOLD_="${MALLOC_MMAP_THRESHOLD_:-65536}"
+export MALLOC_TRIM_THRESHOLD_="${MALLOC_TRIM_THRESHOLD_:-131072}"
+export MALLOC_MMAP_THRESHOLD_="${MALLOC_MMAP_THRESHOLD_:-262144}"
 [ -e "${HOME:-}/.config/linxos/accessibilite" ] || export NO_AT_BRIDGE="${NO_AT_BRIDGE:-1}"
 
 # Profil Enlightenment « lynx », créé une fois à partir du profil « standard »
@@ -24,9 +24,14 @@ if [ ! -f "$P/linxos-v1" ] && [ -f "$S/e.cfg" ] && command -v eet >/dev/null; th
     # Modules inutiles ici, coupés pour économiser la mémoire (fileman conservé pour le rendu Enlightenment)
     awk '
       /"name" string:/ { nom = $0 }
-      /"enabled" uchar: 1;/ && nom ~ /"(connman|bluez5|temperature|cpufreq|music-control|shot|everything|xkbswitch)"/ { sub(/uchar: 1/, "uchar: 0") }
+      /"enabled" uchar: 1;/ && nom ~ /"(connman|bluez5|temperature|cpufreq|music-control|shot|everything|xkbswitch|packagekit)"/ { sub(/uchar: 1/, "uchar: 0") }
       /"icon_theme" string:/ { sub(/string: ".*"/, "string: \"Conflux\"") }
       /"xsettings.enabled" uchar:/ { sub(/uchar: [0-9]+/, "uchar: 0") }
+      /"image_cache" int:/ { sub(/int: [0-9]+/, "int: 2048") }
+      /"font_cache" int:/ { sub(/int: [0-9]+/, "int: 256") }
+      /"edje_cache" int:/ { sub(/int: [0-9]+/, "int: 16") }
+      /"edje_collection_cache" int:/ { sub(/int: [0-9]+/, "int: 32") }
+      /"cache_flush_poll_interval" int:/ { sub(/int: [0-9]+/, "int: 128") }
       { print }
       /"config_type" uint:/ { print "    value \"desktop_default_background\" string: \"/usr/share/backgrounds/linxos/linxos.png\";" }
     ' "$T" > "$T.lynx" && eet -e "$P/e.cfg" config "$T.lynx" 1

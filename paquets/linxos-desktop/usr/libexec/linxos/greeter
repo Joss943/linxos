@@ -8,6 +8,7 @@
 # connexion GTK de LightDM prend le relais (lightdm-gtk-greeter).
 # Aperçu sans LightDM (tests) : LINXOS_GREETER_APERCU=windows|macos|expert greeter
 import ctypes
+import gc
 import os
 import sys
 
@@ -16,7 +17,8 @@ import sys
 os.environ.setdefault("GDK_GL", "disable")
 os.environ.setdefault("NO_AT_BRIDGE", "1")
 os.environ.setdefault("MALLOC_ARENA_MAX", "2")
-os.environ.setdefault("MALLOC_TRIM_THRESHOLD_", "65536")
+os.environ.setdefault("MALLOC_TRIM_THRESHOLD_", "131072")
+os.environ.setdefault("MALLOC_MMAP_THRESHOLD_", "262144")
 
 APERCU = os.environ.get("LINXOS_GREETER_APERCU", "")
 
@@ -182,16 +184,16 @@ def remplir(pb, l, h):
 
 def rendre_memoire():
     """Rend au système la mémoire libérée (décodage des images)."""
+    gc.collect()
     try:
         ctypes.CDLL("libc.so.6").malloc_trim(0)
     except (OSError, AttributeError):
         pass
 
 
-def flou(pb, l, h):
-    """Flou rapide : réduction puis agrandissement."""
-    petit = pb.scale_simple(max(l // 24, 1), max(h // 24, 1), GdkPixbuf.InterpType.BILINEAR)
-    return petit.scale_simple(l, h, GdkPixbuf.InterpType.BILINEAR)
+def reduire_flou(pb, l, h):
+    """Vignette minuscule (~10 Ko) utilisée pour produire le fond flouté à la demande."""
+    return pb.scale_simple(max(l // 24, 1), max(h // 24, 1), GdkPixbuf.InterpType.BILINEAR)
 
 
 class Avatar(Gtk.DrawingArea):
@@ -258,7 +260,8 @@ class Ecran(Gtk.Window):
         self.session = None
         self.attend_secret = False
         self.verrou = None
-        self.pb_net = self.pb_flou = None
+        self.fond_chemin = None
+        self.pb_petit = None
         ecran = Gdk.Screen.get_default()
         disp = Gdk.Display.get_default()
         moniteur = disp.get_primary_monitor() or disp.get_monitor(0)
@@ -477,23 +480,41 @@ class Ecran(Gtk.Window):
         self.w_verr.set_text("Verrouillage des majuscules activé" if km.get_caps_lock_state() else "")
 
     def maj_fond(self, chemin):
-        self.pb_net = self.pb_flou = None
+        self.fond_chemin = None
+        self.pb_petit = None
+        pb_net = None
         for c in (chemin, FONDS.get(STYLE), FOND):
             if c and os.path.isfile(c):
                 try:
-                    self.pb_net = remplir(GdkPixbuf.Pixbuf.new_from_file(c), self.l, self.h)
+                    pb_net = remplir(GdkPixbuf.Pixbuf.new_from_file(c), self.l, self.h)
+                    self.fond_chemin = c
                     break
                 except Exception:
                     continue
-        if self.pb_net:
-            self.pb_flou = flou(self.pb_net, self.l, self.h)
-        self.maj_image(net=bool(self.verrou and self.verrou.get_visible()))
+        if pb_net is not None:
+            self.pb_petit = reduire_flou(pb_net, self.l, self.h)
+        net = bool(self.verrou and self.verrou.get_visible())
+        if net and pb_net is not None:
+            self.fond.set_from_pixbuf(pb_net)
+        elif self.pb_petit is not None:
+            self.fond.set_from_pixbuf(self.pb_petit.scale_simple(self.l, self.h, GdkPixbuf.InterpType.BILINEAR))
+        del pb_net
+        rendre_memoire()
         GLib.timeout_add(1500, lambda: rendre_memoire() and False)
 
     def maj_image(self, net):
-        pb = self.pb_net if net else self.pb_flou
-        if pb:
+        pb = None
+        if net and self.fond_chemin and os.path.isfile(self.fond_chemin):
+            try:
+                pb = remplir(GdkPixbuf.Pixbuf.new_from_file(self.fond_chemin), self.l, self.h)
+            except Exception:
+                pb = None
+        if pb is None and self.pb_petit is not None:
+            pb = self.pb_petit.scale_simple(self.l, self.h, GdkPixbuf.InterpType.BILINEAR)
+        if pb is not None:
             self.fond.set_from_pixbuf(pb)
+            del pb
+            rendre_memoire()
             GLib.timeout_add(800, lambda: rendre_memoire() and False)
 
     # ---------------------------------------------------------------- comptes
