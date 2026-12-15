@@ -6,6 +6,19 @@ name: Construire l'ISO
 
 on:
   workflow_dispatch:
+    inputs:
+      brouillon:
+        description: "Bêta existante à alimenter sans reconstruire (laisser vide pour compiler)"
+        type: string
+        required: false
+      essai:
+        description: "Identifiant du run ISO et QEMU validé sur sprint-systeme"
+        type: string
+        required: false
+      empreinte:
+        description: "SHA-256 attendu du fichier ISO testé"
+        type: string
+        required: false
   push:
     branches: [sprint-systeme]
     tags: ['v*']
@@ -19,7 +32,36 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  envoyer:
+    if: github.event_name == 'workflow_dispatch' && inputs.brouillon != '' && github.ref == 'refs/heads/review'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Vérifier la provenance et joindre le fichier unique au brouillon
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.brouillon }}
+          RUN: ${{ inputs.essai }}
+          SHA: ${{ inputs.empreinte }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^[0-9]+[.][0-9]+[.][0-9]+-beta[.][0-9]+$ ]]
+          [[ "$RUN" =~ ^[0-9]+$ && "$SHA" =~ ^[a-f0-9]{64}$ ]]
+          gh api "repos/$GH_REPO/actions/runs/$RUN" > run.json
+          jq -e '.path == ".github/workflows/iso.yml" and .head_branch == "sprint-systeme" and .event == "push" and .conclusion == "success"' run.json
+          gh run view "$RUN" --json jobs | jq -e 'any(.jobs[]; .name == "restauration / qemu" and .conclusion == "success")'
+          gh release view "$TAG" --json isDraft,isPrerelease,targetCommitish,assets |
+            jq -e --arg rev "$(jq -r .head_sha run.json)" '.isDraft and .isPrerelease and .targetCommitish == $rev and (.assets | length == 0)'
+          gh run download "$RUN" -n linxos-iso -D image
+          cd image
+          ISO=linxos-amd64.hybrid.iso
+          test -s "$ISO" && test ! -L "$ISO" && test "$(stat -c %s "$ISO")" -lt 2147483648
+          printf '%s  %s\n' "$SHA" "$ISO" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          gh release upload "$TAG" "$ISO" SHA256SUMS
+
   iso:
+    if: github.event_name != 'workflow_dispatch' || inputs.brouillon == ''
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
