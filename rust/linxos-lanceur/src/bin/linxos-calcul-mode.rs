@@ -6,8 +6,10 @@
 #![forbid(unsafe_code)]
 
 use std::env;
-use std::io::Write;
+use std::fs::File;
+use std::io::{Read, Write};
 use std::process::{Command, Stdio};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 struct Parseur<'a> {
     octets: &'a [u8],
@@ -355,12 +357,290 @@ fn couper_conversion(s: &str) -> Option<(&str, &str)> {
     None
 }
 
+fn civil_depuis_jours(jours: i64) -> (i64, u32, u32) {
+    let z = jours + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = (z - era * 146_097) as u64;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe as i64 + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
+    let mo = (if mp < 10 { mp + 3 } else { mp - 9 }) as u32;
+    let an = y + if mo <= 2 { 1 } else { 0 };
+    (an, mo, d)
+}
+
+fn octets_aleatoires(buf: &mut [u8]) -> Option<()> {
+    let mut f = File::open("/dev/urandom").ok()?;
+    f.read_exact(buf).ok()
+}
+
+fn generer_uuid_v4() -> Option<String> {
+    let mut b = [0u8; 16];
+    octets_aleatoires(&mut b)?;
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    Some(format!(
+        "{:02x}{:02x}{:02x}{:02x}-{:02x}{:02x}-{:02x}{:02x}-{:02x}{:02x}-{:02x}{:02x}{:02x}{:02x}{:02x}{:02x}",
+        b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7],
+        b[8], b[9], b[10], b[11], b[12], b[13], b[14], b[15]
+    ))
+}
+
+fn generer_mot_de_passe(longueur: usize) -> Option<String> {
+    const ALPHABET: &[u8] =
+        b"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*+-_?";
+    let n = longueur.clamp(8, 64);
+    let mut res = String::with_capacity(n);
+    let mut octets = [0u8; 128];
+    while res.len() < n {
+        octets_aleatoires(&mut octets)?;
+        let limite = (256 / ALPHABET.len()) * ALPHABET.len();
+        for &b in &octets {
+            if (b as usize) < limite {
+                res.push(ALPHABET[(b as usize) % ALPHABET.len()] as char);
+                if res.len() == n {
+                    break;
+                }
+            }
+        }
+    }
+    Some(res)
+}
+
+fn evaluer_couleur(gauche: &str, cible: &str) -> Option<String> {
+    let g = gauche.trim();
+    let c = cible.to_ascii_lowercase();
+    let (r, v, b) = if let Some(hex) = g.strip_prefix('#') {
+        if hex.len() == 6 && hex.bytes().all(|x| x.is_ascii_hexdigit()) {
+            (
+                u8::from_str_radix(&hex[0..2], 16).ok()?,
+                u8::from_str_radix(&hex[2..4], 16).ok()?,
+                u8::from_str_radix(&hex[4..6], 16).ok()?,
+            )
+        } else if hex.len() == 3 && hex.bytes().all(|x| x.is_ascii_hexdigit()) {
+            let d = |i: usize| u8::from_str_radix(&hex[i..=i], 16).ok().map(|x| x * 17);
+            (d(0)?, d(1)?, d(2)?)
+        } else {
+            return None;
+        }
+    } else if let Some(corps) = g
+        .strip_prefix("rgb(")
+        .or_else(|| g.strip_prefix("RGB("))
+        .and_then(|s| s.strip_suffix(')'))
+    {
+        let p: Vec<u8> = corps
+            .split(',')
+            .map(|x| x.trim().parse::<u8>().ok())
+            .collect::<Option<Vec<_>>>()?;
+        if p.len() != 3 {
+            return None;
+        }
+        (p[0], p[1], p[2])
+    } else {
+        return None;
+    };
+
+    match c.as_str() {
+        "rgb" => Some(format!("rgb({r}, {v}, {b})")),
+        "hex" => Some(format!("#{r:02x}{v:02x}{b:02x}")),
+        "hsl" => {
+            let rf = r as f64 / 255.0;
+            let vf = v as f64 / 255.0;
+            let bf = b as f64 / 255.0;
+            let max = rf.max(vf).max(bf);
+            let min = rf.min(vf).min(bf);
+            let l = (max + min) / 2.0;
+            let d = max - min;
+            let (h, s) = if d == 0.0 {
+                (0.0, 0.0)
+            } else {
+                let s = d / (1.0 - (2.0 * l - 1.0).abs());
+                let mut h = if (max - rf).abs() < 1e-12 {
+                    ((vf - bf) / d) % 6.0
+                } else if (max - vf).abs() < 1e-12 {
+                    (bf - rf) / d + 2.0
+                } else {
+                    (rf - vf) / d + 4.0
+                };
+                h *= 60.0;
+                if h < 0.0 {
+                    h += 360.0;
+                }
+                (h, s)
+            };
+            Some(format!(
+                "hsl({}, {}%, {}%)",
+                h.round() as i32,
+                (s * 100.0).round() as i32,
+                (l * 100.0).round() as i32
+            ))
+        }
+        _ => None,
+    }
+}
+
+fn evaluer_horloge_monde(s: &str) -> Option<String> {
+    let min = s.trim().to_ascii_lowercase();
+    let ville = min
+        .strip_prefix("heure ")
+        .or_else(|| min.strip_prefix("time "))
+        .map(str::trim)?;
+    if ville.is_empty() {
+        return None;
+    }
+    // Décalages standard (hors ligne, sans base TZ externe).
+    let (nom, decal_min): (&str, i64) = match ville {
+        "utc" | "gmt" => ("UTC", 0),
+        "londres" | "london" | "lisbonne" | "lisbon" => ("Londres", 0),
+        "paris" | "berlin" | "madrid" | "rome" | "zurich" | "bruxelles" | "amsterdam" => {
+            ("Paris / CET", 60)
+        }
+        "caire" | "le caire" | "cairo" | "athenes" | "athènes" => ("Le Caire", 120),
+        "moscou" | "moscow" | "istanbul" => ("Moscou", 180),
+        "dubai" | "dubaï" => ("Dubaï", 240),
+        "mumbai" | "delhi" | "inde" | "india" => ("Mumbai", 330),
+        "bangkok" | "hanoi" => ("Bangkok", 420),
+        "pekin" | "pékin" | "beijing" | "shanghai" | "singapour" | "singapore" | "hong kong" => {
+            ("Singapour / Pékin", 480)
+        }
+        "tokyo" | "seoul" | "séoul" | "japon" | "japan" => ("Tokyo / Séoul", 540),
+        "sydney" | "melbourne" => ("Sydney", 660),
+        "new york" | "nyc" | "montreal" | "montréal" | "toronto" => ("New York / Montréal", -300),
+        "chicago" | "mexico" => ("Chicago", -360),
+        "los angeles" | "san francisco" | "la" | "sf" => ("Los Angeles / SF", -480),
+        "sao paulo" | "são paulo" | "rio" => ("São Paulo", -180),
+        _ => return None,
+    };
+    let secs = SystemTime::now().duration_since(UNIX_EPOCH).ok()?.as_secs() as i64;
+    let total_min = (secs / 60) + decal_min;
+    let m_jour = total_min.rem_euclid(1440);
+    let hh = m_jour / 60;
+    let mm = m_jour % 60;
+    let signe = if decal_min >= 0 { "+" } else { "-" };
+    let ah = decal_min.abs() / 60;
+    let am = decal_min.abs() % 60;
+    let utc_lbl = if am == 0 {
+        format!("UTC{signe}{ah}")
+    } else {
+        format!("UTC{signe}{ah}:{am:02}")
+    };
+    Some(format!("{nom} ({utc_lbl}) : {hh:02}:{mm:02}"))
+}
+
+fn evaluer_date_et_outils(s: &str) -> Option<String> {
+    let min = s.trim().to_ascii_lowercase();
+    if min == "uuid" {
+        return generer_uuid_v4();
+    }
+    if min == "mdp" || min == "password" || min == "pass" {
+        return generer_mot_de_passe(20);
+    }
+    if let Some(reste) = min
+        .strip_prefix("mdp ")
+        .or_else(|| min.strip_prefix("password "))
+        .or_else(|| min.strip_prefix("pass "))
+    {
+        if let Ok(n) = reste.trim().parse::<usize>() {
+            return generer_mot_de_passe(n);
+        }
+    }
+    if min == "semaine" || min == "week" {
+        let secs = SystemTime::now().duration_since(UNIX_EPOCH).ok()?.as_secs() as i64;
+        let jours = secs / 86_400;
+        let (an, mo, j) = civil_depuis_jours(jours);
+        // Numéro de semaine approximatif ISO (jeudi de référence)
+        let dow = (jours + 3).rem_euclid(7); // 0=lundi..6=dimanche
+        let jeudi = jours + (3 - dow);
+        let (an_iso, _, _) = civil_depuis_jours(jeudi);
+        // 1er janvier de an_iso en jours depuis epoch
+        let mut j_jan1 = jeudi - 366;
+        while civil_depuis_jours(j_jan1) != (an_iso, 1, 1) {
+            j_jan1 += 1;
+        }
+        let sem = (jeudi - j_jan1) / 7 + 1;
+        return Some(format!("Semaine {sem:02} ({an:04}-{mo:02}-{j:02})"));
+    }
+    // Décalage de jours : « +30 jours », « -7 days », « dans 14 jours »
+    let decal_txt = min
+        .strip_prefix("dans ")
+        .or_else(|| min.strip_prefix("in "))
+        .unwrap_or(min.as_str());
+    for suffixe in [" jours", " jour", " days", " day", " j", " d"] {
+        if let Some(num) = decal_txt.strip_suffix(suffixe) {
+            let num = num.trim();
+            if (min.starts_with("dans ")
+                || min.starts_with("in ")
+                || num.starts_with('+')
+                || num.starts_with('-'))
+                && !num.is_empty()
+            {
+                if let Ok(delta) = num.parse::<i64>() {
+                    if delta.abs() <= 36_500 {
+                        let secs = SystemTime::now().duration_since(UNIX_EPOCH).ok()?.as_secs() as i64;
+                        let (an, mo, j) = civil_depuis_jours((secs / 86_400) + delta);
+                        return Some(format!("{an:04}-{mo:02}-{j:02}"));
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+fn evaluer_pourcentage(s: &str) -> Option<String> {
+    let min = s.trim().to_ascii_lowercase();
+    // « 15% de 240 » ou « 20 % of 85 »
+    for sep in ["% de ", "% of ", "% du ", "% des "] {
+        if let Some((g, d)) = min.split_once(sep) {
+            let p = calculer(g.trim())?;
+            let base = calculer(d.trim())?;
+            let res = base * (p / 100.0);
+            if res.is_finite() {
+                return Some(formater_nombre(res, true));
+            }
+        }
+    }
+    // « 120 + 20% » ou « 200 - 15% »
+    if let Some(sans_pct) = min.strip_suffix('%') {
+        let sans_pct = sans_pct.trim();
+        for (op, signe) in [('+', 1.0_f64), ('-', -1.0_f64)] {
+            if let Some(idx) = sans_pct.rfind(op) {
+                if idx > 0 {
+                    let base_s = sans_pct[..idx].trim();
+                    let pct_s = sans_pct[idx + 1..].trim();
+                    if let (Some(base), Some(pct)) = (calculer(base_s), calculer(pct_s)) {
+                        let res = base * (1.0 + signe * pct / 100.0);
+                        if res.is_finite() {
+                            return Some(formater_nombre(res, true));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
 fn evaluer(brut: &str) -> Option<String> {
     let s = brut.trim().strip_prefix('=').unwrap_or(brut).trim();
     if s.is_empty() || s.len() > 256 {
         return None;
     }
+    if let Some(r) = evaluer_horloge_monde(s) {
+        return Some(r);
+    }
+    if let Some(r) = evaluer_date_et_outils(s) {
+        return Some(r);
+    }
+    if let Some(r) = evaluer_pourcentage(s) {
+        return Some(r);
+    }
     if let Some((gauche, cible)) = couper_conversion(s) {
+        if let Some(col) = evaluer_couleur(gauche, cible) {
+            return Some(col);
+        }
         let cible_min = cible.to_ascii_lowercase();
         if matches!(cible_min.as_str(), "hex" | "bin" | "oct" | "dec") {
             let v = calculer(gauche)?;
@@ -530,6 +810,35 @@ mod tests {
         assert_eq!(evaluer("100cm to m").as_deref(), Some("1 m"));
         assert_eq!(evaluer("36 km/h in m/s").as_deref(), Some("10 m/s"));
         assert!(evaluer("10 km in kg").is_none());
+    }
+
+    #[test]
+    fn fonctions_intelligentes_hors_ligne() {
+        // Pourcentages naturels
+        assert_eq!(evaluer("15% de 240").as_deref(), Some("36"));
+        assert_eq!(evaluer("20% of 85").as_deref(), Some("17"));
+        assert_eq!(evaluer("120 + 20%").as_deref(), Some("144"));
+        assert_eq!(evaluer("200 - 15%").as_deref(), Some("170"));
+        // Conversions de couleurs
+        assert_eq!(evaluer("#38a3f0 in rgb").as_deref(), Some("rgb(56, 163, 240)"));
+        assert_eq!(evaluer("rgb(56, 163, 240) in hex").as_deref(), Some("#38a3f0"));
+        assert_eq!(evaluer("#ff0000 in hsl").as_deref(), Some("hsl(0, 100%, 50%)"));
+        // Horloge mondiale hors ligne
+        let tk = evaluer("heure tokyo").expect("heure tokyo");
+        assert!(tk.starts_with("Tokyo / Séoul (UTC+9) : "));
+        let utc = evaluer("time utc").expect("time utc");
+        assert!(utc.starts_with("UTC (UTC+0) : "));
+        // Mot de passe fort & UUID v4
+        let mdp = evaluer("mdp 24").expect("mdp");
+        assert_eq!(mdp.len(), 24);
+        let u = evaluer("uuid").expect("uuid");
+        assert_eq!(u.len(), 36);
+        assert_eq!(&u[14..15], "4");
+        // Dates & semaines
+        let d = evaluer("+30 jours").expect("+30 jours");
+        assert_eq!(d.len(), 10);
+        let sem = evaluer("semaine").expect("semaine");
+        assert!(sem.starts_with("Semaine "));
     }
 
     #[test]

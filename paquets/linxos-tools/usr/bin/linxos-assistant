@@ -1,0 +1,100 @@
+#!/bin/bash
+# Lynx OS : assistant intelligent d'optimisation et de résolution hors ligne.
+# Analyse le matériel réel (RAM, SSD/NVMe, batterie, disque, pare-feu, DNS, instantanés,
+# effets graphiques) et propose des recommandations ciblées applicables en 1 clic.
+#   linxos-assistant --recommandations   liste texte des recommandations détectées
+#   linxos-assistant --bilan             synthèse complète matériel + sécurité + recommandations
+#   linxos-assistant                     fenêtre interactive (Zenity)
+set -u
+CONF="${HOME:-/root}/.config/linxos"
+
+recommandations() {
+  local mem_kio mem_gio pct_disque bat_present=0 nb_reccos=0
+  mem_kio=$(awk '/^MemTotal:/{print $2}' /proc/meminfo 2>/dev/null || echo 0)
+  mem_gio=$(awk -v k="$mem_kio" 'BEGIN{printf "%.1f", k/1048576}')
+  pct_disque=$(df --output=pcent / 2>/dev/null | awk 'NR==2{gsub(/[^0-9]/,""); print}')
+  grep -qsx Battery /sys/class/power_supply/*/type 2>/dev/null && bat_present=1
+
+  # 1. RAM <= 2 Gio sans mode performances
+  if [ "${mem_kio:-0}" -gt 0 ] && [ "$mem_kio" -lt 2200000 ] && [ ! -f "$CONF/performances" ]; then
+    echo "perf|RAM détectée (${mem_gio} Gio) : activer le mode performances (coupe picom, économise ~25–30 Mo)"
+    nb_reccos=$((nb_reccos + 1))
+  fi
+
+  # 2. Disque >= 80 %
+  if [ "${pct_disque:-0}" -ge 80 ]; then
+    echo "nettoyage|Espace disque élevé (${pct_disque} % utilisés) : lancer Nettoyage (caches APT et journaux)"
+    nb_reccos=$((nb_reccos + 1))
+  fi
+
+  # 3. Portable avec batterie : proposer profil énergie économie sur batterie
+  if [ "$bat_present" -eq 1 ] && [ ! -f /etc/linxos/energie-auto ]; then
+    echo "energie|Portable avec batterie détectée : activer l'adaptation automatique énergie secteur/batterie"
+    nb_reccos=$((nb_reccos + 1))
+  fi
+
+  # 4. Pare-feu inactif
+  if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
+    if ! systemctl is-active --quiet linxos-parefeu.service 2>/dev/null; then
+      echo "parefeu|Pare-feu Lynx inactif : réactiver la protection réseau par défaut"
+      nb_reccos=$((nb_reccos + 1))
+    fi
+    if systemctl --failed --no-legend 2>/dev/null | grep -q .; then
+      echo "docteur|Services système en échec détectés : lancer le diagnostic et correctifs sûrs"
+      nb_reccos=$((nb_reccos + 1))
+    fi
+  fi
+
+  # 5. Mises à jour de sécurité en attente (si cache APT présent localement, hors ligne)
+  local maj_sec
+  maj_sec=$(apt list --upgradable 2>/dev/null | grep -ci 'security' || true)
+  if [ "${maj_sec:-0}" -gt 0 ]; then
+    echo "maj|${maj_sec} correctif(s) de sécurité en attente : ouvrir le gestionnaire de mises à jour (avec instantané Btrfs)"
+    nb_reccos=$((nb_reccos + 1))
+  fi
+
+  # 6. zram inactif sur machine installée
+  if [ -d /run/systemd/system ] && ! grep -q '^/dev/zram' /proc/swaps 2>/dev/null; then
+    echo "zram|Mémoire compressée (zram) inactive : vérifier systemd-zram-setup@zram0"
+    nb_reccos=$((nb_reccos + 1))
+  fi
+
+  if [ "$nb_reccos" -eq 0 ]; then
+    echo "ok|Système déjà optimal pour ce matériel (${mem_gio} Gio RAM, ${pct_disque:-?}% disque)."
+  fi
+}
+
+case "${1:-}" in
+  --help|-h)
+    echo "Usage : linxos-assistant [--recommandations | --bilan]" ;;
+  --recommandations)
+    recommandations ;;
+  --bilan)
+    echo "=== Recommandations intelligentes Lynx OS ==="
+    recommandations | while IFS='|' read -r code msg; do
+      printf '  [%s] %s\n' "$code" "$msg"
+    done
+    echo
+    /usr/bin/linxos-docteur --securite 2>/dev/null || true
+    echo
+    /usr/bin/linxos-docteur --disque 2>/dev/null || true ;;
+  "")
+    lignes=()
+    while IFS='|' read -r code msg; do
+      lignes+=("$code" "$msg")
+    done < <(recommandations)
+    choix=$(zenity --list --width=680 --height=360 --title="Assistant intelligent Lynx OS" \
+      --text="Recommandations calculées hors ligne selon ton matériel et l'état du système :" \
+      --column="Action" --column="Recommandation" --hide-column=1 --print-column=1 "${lignes[@]}") || exit 0
+    case "$choix" in
+      perf) /usr/bin/linxos-interface --performances on ;;
+      nettoyage) exec /usr/bin/linxos-nettoyage ;;
+      energie) /usr/bin/linxos-energie auto ;;
+      parefeu|docteur) xfce4-terminal --title="Diagnostic Lynx OS" -x sh -c '/usr/bin/linxos-docteur --corriger; echo; read -r -p "Entrée pour fermer " _' ;;
+      maj) exec /usr/bin/linxos-maj ;;
+      ok|"") exit 0 ;;
+    esac ;;
+  *)
+    echo "Usage : linxos-assistant [--recommandations | --bilan]" >&2; exit 2 ;;
+esac
+exit 0

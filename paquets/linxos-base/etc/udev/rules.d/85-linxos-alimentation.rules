@@ -1,0 +1,3 @@
+# Lynx OS : adaptation énergétique automatique sur branchement/débranchement secteur
+# (zéro démon permanent ; actif uniquement si /etc/linxos/energie-auto existe).
+SUBSYSTEM=="power_supply", ENV{POWER_SUPPLY_TYPE}=="Mains", ACTION=="change", RUN+="/usr/libexec/linxos/evenement-alim"

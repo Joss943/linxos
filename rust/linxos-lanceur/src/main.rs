@@ -367,15 +367,24 @@ fn epingles() -> Vec<String> {
     t.lines().map(str::trim).filter(|l| l.ends_with(".desktop")).map(String::from).collect()
 }
 
-/// Liste dans l'ordre affiché : épinglées puis les plus utilisées, ou alphabétique.
+/// Liste dans l'ordre affiché : épinglées puis les plus utilisées, fréquentes d'abord, ou alphabétique.
 fn liste(vue: &str) -> Vec<Appli> {
     let mut apps = applications();
     apps.sort_by(|a, b| cle(&a.nom).cmp(&cle(&b.nom)).then_with(|| a.id.cmp(&b.id)));
-    if vue != "epingles" {
+    if vue == "toutes" {
+        return apps;
+    }
+    let u = usage();
+    if vue == "intelligents" {
+        apps.sort_by(|a, b| {
+            u.get(&b.id)
+                .unwrap_or(&0)
+                .cmp(u.get(&a.id).unwrap_or(&0))
+                .then_with(|| cle(&a.nom).cmp(&cle(&b.nom)))
+        });
         return apps;
     }
     let ep = epingles();
-    let u = usage();
     let rang = |a: &Appli| ep.iter().position(|e| *e == a.id).unwrap_or(usize::MAX);
     apps.sort_by(|a, b| {
         rang(a).cmp(&rang(b)).then_with(|| {
@@ -483,6 +492,18 @@ fn collecter_fichiers(
             collecter_fichiers(racine, &chemin, profondeur + 1, filtre, out);
         }
     }
+}
+
+fn lister_recents(racine: &Path, limite: usize) -> Vec<PathBuf> {
+    let mut trouves = Vec::new();
+    collecter_fichiers(racine, racine, 0, "", &mut trouves);
+    trouves.retain(|(_, _, est_dir)| !*est_dir);
+    trouves.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+    trouves
+        .into_iter()
+        .take(limite.clamp(1, 50))
+        .map(|(_, p, _)| p)
+        .collect()
 }
 
 fn lister_fichiers(racine: &Path, requete: &str) -> Vec<(PathBuf, bool)> {
@@ -842,6 +863,43 @@ fn main() {
             let _ = s.flush();
             return;
         }
+        Some("recents") => {
+            let limite = args
+                .get(2)
+                .and_then(|s| s.parse::<usize>().ok())
+                .unwrap_or(15);
+            let base = maison();
+            let sortie = io::stdout();
+            let mut s = io::BufWriter::new(sortie.lock());
+            for chemin in lister_recents(&base, limite) {
+                let nom = chemin
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                let parent = chemin
+                    .parent()
+                    .and_then(|p| p.strip_prefix(&base).ok())
+                    .map(|p| p.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                let affiche = if parent.is_empty() {
+                    format!("~/{nom}")
+                } else {
+                    format!("{nom}  ·  ~/{parent}")
+                };
+                let abs = chemin.to_string_lossy();
+                let rel = chemin.strip_prefix(&base).unwrap_or(&chemin).to_string_lossy();
+                let _ = write!(
+                    s,
+                    "{}\0icon\x1f{}\x1finfo\x1f{}\x1fmeta\x1f{}\n",
+                    propre(&affiche),
+                    icone_fichier(&chemin, false),
+                    propre(&abs),
+                    propre(&rel)
+                );
+            }
+            let _ = s.flush();
+            return;
+        }
         Some("ouvrir") => {
             let Some(cible) = args.get(2) else {
                 eprintln!("chemin attendu");
@@ -857,7 +915,7 @@ fn main() {
     }
 
     let vue = args.get(2).map(String::as_str).unwrap_or("epingles");
-    if vue != "epingles" && vue != "toutes" {
+    if !matches!(vue, "epingles" | "toutes" | "intelligents") {
         eprintln!("vue inconnue : {vue}");
         exit(2);
     }

@@ -28,4 +28,20 @@
 	<startup-notify/>
 	<directories/>
 </action>
+<action>
+	<icon>edit-copy</icon>
+	<name>Copier le chemin</name>
+	<submenu></submenu>
+	<unique-id>1700000001-3</unique-id>
+	<command>sh -c 'printf "%s" "$1" | xclip -selection clipboard' _ %f</command>
+	<description>Copier le chemin complet dans le presse-papiers</description>
+	<range>*</range>
+	<patterns>*</patterns>
+	<directories/>
+	<audio-files/>
+	<image-files/>
+	<other-files/>
+	<text-files/>
+	<video-files/>
+</action>
 </actions>

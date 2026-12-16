@@ -1,0 +1,10 @@
+#!/bin/sh
+# Lynx OS : gestionnaire événementiel secteur/batterie appelé par udev (0 Mo au repos).
+[ -f /etc/linxos/energie-auto ] || exit 0
+command -v powerprofilesctl >/dev/null 2>&1 || exit 0
+if grep -qs '^1$' /sys/class/power_supply/*/online 2>/dev/null; then
+  powerprofilesctl set balanced 2>/dev/null || true
+else
+  powerprofilesctl set power-saver 2>/dev/null || true
+fi
+exit 0
