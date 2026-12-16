@@ -1,6 +1,6 @@
 # Notes de version
 
-## En cours (`review` — après 0.5.0 bêta 1)
+## [0.5.0 bêta 2](https://github.com/Joss943/linxos/releases/tag/0.5.0-beta.2) · 16 décembre 2026
 
 ### Intelligence locale hors ligne (Vague 2)
 
