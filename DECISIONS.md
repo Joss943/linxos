@@ -53,3 +53,43 @@ Le [choix par profil](docs/icones.md) suit les demandes les plus récentes. Qogi
 L’ISO précédente mesurait 2 316 091 392 octets, au-dessus de la [limite de GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases#storage-and-bandwidth-quotas). La construction s’arrête désormais si le fichier atteint 2 Gio. Le [filtre de construction](config/hooks/normal/0510-linxos-fonds.hook.chroot) enlève les quinze fichiers de fond d’écran Enlightenment de plus de 8 Mio, soit 391 633 671 octets avant compression dans la version inspectée. Les huit plus petits restent disponibles.
 
 Le profil Lite utilise déjà le fond Lynx. Son script reste identique. Pour retrouver les photos facultatives après installation, utiliser `sudo apt install --reinstall enlightenment-data` avec une connexion réseau. Aucun filtre permanent ne bloque ces fichiers. Wine 32 et 64 bits, les micrologiciels, les applications et les thèmes sont conservés.
+
+## Sprint R&D, Polish et Optimisation RAM (`sprint-polish` → `review`)
+
+### Notifications et presse-papiers en C pur (0 Mo au repos)
+
+- **Choix** : remplacer `xfce4-notifyd` (~16 Mo PSS permanents) par **`linxos-notifyd`** (`paquets/sources/linxos-notifyd.c`, C + `gio-2.0` + `cairo-xlib`, sans GTK ni Pango), activé via D-Bus et s’arrêtant automatiquement après 15 s d’inactivité (**0 Kio au repos**, ~3,6 Mio actif). Remplacer `xfce4-clipman` (~12 Mo) par **`linxos-clipd`** (`paquets/sources/linxos-clipd.c`, Xlib pure, **~336 Kio PSS**, opt-in, stockage RAM `tmpfs` uniquement).
+- **Alternatives écartées** : `dunst` (dépendance supplémentaire, journal non intégré au format Xfce existant), `copyq` (Qt, ~35 Mo).
+- **Raison** : gain mesuré de ~16 Mio sur les sessions Xfce actives, 0 démon Python, respect du mode *Ne pas déranger* et compatibilité directe avec le Centre de notifications Windows (`Win+N`).
+
+### Optimisations mémoire profonde (passes 1 à 3)
+
+- **Verrouillage LightDM natif (`dm-tool lock`) au lieu de `light-locker`** : `light-locker` consommait 9 à 11 Mio permanents en session QEMU pour déclencher l’écran LightDM que `dm-tool lock` appelle déjà nativement via `xflock4` (`/general/LockCommand`). Masqué via `/etc/xdg/linxos/autostart/light-locker.desktop` (`Hidden=true`).
+- **Audio hors compte `lightdm`** : 5 drop-ins `/etc/systemd/user/{pipewire,pipewire-pulse,wireplumber}*.d/10-linxos-sans-lightdm.conf` (`ConditionUser=!lightdm`) évitent le lancement de `pipewire`, `wireplumber` et `pipewire-pulse` pour le greeter UID 105 (−15 à −23 Mio à l’écran de connexion), sans aucun impact sur la session utilisateur.
+- **Écran de connexion (`greeter`) à tampon unique** : conservation d’une miniature floue `80×45` (~10 Ko) au lieu de garder deux fonds 1920×1080 simultanément en RAM ; `greeter` passe de 73 à **67 Mio PSS** (−6 Mio supplémentaires, −44 Mio depuis v0.4).
+- **Pré-rendu PNG 48×48 de la Corbeille `We10X` / `We10X-dark`** : `xfdesktop` sous Windows chargeait `librsvg-2.so` (~2,2 Mio code + ~3–4 Mio tas) pour une seule icône SVG (`user-trash.svg`). Pré-rendre `user-trash` et `user-trash-full` en PNG 48×48 dans `paquets/themes.sh` conserve un rendu strictement identique et retire `librsvg-2.so` de `xfdesktop` (−2,7 Mio mesurés).
+- **Détournement des greffons `tumblerd` désactivés et de `afc.monitor`** : les greffons Tumbler déjà coupés dans `tumbler.rc` étaient tout de même `dlopen()` par `tumblerd` (chargeant `libcrypto`, `libssl`, `libstdc++`) ; leur détournement fait chuter `tumblerd` de 5,0 à **2,8 Mio**. De même, `afc.monitor` (iPhone) est détourné tant que `usbmuxd` n’est pas installé (−3,1 Mio sous Windows) et rétabli automatiquement si `usbmuxd` est installé. `udisks2`, `mtp` (Android) et `gphoto2` (appareils photo) restent intacts.
+- **Polkit (`lxpolkit`) isolé** : `GTK_THEME=Default` appliqué uniquement dans `agent-polkit` (qui ne lance jamais d’applications utilisateur), économisant ~4 à 6 Mio de tas CSS en session QEMU.
+- **Réglages glibc `malloc` et noyau** : `MALLOC_MMAP_THRESHOLD_=65536` fragmentait les petites allocations GTK/EFL (+0,5–0,9 Mio/processus) ; remplacé par `MALLOC_ARENA_MAX=2`, `MALLOC_TRIM_THRESHOLD_=131072` et `MALLOC_MMAP_THRESHOLD_=262144` (seuls les gros tampons temporaires ≥ 256 Kio comme le décodage de fonds d’écran passent par `mmap`/`munmap`). `vm.vfs_cache_pressure` ramené de 50 à 100 ; `journald` borné à `RuntimeMaxUse=16M`.
+- **Enlightenment Lite** : réglage des caches internes (`image_cache=2048`, `font_cache=256`, `edje_cache=16`, `edje_collection_cache=32`, `cache_flush_poll_interval=128`, module `packagekit` désactivé) tout en gardant `fileman` et 100 % de l’identité visuelle Conflux.
+- **Pistes évaluées et écartées** :
+  - *`GTK_THEME=Default` sur `xfsettingsd`, `xfce4-session` ou `xfdesktop`* : **rejeté** car ces processus lancent des applications utilisateur qui hériteraient du thème `Default`.
+  - *Retrait du module `fileman` dans Enlightenment Lite* : **rejeté** (provoquait un écran noir du compositeur E lors du premier essai CI).
+  - *KSM global (`PR_SET_MEMORY_MERGE`)* : **rejeté** pour préserver l’isolation mémoire contre les attaques par canal auxiliaire (règle sécurité).
+  - *`LD_PRELOAD` pour `malloc_trim`* : **rejeté** (risque de blocage sur `fork()` et incompatibilités AppArmor/Wine).
+
+### Compression SquashFS `zstd` et distribution BitTorrent
+
+- **Choix** : passer SquashFS de `xz` à **`zstd` niveau 19 (`-b 1M`)**, lever le plafond technique mono-fichier à **4 Gio** (toujours un seul fichier ISO, jamais découpé) et générer automatiquement `linxos-amd64.hybrid.iso.torrent` (BEP-3 + webseed BEP-19) et `MAGNET.txt` via `paquets/generer-torrent.py` (Python stdlib uniquement, autotesté en CI).
+- **Raison** : décompression bien plus rapide à l’installation (−25 % à −32 % sur le temps d’installation QEMU) et en live ; taille finale mesurée à **2 055 536 640 octets** (1,914 Gio), restant même sous le seuil GitHub Releases de 2 Gio tout en offrant le téléchargement pair-à-pair `.torrent`.
+
+### Démarrage et détection RAM installateur
+
+- **Démarrage UEFI** : l’élimination de `ldconfig.service` sur le chemin critique fait passer le démarrage UEFI de 5,907 s à **5,407 s** (−8,5 %). Une tentative de drop-in `systemd-binfmt.service` (`Before=`) n’a pas détaché le service de `sysinit.target` sous Debian 13 (mesuré dans `49655210827` : toujours 959 ms) ; le drop-in sans effet a été retiré (règle : aucun code mort).
+- **Seuil RAM de l’installateur (`< 2,5 Go` au lieu de `< 4 Go`)** : un PC de 4 Gio expose ~3,82 Gio dans `/proc/meminfo`, ce qui activait à tort le mode performances (coupant `picom`) sur toute machine de 4 Gio. Désormais les PC ≥ 3 Go conservent `picom`, et `linxos-compositeur` ajoute une garde automatique `< 750 Mo` à l’exécution (vérifiée sur VM 384 Mio dans `49655210827`).
+
+### Pistes fidélité reportées explicitement
+
+- **Libellé `Xfdesktop` dans la barre globale macOS** quand aucune fenêtre n’a le focus : comportement amont de `vala-panel-appmenu` lisant `WM_CLASS`. Reporté pour ne pas maintenir un fork binaire de `xfdesktop`.
+- **Survol Snap Layouts sur le bouton Agrandir** (Windows 11) et **agrandissement dynamique du dock** (macOS) : conservés dans `ECARTS.md` jusqu’à comparaison native côte à côte et mesure mémoire dédiée.
+

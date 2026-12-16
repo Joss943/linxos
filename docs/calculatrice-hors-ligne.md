@@ -1,9 +1,31 @@
-# Calculatrice hors ligne
+# Calculatrice, convertisseur et recherche hors ligne
 
-La commande `linxos-calcul` ouvre un mode de calcul local dans Rofi. Dans l’interface macOS Tahoe, les expressions sont aussi reconnues par Spotlight (`Super+Espace`). Dans Expert, ouvrir la palette (`Super+Maj+P`) et choisir **Calcul : calculatrice hors ligne**.
+La commande `linxos-calcul` ouvre un mode de calcul local dans Rofi. Dans l’interface macOS Tahoe, Spotlight (`Super+Espace`) intègre directement les calculs, les conversions d’unités/bases, la recherche locale de fichiers (`f <terme>`, `~/...` ou `Alt+1`), les commandes système (`> ...` ou `Alt+2`) et l’historique du presse-papiers (`cb`). Dans Expert, la palette (`Super+Maj+P`) donne accès au même calculateur, à la recherche de fichiers et à toutes les commandes système.
 
-Opérateurs : `+`, `-`, `*`, `/`, `%`, puissance `^`; parenthèses; signes unaires; décimales `.` ou `,`; constantes `pi` (ou `π`) et `e`. Les caractères `×`, `÷` et `−` sont aussi reconnus lors du collage. Taper `2*(3+4)`, puis Entrée. Lynx copie `14` et affiche une notification. Si la saisie correspond à une application, Spotlight la lance. Utiliser `linxos-calcul` pour forcer le calcul.
+## Calculatrice scientifique et convertisseur (Rust)
 
-Le parseur Rust accepte uniquement la grammaire numérique documentée. Il ne passe pas l’expression à un shell. Les divisions par zéro, résultats non finis, expressions invalides ou supérieures à 256 octets sont refusées. La copie utilise `xclip` en X11; elle n’est pas un démon Lynx permanent.
+Binaire autonome `linxos-calcul-mode` (bibliothèque standard Rust uniquement, `#![forbid(unsafe_code)]`, aucun shell ni démon) :
 
-Validation automatique avec les tests unitaires Rust; essai CLI `--eval`; frappe et copie de `2*(3+4)` dans Spotlight sous Xvfb; captures dans l’artefact d’aperçu. Si le test presse-papiers échoue, l’aperçu doit échouer.
+- **Opérateurs et constantes** : `+`, `-`, `*`, `/`, `%`, puissance `^` (associative à droite), parenthèses, signes unaires, décimales `.` ou `,`, symboles `×`, `÷`, `−`, préfixe optionnel `=`, constantes `pi` (`π`) et `e`.
+- **Fonctions scientifiques** : `sqrt`, `abs`, `sin`, `cos`, `tan`, `ln`, `log`, `log10`, `log2`, `exp`, `round`, `floor`, `ceil`.
+- **Bases numériques** : littéraux `0x...`, `0b...`, `0o...` et conversions (`255 in hex` → `0xff`, `10 en bin` → `0b1010`, `0xff to dec` → `255`, `oct`).
+- **Conversions d’unités hors ligne** (`in`, `en`, `to`) :
+  - Températures : `c`, `f`, `k` (`25 c in f` → `77 °F`)
+  - Longueurs : `mm`, `cm`, `m`, `km`, `in`, `ft`, `yd`, `mi`
+  - Masses : `mg`, `g`, `kg`, `t`, `oz`, `lb`
+  - Données (SI et binaire) : `o`/`b`, `ko`/`kb`, `mo`/`mb`, `go`/`gb`, `to`/`tb`, `kio`/`kib`, `mio`/`mib`, `gio`/`gib`, `tio`/`tib`
+  - Durées : `ms`, `s`, `min`, `h`, `j`/`d`
+  - Vitesses : `m/s`, `km/h`, `mph`, `kt`
+
+Les divisions par zéro, résultats non finis, fonctions hors domaine (`sqrt(-1)`, `ln(0)`), expressions invalides ou supérieures à 256 octets sont refusées. La validation copie le résultat dans le presse-papiers via `xclip`.
+
+## Recherche locale, snippets, emojis et routines
+
+- **Fichiers (`f <terme>`)** : `linxos-lanceur fichiers [REQUÊTE]` parcourt `$HOME` hors ligne (profondeur et volume bornés, tri par date de modification, exclusion des dossiers cachés, caches, `node_modules` et `target`) sans aucun démon ni base d’index permanente (0 Mo de RAM au repos). Depuis la liste Rofi de Spotlight (`Alt+1`), `Alt+1` ouvre un aperçu rapide hors ligne (`linxos-apercu`) et `Entrée` ouvre le fichier.
+- **Snippets TOML (`s` / `Super+Maj+K`)** : `linxos-lanceur snippets` lit `~/.config/linxos/snippets.toml` (variables `{{date}}`, `{{heure}}`) et copie l’extrait sélectionné.
+- **Emojis hors ligne (`e` / `Win+.`)** : `linxos-lanceur emojis` filtre 96 emojis courants en français et en anglais.
+- **Routines enchaînables (`a` / `Super+Maj+A`)** : `linxos-actions` exécute des suites d’actions déclarées dans `~/.config/linxos/actions.toml`.
+
+## Validation automatique
+
+Tests unitaires Rust (`cargo test --offline` sur `linxos-lanceur` et `linxos-calcul-mode`), contrôles CLI `--eval` (`2*(3+4)`, `sqrt(144)`, `25 c in f`, `255 in hex`), tests `linxos-lanceur fichiers`, `snippets`, `snippet-texte`, `emojis`, `linxos-actions`, et frappe/copie réelle de `2*(3+4)` → `14` dans Spotlight sous Xvfb.

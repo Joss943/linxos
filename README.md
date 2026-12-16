@@ -2,7 +2,7 @@
 
 # Lynx OS
 
-> **Lynx OS 0.5.0 bêta 1.** Les [quatre profils](https://github.com/Joss943/linxos/actions/runs/49423962575) et l’[installation avec restauration](https://github.com/Joss943/linxos/actions/runs/49423963703) ont passé les tests du 15 décembre 2026. Sauvegarde tes fichiers avant toute installation.
+> **Lynx OS 0.5.0 bêta 1 (et branche `review` en développement).** Les [quatre profils](https://github.com/Joss943/linxos/actions/runs/49659182940) et l’[installation complète avec restauration Btrfs et chiffrement](https://github.com/Joss943/linxos/actions/runs/49663364476) ont passé les tests du commit `621fe71`. Sauvegarde tes fichiers avant toute installation.
 >
 > **Anciennes installations.** Les journaux d’installation produits avec le traçage Bash actif peuvent contenir le mot de passe du compte et la phrase de chiffrement. Ne partage pas `/var/log/linxos-installation.log`. [Détails et précautions](docs/journal-installation.md).
 
@@ -38,22 +38,21 @@ police **Inter**, icônes propres à chaque profil, effets modernes (picom) qui 
 
 ## Nouveautés du sprint
 
-- **Icônes par profil**. Expert utilise Qogir Dark, Windows utilise We10X et macOS conserve MacTahoe. Les variantes claires et sombres suivent le réglage de Windows ou de macOS. [Sources, migration et vérification](docs/icones.md).
-- **Applications**. Brave Origin ouvre les liens sur les quatre profils. Les trois applications natives ArtCraft sont intégrées à l’ISO. [Versions et formats associés](docs/applications.md).
-- **Calculatrice hors ligne**. Depuis Spotlight ou la palette Expert, saisis `2*(3+4)` et appuie sur Entrée pour copier `14`. [Opérateurs et limites](docs/calculatrice-hors-ligne.md).
-- **Réglages rapides**. Windows et macOS disposent d’une grille à douze commandes. Le centre de contrôle macOS utilise rust-glass sur matériel compatible. [Fonctionnement et repli](docs/reglages-rapides.md).
-- **Moniteur du bureau**. Il apparaît par défaut dans Expert et reste masqué sous Windows et macOS. Choisis `on`, `off` ou `auto` avec `linxos-interface --moniteur`.
-- **Installation**. L’extraction parallèle de SquashFS est réservée aux sources et machines compatibles. Le journal reste privé. [Confidentialité et installations antérieures](docs/journal-installation.md).
-- **Récupération**. Un essai QEMU vérifie le retour à l’état initial après une panne volontaire. Le Docteur propose un bilan hors ligne et un rapport partageable. [Détails du sprint](BILAN.md).
+- **Optimisation mémoire profonde (passes 1 à 3)** : démon de notifications C/Cairo **`linxos-notifyd`** (0 Kio au repos), presse-papiers mémoire C/Xlib **`linxos-clipd`** (~337 Kio, opt-in), remplacement de `light-locker` par `dm-tool lock`, arrêt de PipeWire/WirePlumber sous le compte `lightdm`, `greeter` à tampon unique (66–67 Mio), pré-rendu PNG 48×48 de la Corbeille We10X (retire `librsvg-2.so` de `xfdesktop`), détournement des greffons `tumblerd` désactivés et d’`afc.monitor`, réglage `lxpolkit` et `malloc`. Windows 11 perd **−22,4 Mio (−17,6 %)** sous Xvfb et **−48 Mio utilisés / −40,6 Mio PSS** dans QEMU UEFI 4 Gio (avec `picom` désormais actif).
+- **Lanceur universel et Cockpit Expert hors ligne** : `linxos-lanceur` (Rust) ajoute convertisseur scientifique/unités/bases, recherche locale de fichiers, **snippets TOML** (`Super+Maj+K`), **96 emojis** (`Win+.`) et **routines TOML** (`Super+Maj+A`). Le **Centre Expert** devient un cockpit complet (sécurité en direct, profils réseau Maison/Bureau/Public, conteneurs & VM Podman/Distrobox/Quickemu/Kali, mises à jour `linxos-maj`, restauration fichier par fichier `linxos-restaurer-fichier`, synchronisation de profil `.tar.zst`/AES-256 `linxos-profil-sync`). [Guide complet](docs/outils-expert.md).
+- **Fidélité Windows 11 et macOS Tahoe** : mode sombre synchronisé (barre des tâches Windows, dock macOS, Mousepad, `rust-glass` sombre), Centre de notifications Windows (`Win+N`), curseurs temps réel volume et luminosité dans `rust-glass` 0.4.0, capture d’écran unifiée (`Super+Maj+S`), diagnostic étendu (`--securite`, `--disque`, `--batterie`, `--materiel`). [Réglages rapides](docs/reglages-rapides.md) · [Diagnostic](docs/diagnostic.md).
+- **Compression SquashFS `zstd` + distribution BitTorrent** : installation graphique ramenée à **91 s** (vs 121 s) et chiffrée à **71 s** (vs 93 s) ; génération automatique de `.torrent` et `MAGNET.txt` (plafond mono-fichier porté à 4 Gio, image actuelle à **1,914 Gio**).
+- **Correctifs installateur et système** : 11 bugs recensés et 10 corrigés dans [BUGS.md](BUGS.md) (seuil RAM 4 Go corrigé à `< 2,5 Go`, icônes de bienvenue, contraste disque, vignettes fraîches, `DeprecationWarning` du greeter, tolérance `HOME` absent sous systemd).
+- **Socle préservé** : Brave Origin, suite ArtCraft (WordCraft, GridCraft, DeckCraft), Wine 32/64, thèmes Qogir-Dark / We10X / MacTahoe / Conflux, Lite intact, Secure Boot, NVIDIA, LUKS, Btrfs, nftables, AppArmor. [Applications](docs/applications.md) · [Icônes](docs/icones.md) · [Bilan complet](BILAN.md).
 
 ## Captures des quatre interfaces
 
-Clique sur une capture pour l’ouvrir en pleine résolution. Les consommations à côté des noms correspondent aux sessions au repos, avant l’ouverture des menus et des fenêtres.
+Clique sur une capture pour l’ouvrir en pleine résolution. Les consommations à côté des noms correspondent aux sessions au repos sous Xvfb (run [`49659182940`](https://github.com/Joss943/linxos/actions/runs/49659182940)), avant l’ouverture des menus et des fenêtres.
 
-| Expert · 103,6 Mio | Windows 11 · 127,2 Mio |
+| Expert · 98,3 Mio | Windows 11 · 104,9 Mio |
 |---|---|
 | [![Activités et recherche](web/img/2-expert-activites.png)](web/img/2-expert-activites.png) | [![Menu Démarrer avec Brave Origin et ArtCraft](web/img/5-windows-demarrer.png)](web/img/5-windows-demarrer.png) |
-| **macOS Tahoe · 132,2 Mio** | **Lite · 77,7 Mio** |
+| **macOS Tahoe · 121,4 Mio** | **Lite · 74,5 Mio** |
 | [![Bureau macOS et dock](web/img/6-macos.png)](web/img/6-macos.png) | [![Bureau Lite avec Thunar](web/img/8-lite-fenetre.png)](web/img/8-lite-fenetre.png) |
 
 <details>
@@ -85,33 +84,33 @@ Clique sur une capture pour l’ouvrir en pleine résolution. Les consommations 
 
 ## Mémoire au repos
 
-La somme des PSS attribue à chaque processus sa part des pages partagées. L’[aperçu des quatre profils](https://github.com/Joss943/linxos/actions/runs/49423962575) utilise un écran virtuel Xvfb et arrondit après addition. Les mesures de la machine entière dans QEMU figurent dans [l’audit](AUDIT.md).
+La somme des PSS attribue à chaque processus sa part des pages partagées. L’[aperçu des quatre profils (`49659182940`)](https://github.com/Joss943/linxos/actions/runs/49659182940) utilise un écran virtuel Xvfb et arrondit après addition. Les mesures de la machine entière dans QEMU figurent dans [l’audit](AUDIT.md).
 
-| Interface | Session seule | Avec Xvfb |
-|---|---:|---:|
-| Expert | 103,6 Mio | 202,9 Mio |
-| Windows 11 | 127,2 Mio | 251,0 Mio |
-| macOS Tahoe | 132,2 Mio | 240,6 Mio |
-| Lite | 77,7 Mio | 144,9 Mio |
+| Interface | 0.5.0-beta.1 | Actuel (session seule) | Avec Xvfb | Écart |
+|---|---:|---:|---:|---:|
+| Expert | 103,6 Mio | **98,3 Mio** | 189,3 Mio | −5,3 Mio (−5,2 %) |
+| Windows 11 | 127,2 Mio | **104,9 Mio** | 197,2 Mio | −22,4 Mio (−17,6 %) |
+| macOS Tahoe | 132,2 Mio | **121,4 Mio** | 213,6 Mio | −10,9 Mio (−8,2 %) |
+| Lite | 77,7 Mio | **74,5 Mio** | 141,0 Mio | −3,2 Mio (−4,1 %) |
 
 ### RAM du système installé
 
-Dans [QEMU](https://github.com/Joss943/linxos/actions/runs/49423963703), `free -m` mesure la mémoire utilisée par toute la machine virtuelle. Ces essais sont indépendants des mesures sous Xvfb.
+Dans [QEMU (`49663364476`)](https://github.com/Joss943/linxos/actions/runs/49663364476), `free -m` mesure la mémoire utilisée par toute la machine virtuelle. Ces essais sont indépendants des mesures sous Xvfb.
 
-| Profil et configuration | Écran de connexion | Session ouverte | Échange utilisé en session |
-|---|---:|---:|---:|
-| [Windows 11, UEFI, 4 Gio](docs/captures/gui-uefi-session.png) | 555 Mio | **679 Mio** | 0 Mio |
-| [macOS, disque chiffré, 3 Gio](docs/captures/chiffre-3-session-macos.png) | 529 Mio | **549 Mio** | 0 Mio |
-| [Windows 11, BIOS, 1 Gio](docs/captures/gui-bios1g-session.png) | 350 Mio | **404 Mio** | 23 Mio |
-| Windows 11, BIOS, 384 Mio | 167 Mio | 196 Mio | 82 Mio |
+| Profil et configuration | Écran de connexion | Session ouverte | PSS graphique | Échange utilisé |
+|---|---:|---:|---:|---:|
+| [Windows 11, UEFI, 4 Gio](docs/captures/gui-uefi-session.png) *(picom actif)* | **537 Mio** *(−18)* | **631 Mio** *(−48)* | **226,2 Mio** (`231 621 Kio`) | 0 Mio |
+| [macOS, disque chiffré, 3 Gio](docs/captures/chiffre-3-session-macos.png) | **465 Mio** *(−64)* | **527 Mio** *(−22)* | **229,3 Mio** (`234 833 Kio`) | 0 Mio |
+| [Windows 11, BIOS, 1 Gio](docs/captures/gui-bios1g-session.png) *(picom actif)* | **330 Mio** *(−20)* | **441 Mio** | 239,3 Mio (`245 079 Kio`) | **0 Mio** *(−23)* |
+| Windows 11, BIOS, 384 Mio | **161 Mio** *(−6)* | — *(non confirmée)* | — | 19 Mio (connexion) |
 
-À 384 Mio, la session s’est ouverte sur ce dernier essai, mais le diagnostic est incomplet. Des essais précédents ont échoué. Cette configuration est déconseillée. Les mesures globales d’Expert et de Lite restent à effectuer.
+À 384 Mio, la connexion démarre mais l’ouverture de session reste aléatoire selon les essais ; cette configuration demeure déconseillée. Les mesures globales d’Expert et de Lite dans QEMU restent à effectuer.
 
 ## Image d’installation
 
-Sur la [paire d’essais QEMU](BILAN.md), l’installation graphique passe de **197 à 121 s** et l’installation chiffrée de **179 à 93 s**. Le démarrage UEFI prend **5,907 s** contre **5,527 s** auparavant. La restauration Btrfs après panne volontaire et les contrôles du journal privé ont réussi.
+Sur les [essais QEMU du commit `621fe71`](BILAN.md) (ISO [`49659140375`](https://github.com/Joss943/linxos/actions/runs/49659140375)), l’installation graphique passe de **197 s (v0.4) / 121 s (bêta 1) à 91 s**, et l’installation chiffrée de **179 s / 93 s à 71 s**. La restauration Btrfs après panne volontaire, le pare-feu, tous les tests `tests/diagnostic.sh` et les contrôles du journal privé ont réussi.
 
-L’image de test `611db6c` mesure **1 927 495 680 octets** (−9,45 % sur la référence du sprint système). La taille du fichier ISO compressé diffère de l’espace à prévoir pour le système installé. Le bureau utilise zram avec zstd et démarre les services d’impression à la demande.
+L’ISO mono-fichier `zstd` niveau 19 (`621fe71`) mesure **2 055 536 640 octets** (1,914 Gio, SHA-256 `4fb3e173eb4a3883be8dbb9b1f4a971d1525c42ecc3146a693c2b47f9a6710f2`), accompagnée d’un fichier `.torrent` et de `MAGNET.txt` (plafond technique porté à 4 Gio pour l’évolution future). Le bureau utilise zram avec zstd et démarre les services d’impression à la demande.
 
 ## Compatibilité
 

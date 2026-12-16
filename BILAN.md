@@ -4,7 +4,53 @@ La branche `review` réunit `sprint-24h`, `sprint-interfaces` et `sprint-systeme
 
 **Point important pour les anciennes installations.** La trace de l’ancien installateur pouvait enregistrer le mot de passe du compte et la phrase LUKS. Ne pas partager le journal. Lire les [précautions](docs/journal-installation.md). La correction couvre les nouvelles installations.
 
-## Image et essais système
+## Image et essais système — Sprint R&D, Polish et Optimisation RAM (`621fe71`)
+
+Les trois validations complètes sur le commit **`621fe71`** (`sprint-polish` fusionné dans `review`) sont **100 % vertes** :
+- **Aperçu des quatre interfaces (Xvfb)** : [`49659182940`](https://github.com/Joss943/linxos/actions/runs/49659182940) (16 min 19 s)
+- **Construction ISO mono-fichier `zstd` niveau 19 + `.torrent`** : [`49659140375`](https://github.com/Joss943/linxos/actions/runs/49659140375) (21 min 46 s)
+- **Batterie QEMU complète** : [`49663364476`](https://github.com/Joss943/linxos/actions/runs/49663364476) (30 min 45 s) — installation graphique, UEFI 4 Gio, BIOS 1 Gio, restauration Btrfs réelle (`LYNX_SNAPSHOT_BOOT_OK`, `LYNX_DIAGNOSTIC_OK`, `LYNX_RESTAURATION_OK`), installation chiffrée macOS 3 Gio.
+
+SHA-256 de l’image `621fe71` (`2 055 536 640` octets / 1,914 Gio) et de son `.torrent` (`btih=8b8f9aac678d3a308bf4c88f847bb110fc9a9a19`) :
+
+```text
+4fb3e173eb4a3883be8dbb9b1f4a971d1525c42ecc3146a693c2b47f9a6710f2  linxos-amd64.hybrid.iso
+7547691d57e26986245c792578d1786b1604520617ad71411f4c8b345c5a1292  linxos-amd64.hybrid.iso.torrent
+```
+
+Comparaison réelle avant (`0.5.0-beta.1`, `611db6c`, runs `49423962575` / `49423963703`) et après (`621fe71`, runs `49659182940` / `49663364476`) :
+
+| Mesure | `0.5.0-beta.1` | Final `621fe71` | Écart réel |
+|---|---:|---:|---:|
+| ISO amd64, octets | 1 927 495 680 (`xz`) | **2 055 536 640** (`zstd-19` + `.torrent`) | +6,64 % *(1,914 Gio < 2 Gio)* |
+| Installation graphique (QEMU) | 121 s *(197 s v0.4)* | **91 s** | **−24,8 %** *(−53,8 % vs v0.4)* |
+| Installation chiffrée LUKS2 | 93 s *(179 s v0.4)* | **71 s** | **−23,7 %** *(−60,3 % vs v0.4)* |
+| Windows UEFI 4 Gio — Connexion (`used` / PSS graph.) | 555 / 158,6 Mio | **537 / 139,5 Mio** | **−18 / −19,1 Mio** |
+| Windows UEFI 4 Gio — Session (`used` / PSS graph. / prog.) | 679 / 272,2 / 317 Mio *(sans picom)* | **631 / 231,6 / 279 Mio** *(picom actif !)* | **−48 / −40,6 / −38 Mio** |
+| macOS chiffré 3 Gio — Connexion (`used` / PSS graph.) | 529 / 245,9 Mio | **465 / 187,1 Mio** | **−64 / −58,8 Mio** |
+| macOS chiffré 3 Gio — Session (`used` / PSS graph. / prog.) | 549 / 272,5 / 321 Mio | **527 / 234,8 / 285 Mio** | **−22 / −37,6 / −36 Mio** |
+| Windows BIOS 1 Gio — Connexion / Swap session | 350 Mio / 23 Mio swap | **330 Mio / 0 Mio swap** *(picom actif)* | **−20 Mio / −23 Mio swap** |
+| Windows BIOS 384 Mio — Connexion (`used` / prog.) | 167 / 150 Mio | **161 / 135 Mio** | **−6 / −15 Mio** |
+| Démarrage UEFI 4 Gio | 5,907 s | 6,052 s *(5,407 s sur `49655210827`)* | variance hôte CI (±0,6 s) |
+
+## Mémoire des bureaux (sessions Xvfb au repos, hors Xvfb)
+
+| Profil | `0.5.0-beta.1` (`49423962575`) | Final `621fe71` (`49659182940`) | Gain |
+|---|---:|---:|---:|
+| **Expert** | 103,6 Mio (`106 076 Kio`) | **98,3 Mio** (`100 609 Kio`) | **−5,3 Mio (−5,2 %)** |
+| **Windows 11** | 127,2 Mio (`130 281 Kio`) | **104,9 Mio** (`107 373 Kio`) | **−22,4 Mio (−17,6 %)** |
+| **macOS Tahoe** | 132,2 Mio (`135 393 Kio`) | **121,4 Mio** (`124 269 Kio`) | **−10,9 Mio (−8,2 %)** |
+| **Lite** *(identité inchangée)* | 77,7 Mio (`79 564 Kio`) | **74,5 Mio** (`76 258 Kio`) | **−3,2 Mio (−4,1 %)** |
+| **Écran de connexion (`greeter`)** | 72–73 Mio | **66–67 Mio** | **−6 Mio** *(−44 Mio vs v0.4)* |
+
+## Bugs fermés et nouvelles fonctions livrées
+
+- **Bugs inventoriés ([BUGS.md](BUGS.md))** : 11 recensés, **10 corrigés et validés en CI/QEMU** (seuil RAM 4 Go installateur, icônes bienvenue, contraste disque, vignettes fraîches, `linxos-notifyd` UTF-8, `linxos-clipd` effacement X11 atomique, mode sombre Windows/macOS/Mousepad, `xfce4-panel -r`, `DeprecationWarning` greeter, `HOME` absent sous systemd) ; 1 report documenté (`BUG-11`, libellé `Xfdesktop` AppMenu).
+- **Optimisation mémoire** : `linxos-notifyd` (C/Cairo, 0 Kio repos), `linxos-clipd` (C/Xlib, 337 Kio, opt-in), `dm-tool lock` sans `light-locker`, PipeWire/WirePlumber désactivés pour `lightdm`, `greeter` tampon unique, PNG 48×48 Corbeille We10X (retire `librsvg-2.so` de `xfdesktop`), détournement greffons `tumblerd` + `afc.monitor`, `lxpolkit` isolé, `malloc` 256K/128K, `journald` 16M, caches Enlightenment Lite.
+- **Fonctionnalités avancées hors ligne ([docs/outils-expert.md](docs/outils-expert.md))** : convertisseur scientifique/unités/bases + recherche fichiers + snippets TOML (`Super+Maj+K`) + 96 emojis (`Win+.`) dans `linxos-lanceur` (Rust), routines TOML (`linxos-actions`), capture unifiée (`linxos-capture`), espaces de travail (`linxos-espaces`), mosaïque/grille (`linxos-ancrage`), Cockpit Expert (sécurité, profils réseau `linxos-profil-reseau`, Conteneurs & VM), mises à jour sûres (`linxos-maj`), restauration fichier Btrfs (`linxos-restaurer-fichier`), gestion énergie (`linxos-energie`), migration profil `.tar.zst`/AES-256 (`linxos-profil-sync`), diagnostic `--securite`/`--disque`/`--batterie`/`--materiel`, températures/batterie dans `linxos-taches`, mode sombre + curseurs volume/luminosité dans `rust-glass`, Centre de notifications Windows (`Win+N`), génération `.torrent` + `MAGNET.txt` (`generer-torrent.py`).
+- **Pistes écartées et documentées ([DECISIONS.md](DECISIONS.md))** : `GTK_THEME=Default` sur `xfsettingsd`, retrait `fileman` dans Lite, KSM global, `LD_PRELOAD` `malloc_trim`, drop-in `systemd-binfmt` inefficace.
+
+### Historique antérieur (`0.5.0-beta.1`)
 
 L’[ISO du commit 611db6c](https://github.com/Joss943/linxos/actions/runs/49423963703) inclut les révisions de Qogir, We10X et MacTahoe des captures. Les [mesures antérieures](AUDIT.md) sont conservées séparément. La session BIOS à 1 Gio fait partie des contrôles obligatoires. La session à 384 Mio reste un test de limite.
 

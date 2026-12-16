@@ -178,13 +178,13 @@
       <img src="img/5-windows-demarrer.png" alt="Interface Windows 11 de Lynx OS : barre des tâches centrée et menu Démarrer ouvert" width="1920" height="1080">
       <div>
         <h3>Windows 11</h3>
-        <span class="ram">≈ 340 Mo au repos</span>
+        <span class="ram">104,9 Mio PSS (session au repos)</span>
         <ul>
-          <li><b>Barre des tâches centrée</b>, menu Démarrer avec recherche</li>
+          <li><b>Barre des tâches centrée</b>, menu Démarrer en grille sans publicité ni télémétrie</li>
           <li><b>Ancrage des fenêtres</b> : Win+flèches, dispositions Win+Z, Win+Maj+flèches vers l'autre écran</li>
-          <li><b>Bureaux virtuels</b> : Win+Ctrl+D, Win+Ctrl+F4, Win+Tab</li>
-          <li>Raccourcis Windows : Win+E, D, R, L, V, X, A, Alt+F4, Ctrl+Maj+Échap</li>
-          <li>Icônes We10X, thème Fluent clair, sombre ou <b>automatique</b> (sombre le soir)</li>
+          <li><b>Bureaux virtuels &amp; notifications</b> : Win+Ctrl+D/F4, Win+Tab, Centre de notifications Win+N, réglages rapides Win+A</li>
+          <li>Raccourcis Windows : Win+E, D, R, L, V, X, A, N, Win+., Win+Maj+S, Alt+F4, Ctrl+Maj+Échap</li>
+          <li>Icônes We10X, thème Fluent clair, sombre (barre et menus synchronisés) ou <b>automatique</b></li>
         </ul>
       </div>
     </div>
@@ -193,12 +193,12 @@
       <img src="img/6-macos.png" alt="Interface macOS Tahoe de Lynx OS : barre de menus en haut, dock arrondi en bas" width="1920" height="1080" loading="lazy">
       <div>
         <h3>macOS Tahoe</h3>
-        <span class="ram">≈ 390 Mo au repos</span>
+        <span class="ram">121,4 Mio PSS (session au repos)</span>
         <ul>
-          <li><b>Barre de menus</b> en haut, <b>dock</b> qui grossit au survol</li>
-          <li>Boutons des fenêtres à gauche, comme sur Mac</li>
-          <li>Super+Espace pour chercher, Super+Q pour quitter, Cmd+² entre les fenêtres d'une application</li>
-          <li>Disposition des fenêtres : Ctrl+Cmd+flèches, comme sur macOS Tahoe</li>
+          <li><b>Barre de menus globale</b> en haut, <b>dock arrondi intégré</b> en bas (léger, sans Plank)</li>
+          <li><b>Centre de contrôle rust-glass</b> (clair et sombre, curseurs volume et luminosité) sur GPU Vulkan, avec repli Rofi automatique</li>
+          <li><b>Spotlight hors ligne</b> (Super+Espace) : applications, fichiers, calculs/conversions, snippets, emojis et commandes</li>
+          <li>Disposition des fenêtres : Ctrl+Cmd+flèches, boutons à gauche, Cmd+² entre les fenêtres d'une app</li>
           <li>Icônes et thème MacTahoe en mode clair, sombre ou <b>automatique</b></li>
         </ul>
       </div>
@@ -208,12 +208,12 @@
       <img src="img/2-expert-activites.png" alt="Interface Expert de Lynx OS : vue Activités avec recherche d'applications" width="1920" height="1080" loading="lazy">
       <div>
         <h3>Expert</h3>
-        <span class="ram">≈ 320 Mo au repos</span>
+        <span class="ram">98,3 Mio PSS (session au repos)</span>
         <ul>
           <li>Barre du haut <b>Activités</b>, dock, icônes Qogir Dark, bureaux virtuels (Super+1…4)</li>
-          <li><b>Palette de commandes</b> (Super+Maj+P) : tout le système au clavier</li>
-          <li><b>Mosaïque</b> des fenêtres (Super+T), terminal déroulant (Super+²)</li>
-          <li><b>Centre Expert</b> : DNS chiffré au choix, adresse MAC aléatoire, SSH, zram, swappiness, focus qui suit la souris…</li>
+          <li><b>Palette universelle</b> (Super+Maj+P) : commandes, calculs/conversions, fichiers, snippets (Super+Maj+K), routines TOML (Super+Maj+A)</li>
+          <li><b>Mosaïque &amp; espaces</b> : Super+T (maître/pile), grille, marges réglables, sauvegarde/restauration d'espaces, terminal déroulant (Super+²)</li>
+          <li><b>Cockpit Expert</b> : profils réseau Maison/Bureau/Public, sécurité en direct, conteneurs/VM (Podman, Distrobox, Quickemu, Kali), restauration fichier Btrfs</li>
           <li><b>Outils Expert</b> en option : nmap, tshark, hashcat, sqlmap, gcc, Python, Node.js, PostgreSQL, QEMU, podman…</li>
         </ul>
       </div>
@@ -223,11 +223,11 @@
       <img src="img/8-lite-fenetre.png" alt="Interface Lite de Lynx OS : bureau Enlightenment minimal avec une fenêtre de fichiers" width="1920" height="1080" loading="lazy">
       <div>
         <h3>Lite</h3>
-        <span class="ram">≈ 12 Mo au repos</span>
+        <span class="ram">74,5 Mio PSS (session au repos)</span>
         <ul>
-          <li><b>Enlightenment</b> : léger, sans dock, tout pour l'application</li>
+          <li><b>Enlightenment + Conflux</b> : léger, sans dock, identité préservée</li>
           <li>Pour les très vieux PC et les petites configurations</li>
-          <li>Mêmes applications que les autres interfaces</li>
+          <li>Mêmes applications que les autres interfaces (Brave Origin, ArtCraft, Wine)</li>
         </ul>
       </div>
     </div>
@@ -248,17 +248,17 @@
       <figure><a href="img/2c-expert-palette.png"><img src="img/2c-expert-palette.png" alt="Palette de commandes avec les icônes Qogir-Dark" width="1920" height="1080" loading="lazy"></a>
         <figcaption><b>Palette Expert</b> · Utilise Super+Maj+P pour rechercher une commande.</figcaption></figure>
       <figure><a href="img/5-windows-demarrer.png"><img src="img/5-windows-demarrer.png" alt="Le menu Démarrer avec Brave Origin et les trois applications ArtCraft" width="1920" height="1080" loading="lazy"></a>
-        <figcaption><b>Menu Démarrer</b> · Brave Origin et les trois outils ArtCraft sont épinglés en première rangée.</figcaption></figure>
+        <figcaption><b>Menu Démarrer</b> · Brave Origin et ArtCraft en première rangée · <a href="img/5q-windows-demarrer-sombre.png">Mode sombre</a></figcaption></figure>
       <figure><a href="img/5d-windows-reglages-rapides.png"><img src="img/5d-windows-reglages-rapides.png" alt="Grille des commandes rapides sur le bureau Windows" width="1920" height="1080" loading="lazy"></a>
-        <figcaption><b>Réglages rapides</b> · Win+A ouvre les douze commandes sur deux colonnes.</figcaption></figure>
+        <figcaption><b>Réglages rapides</b> · Win+A sur deux colonnes · <a href="img/5r-windows-reglages-sombre.png">Mode sombre</a> · <a href="img/5s-windows-notifications.png">Notifications Win+N</a></figcaption></figure>
       <figure><a href="img/6b-macos-spotlight.png"><img src="img/6b-macos-spotlight.png" alt="Saisie du calcul 2*(3+4) dans Spotlight" width="1920" height="1080" loading="lazy"></a>
-        <figcaption><b>Calcul hors ligne</b> · Entrée copie 14 dans le presse-papiers. La palette Expert utilise le même calculateur.</figcaption></figure>
+        <figcaption><b>Calcul &amp; recherche hors ligne</b> · Calculs, conversions, fichiers, snippets et emojis sans cloud.</figcaption></figure>
       <figure><a href="img/6i-macos-verre.png"><img src="img/6i-macos-verre.png" alt="Centre de contrôle rust-glass dans le profil macOS" width="1920" height="1080" loading="lazy"></a>
-        <figcaption><b>Centre de contrôle</b> · Le panneau utilise Vulkan à la demande. Sur un PC sans accélération adaptée, Rofi prend le relais.</figcaption></figure>
+        <figcaption><b>Centre de contrôle rust-glass</b> · Vulkan à la demande avec curseurs · <a href="img/6j-macos-verre-sombre.png">Mode sombre</a></figcaption></figure>
       <figure><a href="img/2b-expert-mosaique.png"><img src="img/2b-expert-mosaique.png" alt="Mosaïque de plusieurs fenêtres sous Expert" width="1920" height="1080" loading="lazy"></a>
-        <figcaption><b>Mosaïque</b> · Super+T organise les fenêtres du bureau actif.</figcaption></figure>
-      <figure><a href="img/2d-centre-expert.png"><img src="img/2d-centre-expert.png" alt="Réglages avancés du profil Expert" width="1920" height="1080" loading="lazy"></a>
-        <figcaption><b>Centre Expert</b> · Retrouve les réglages avancés du bureau, du réseau et de la mémoire.</figcaption></figure>
+        <figcaption><b>Mosaïque &amp; grille</b> · Super+T (maître/pile) · <a href="img/2f-expert-grille.png">Disposition grille</a></figcaption></figure>
+      <figure><a href="img/2d-centre-expert.png"><img src="img/2d-centre-expert.png" alt="Cockpit Centre Expert" width="1920" height="1080" loading="lazy"></a>
+        <figcaption><b>Cockpit Expert</b> · Profils réseau, sécurité, conteneurs/VM, mises à jour et restauration fichier Btrfs.</figcaption></figure>
       <figure><a href="img/wordcraft.png"><img src="img/wordcraft.png" alt="Page d’accueil de WordCraft" width="1920" height="1080" loading="lazy"></a>
         <figcaption><b>WordCraft</b> · Commence un document à partir d’une page blanche ou d’un modèle.</figcaption></figure>
       <figure><a href="img/gridcraft.png"><img src="img/gridcraft.png" alt="Fenêtre de lancement de GridCraft" width="1920" height="1080" loading="lazy"></a>
@@ -274,12 +274,12 @@
     <h2>Léger, et mesuré</h2>
     <p class="intro">Mémoire des processus de la session au repos. Chaque programme compte pour sa part des pages partagées (PSS).</p>
     <div class="barres">
-      <div class="barre"><span class="nom">Lite</span><div class="piste"><div class="valeur" style="width:59%"></div></div><span class="mo">78 Mio</span></div>
-      <div class="barre"><span class="nom">Expert</span><div class="piste"><div class="valeur" style="width:78%"></div></div><span class="mo">104 Mio</span></div>
-      <div class="barre"><span class="nom">Windows 11</span><div class="piste"><div class="valeur" style="width:96%"></div></div><span class="mo">127 Mio</span></div>
-      <div class="barre"><span class="nom">macOS Tahoe</span><div class="piste"><div class="valeur" style="width:100%"></div></div><span class="mo">132 Mio</span></div>
+      <div class="barre"><span class="nom">Lite</span><div class="piste"><div class="valeur" style="width:61%"></div></div><span class="mo">74,5 Mio</span></div>
+      <div class="barre"><span class="nom">Expert</span><div class="piste"><div class="valeur" style="width:81%"></div></div><span class="mo">98,3 Mio</span></div>
+      <div class="barre"><span class="nom">Windows 11</span><div class="piste"><div class="valeur" style="width:86%"></div></div><span class="mo">104,9 Mio</span></div>
+      <div class="barre"><span class="nom">macOS Tahoe</span><div class="piste"><div class="valeur" style="width:100%"></div></div><span class="mo">121,4 Mio</span></div>
     </div>
-    <p class="note">Mesure sous Xvfb, serveur graphique exclu. Le système complet utilise davantage de mémoire. <a href="https://github.com/Joss943/linxos/actions/runs/49423962575">Consulter le test</a></p>
+    <p class="note">Mesure sous Xvfb, serveur graphique exclu (branche de développement). Le système complet utilise davantage de mémoire. <a href="https://github.com/Joss943/linxos/actions/runs/49659182940">Consulter le test</a></p>
   </div>
 </section>
 

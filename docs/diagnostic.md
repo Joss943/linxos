@@ -1,26 +1,29 @@
 # Diagnostiquer Lynx OS hors ligne
 
-Ouvrir un terminal sous le compte de la session. Ces commandes ne modifient aucun réglage et fonctionnent sans connexion. La langue suit les variables de la session. Pour forcer l’anglais, lancer `LC_ALL=C linxos-docteur --etat`.
+Ouvrir un terminal sous le compte de la session. Les commandes de lecture ne modifient aucun réglage et fonctionnent sans connexion. La langue suit les variables de la session (`LC_ALL=C linxos-docteur --etat` pour forcer l’anglais).
 
 | Commande | Utilisation |
 |---|---|
 | `linxos-docteur --etat` | Vérifier le démarrage, le stockage, les protections, le son, le Wi-Fi et la batterie. |
-| `linxos-docteur --export "$HOME/lynx-etat.txt"` | Créer un rapport de diagnostic. Un fichier existant, même un lien symbolique, est refusé. |
-| `linxos-docteur --ports` | Afficher les ports TCP et UDP, leurs adresses locales et les processus accessibles au compte courant. |
-| `linxos-docteur --historique` | Relire les 50 derniers changements de paquets, du plus récent au plus ancien. |
+| `linxos-docteur --securite` | Synthèse sécurité en un coup d’œil (pare-feu, Secure Boot, AppArmor, DNS chiffré, mises à jour, SSH). |
+| `linxos-docteur --disque` | Occupation racine `/`, instantanés Btrfs, caches APT/journal et estimation de marge avant saturation. |
+| `linxos-docteur --batterie` | État détaillé de la batterie (charge, santé, cycles et seuil de charge matériel si disponible). |
+| `linxos-docteur --materiel` | Afficher le diagnostic matériel hors ligne (CPU, cœurs, RAM, GPU et pilotes noyau, disques/NVMe, Wi-Fi, capteurs thermiques, batterie, profil d’alimentation). |
+| `linxos-docteur --journaux-anciens` | Vérifier localement si `/var/log/linxos-installation.log` (ancienne installation) présente des permissions trop larges ou un motif de traçage shell (`set -x`), **sans jamais imprimer son contenu ni aucun secret**. |
+| `linxos-docteur --export "$HOME/lynx-etat.txt"` | Créer un rapport privé (mode `0600`, refuse d’écraser un fichier ou lien existant). |
+| `linxos-docteur --ports` | Afficher les ports TCP et UDP en écoute et les processus accessibles au compte courant. |
+| `linxos-docteur --historique` | Relire les 50 derniers changements de paquets dans les journaux `dpkg`. |
+| `linxos-docteur --corriger` | Assistant de réparation sûr (nettoyage APT, réinitialisation radio Wi-Fi / relance audio PipeWire de session / diagnostic disque). |
 
 ## Lire le résultat
 
 - **Démarrage.** La présence de GRUB et de l’initrd du noyau en cours indique que les fichiers existent. Seul un véritable redémarrage vérifie leur fonctionnement. Le montage de `/.instantanes` est contrôlé séparément.
-- **Sécurité.** Le rapport distingue le service du pare-feu de la politique de filtrage réellement chargée. La seconde lecture peut exiger les droits administrateur. Une politique DNS opportuniste autorise une connexion sans TLS si le résolveur distant ne le prend pas en charge.
-- **Son.** Vérifier PipeWire, WirePlumber et la compatibilité PulseAudio dans la session concernée. Un administrateur hors session ne voit généralement pas les services de l’utilisateur.
-- **Wi-Fi.** Le premier nombre compte les radios WLAN visibles par rfkill. Les deux autres comptent les blocages logiciels et matériels. En cas de blocage matériel, vérifier le commutateur physique ou la touche radio du clavier.
-- **Batterie.** Le pourcentage compare la capacité à pleine charge à la capacité de conception annoncée. Il peut dépasser 100 %. Le niveau de charge instantané est indépendant de cette mesure.
-
-« Inconnu » indique une donnée inaccessible, une commande absente ou un délai dépassé. La commande historique consulte les journaux dpkg disponibles jusqu’à la douzième rotation. Des événements plus anciens peuvent avoir disparu. Les ports locaux en écoute ne sont pas forcément joignables depuis le réseau.
+- **Sécurité.** Le rapport distingue le service du pare-feu (`nftables`) de la politique réellement chargée. Une politique DNS opportuniste autorise une connexion sans TLS si le résolveur distant ne le prend pas en charge.
+- **Son.** Vérifier PipeWire, WirePlumber et la compatibilité PulseAudio dans la session concernée.
+- **Wi-Fi.** Le premier nombre compte les radios WLAN visibles par `rfkill` ; les deux autres comptent les blocages logiciels et matériels.
+- **Batterie.** Le pourcentage de santé compare la capacité à pleine charge à la capacité de conception.
+- **Journaux anciens.** Si un ancien journal d’installation contient du traçage shell ou est lisible par d’autres utilisateurs, la commande recommande `sudo chmod 600` ou `sudo rm -f /var/log/linxos-installation.log`.
 
 ## Partager un rapport
 
-Le fichier privé est créé avec le mode 0600, sous réserve d’un masque de création plus strict. Il ne contient ni adresse réseau, ni nom de machine ou de compte, ni commande APT, ni liste de ports ou de paquets. Le relire avant de le joindre à un ticket. Aucun envoi automatique n’a lieu. En cas d’erreur d’écriture, choisir un emplacement libre et vérifier l’espace disponible.
-
-Le diagnostic historique sans argument conserve sa vérification DNS en ligne. `--corriger` reste l’outil de réparation avec authentification. `--rapport` conserve le bilan mensuel du disque, distinct de cet export.
+Le fichier privé `--export` est créé en `0600`. Il exclut les adresses réseau, noms de machine ou de compte, commandes APT, liste de ports ou contenu des journaux. Aucun envoi automatique n’a lieu.

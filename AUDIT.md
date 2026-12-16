@@ -138,3 +138,43 @@ La durée du démarrage chiffré inclut l’attente de saisie. À 384 Mio, la so
 | Windows 11 dans QEMU, 4 Gio | macOS dans QEMU, 3 Gio et disque chiffré |
 |---|---|
 | ![Bureau Windows installé](docs/captures/gui-uefi-session.png) | ![Bureau macOS installé](docs/captures/chiffre-3-session-macos.png) |
+
+## Sprint R&D, Polish et Optimisation RAM — commit `621fe71`
+
+Validations complètes sur le même commit `621fe71` (`sprint-polish` → `review`) :
+- **Aperçu Xvfb des quatre profils** : [`49659182940`](https://github.com/Joss943/linxos/actions/runs/49659182940) (16 min 19 s, vert)
+- **Construction ISO `zstd` niveau 19 + `.torrent`** : [`49659140375`](https://github.com/Joss943/linxos/actions/runs/49659140375) (21 min 46 s, vert) — `2 055 536 640` octets (`1 003 680` secteurs de 2 048 octets, 1,914 Gio), SHA-256 `4fb3e173eb4a3883be8dbb9b1f4a971d1525c42ecc3146a693c2b47f9a6710f2`, torrent `btih=8b8f9aac678d3a308bf4c88f847bb110fc9a9a19` (981 pièces de 2 Mio).
+- **Batterie QEMU complète** : [`49663364476`](https://github.com/Joss943/linxos/actions/runs/49663364476) (30 min 45 s, vert) — installation graphique **91 s**, installation chiffrée **71 s**, restauration Btrfs réelle (`LYNX_SNAPSHOT_BOOT_OK`, `LYNX_DIAGNOSTIC_OK`, `LYNX_RESTAURATION_OK`), pare-feu `policy drop`, Brave Origin `159.1.101.63`.
+
+### Sessions Xvfb au repos (hors Xvfb, `49659182940`)
+
+| Interface | 0.5.0-beta.1 (`49423962575`) | Final `621fe71` (`49659182940`) | Avec Xvfb | Écart |
+|---|---:|---:|---:|---:|
+| Expert | 106 076 Kio (103,6 Mio) | **100 609 Kio (98,3 Mio)** | 193 873 Kio | **−5,3 Mio (−5,2 %)** |
+| Windows 11 | 130 281 Kio (127,2 Mio) | **107 373 Kio (104,9 Mio)** | 201 960 Kio | **−22,4 Mio (−17,6 %)** |
+| macOS Tahoe | 135 393 Kio (132,2 Mio) | **124 269 Kio (121,4 Mio)** | 218 733 Kio | **−10,9 Mio (−8,2 %)** |
+| Lite | 79 564 Kio (77,7 Mio) | **76 258 Kio (74,5 Mio)** | 144 336 Kio | **−3,2 Mio (−4,1 %)** |
+
+Mesures complémentaires de `49659182940` :
+- Écran de connexion (`greeter`) : **66–67 Mio PSS** (contre 72–73 Mio en bêta 1 et 111 Mio en v0.4).
+- `linxos-notifyd` : **0 Kio au repos**, `3 670 Kio` actif ; `linxos-clipd` (opt-in) : **337 Kio PSS**.
+- `xfdesktop` Windows : `librsvg-2.so` absent grâce aux icônes PNG 48×48 `We10X/places/48/user-trash.png`.
+- `tumblerd` : `2 867 Kio` (contre `5 156 Kio` avant détournement des greffons désactivés) ; `gvfs-afc-volume-monitor` absent (`0 Kio`).
+- `rust-glass` (Vulkan logiciel forcé pour test) : `152 Mio PSS` (139 Mio sur `49651672824`) ; repli Rofi macOS : `8 Mio` ; grille Windows : `9 Mio` ; Spotlight Rofi : `10 Mio`.
+
+### Système installé dans QEMU (`49663364476`)
+
+| VM et état | RAM utilisée / disponible (Mio) | Échange (Mio) | PSS socle (Kio) | PSS graphique (Kio) | Total programmes (Mio) | Démarrage |
+|---|---:|---:|---:|---:|---:|---:|
+| Windows UEFI 4 Gio — Connexion | **537** / 3 378 | 0 | 52 628 | **139 458** | **187** | 6,052 s *(5,407 s sur `49655210827`)* |
+| Windows UEFI 4 Gio — Session *(picom actif)* | **631** / 3 283 | 0 | 54 297 | **231 621** | **279** | — |
+| Windows BIOS 1 Gio — Connexion | **330** / 636 | 0 | 52 874 | **139 867** | **188** | 5,969 s *(5,374 s sur `49655210827`)* |
+| Windows BIOS 1 Gio — Session *(picom actif)* | **441** / 525 | **0** | 55 218 | 245 079 | 293 | — |
+| Windows BIOS 384 Mio — Connexion | **161** / 176 | 19 | 29 589 | **109 004** | **135** | 6,042 s *(5,307 s sur `49655210827`)* |
+| macOS chiffré 3 Gio — Connexion | **465** / 2 512 | 0 | 54 186 | **187 096** | **235** | 44,704 s *(saisie incluse)* |
+| macOS chiffré 3 Gio — Session | **527** / 2 450 | 0 | 57 555 | **234 833** | **285** | — |
+
+Observations clés :
+- **Gains vérifiés dans QEMU** : `light-locker` absent (0 Mio contre 9–11 Mio), `pipewire`/`wireplumber`/`pipewire-pulse` absents sous `lightdm` à l’écran de connexion (−18 à −64 Mio utilisés à la connexion), `lxpolkit` réduit à 6 Mio (contre 8–11 Mio), `xfdesktop` réduit à 23 Mio (contre 26 Mio), `tumblerd` à 2 Mio, `systemd-journald` à 4 Mio.
+- **Compositeur `picom`** : actif sur UEFI 4 Gio et BIOS 1 Gio (seuil installateur `< 2,5 Go` corrigé) tout en consommant **−48 Mio utilisés / −40,6 Mio PSS** par rapport à la bêta 1 sur UEFI 4 Gio ; automatiquement coupé sur BIOS 384 Mio par la garde `< 750 Mo` de `linxos-compositeur`.
+- **Variance hôte CI** : les temps de démarrage varient entre `5,407 s` (`49655210827`) et `6,052 s` (`49663364476`) selon la charge du runner GitHub (noyau 2,37 s vs 2,78 s) ; aucun service en échec sur UEFI 4 Gio, BIOS 1 Gio et macOS chiffré 3 Gio. À 384 Mio, la session ne s’est pas confirmée sur ce tir (configuration toujours déconseillée).
