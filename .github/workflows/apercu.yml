@@ -50,6 +50,13 @@ jobs:
           [ "$(/usr/libexec/linxos/linxos-calcul-mode --eval 'sqrt(144)')" = 12 ]
           [ "$(/usr/libexec/linxos/linxos-calcul-mode --eval '25 c in f')" = "77 °F" ]
           [ "$(/usr/libexec/linxos/linxos-calcul-mode --eval '255 in hex')" = "0xff" ]
+          [ "$(/usr/libexec/linxos/linxos-calcul-mode --eval '15% de 240')" = 36 ]
+          [ "$(/usr/libexec/linxos/linxos-calcul-mode --eval '120 + 20%')" = 144 ]
+          [ "$(/usr/libexec/linxos/linxos-calcul-mode --eval '#38a3f0 in rgb')" = "rgb(56, 163, 240)" ]
+          [ "$(/usr/libexec/linxos/linxos-calcul-mode --eval 'rgb(56, 163, 240) in hex')" = "#38a3f0" ]
+          /usr/libexec/linxos/linxos-calcul-mode --eval 'heure tokyo' | grep -q 'Tokyo / Séoul (UTC+9)'
+          [ "$(/usr/libexec/linxos/linxos-calcul-mode --eval 'mdp 20' | wc -c)" -eq 21 ]
+          /usr/libexec/linxos/linxos-calcul-mode --eval 'uuid' | grep -Eq '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
           mkdir -p /home/lynx/.config/linxos /home/lynx/Documents
           printf 'Lynx OS test recherche locale\n' > /home/lynx/Documents/note-lynx.txt
           touch /home/lynx/.config/linxos/bienvenue-ok /home/lynx/.config/linxos/interface-ok /home/lynx/.config/linxos/expert-propose
@@ -213,14 +220,14 @@ jobs:
                   if pgrep -x xfce4-terminal >/dev/null; then echo "Menu Démarrer : lancement OK" >> captures/ram.txt
                   else echo "!! Menu Démarrer : lancement KO" >> captures/ram.txt; fi
                   pkill -x xfce4-terminal; pkill -x rofi; sleep 1
-                  linxos-reglages-rapides & sleep 3; cap 5d-windows-reglages-rapides; pkill -x rofi; sleep 1
+                  linxos-reglages-rapides & sleep 3; cap 5d-windows-reglages-rapides; pkill -x linxos-rapide-win; pkill -x rofi; sleep 1
                   linxos-reglages-rapides & sleep 3
-                  W=$(xdotool search --onlyvisible --class "^Rofi$" | tail -1); WIDTH=$(xdotool getwindowgeometry --shell "$W" | awk -F= "/^WIDTH=/{print \$2}")
+                  P=$(pgrep -n -x linxos-rapide-win); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "PSS réglages rapides Windows indisponible"; exit 1; }
+                  W=$(xdotool search --onlyvisible --pid "$P" | tail -1); WIDTH=$(xdotool getwindowgeometry --shell "$W" | awk -F= "/^WIDTH=/{print \$2}")
                   [ "${WIDTH:-0}" -ge 420 ] || { echo "Réglages rapides Windows : largeur ${WIDTH:-0}px"; exit 1; }
-                  P=$(pgrep -n -x rofi); [ -r "/proc/$P/smaps_rollup" ] || { echo "PSS réglages rapides Windows indisponible"; exit 1; }
                   PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
                   echo "Réglages rapides Windows : grille ${WIDTH}px, ${PM} Mo PSS" >> captures/ram.txt
-                  pkill -x rofi; sleep 1
+                  pkill -x linxos-rapide-win; pkill -x rofi; sleep 1
                   linxos-menu-rapide & sleep 3; cap 5e-windows-menu-rapide; pkill -x rofi; sleep 1
                   linxos-demarrer --securite & sleep 3; cap 5g-windows-ctrl-alt-suppr; pkill -x rofi; sleep 1
                   thunar /home/lynx & sleep 4; cap 5f-windows-explorateur; pkill -x thunar; sleep 1
@@ -253,7 +260,7 @@ jobs:
                   linxos-notifications & sleep 3; cap 5s-windows-notifications; pkill -x rofi; sleep 1
                   linxos-interface --variante sombre; sleep 5; thunar /home/lynx & sleep 4; verifier_icones We10X-dark; cap 5p-windows-sombre; pkill -x thunar
                   linxos-demarrer & sleep 3; cap 5q-windows-demarrer-sombre; pkill -x rofi; sleep 1
-                  linxos-reglages-rapides & sleep 3; cap 5r-windows-reglages-sombre; pkill -x rofi; sleep 1
+                  linxos-reglages-rapides & sleep 3; cap 5r-windows-reglages-sombre; pkill -x linxos-rapide-win; pkill -x rofi; sleep 1
                   linxos-interface --variante clair; sleep 3 ;;
                 macos)
                   verifier_icones MacTahoe

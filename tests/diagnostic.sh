@@ -34,9 +34,20 @@ test -s "$tmp/bat"
 linxos-lanceur snippets | grep -q 'Date du jour'
 linxos-lanceur snippet-texte date | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
 linxos-lanceur emojis fusee | grep -q '🚀'
+linxos-lanceur liste intelligents | grep -q .
+mkdir -p "$tmp/home/Documents"
+printf 'test recent\n' > "$tmp/home/Documents/rapport-lynx.txt"
+HOME="$tmp/home" linxos-lanceur recents 5 | grep -q 'rapport-lynx.txt'
+[ "$(/usr/libexec/linxos/linxos-calcul-mode --eval '15% de 240')" = 36 ]
+[ "$(/usr/libexec/linxos/linxos-calcul-mode --eval '#38a3f0 in rgb')" = "rgb(56, 163, 240)" ]
+/usr/libexec/linxos/linxos-calcul-mode --eval 'heure tokyo' | grep -q 'Tokyo'
+/usr/libexec/linxos/linxos-calcul-mode --eval 'uuid' | grep -Eq '^[0-9a-f]{8}-[0-9a-f]{4}-4'
 HOME="$tmp/home" linxos-actions --lister | grep -q 'concentration'
 HOME="$tmp/home" linxos-actions --init > /dev/null
 test -s "$tmp/home/.config/linxos/actions.toml"
+HOME="$tmp/home" linxos-regles-fenetres --init > /dev/null
+HOME="$tmp/home" linxos-regles-fenetres --lister | grep -q 'xfce4-terminal'
+env -u HOME linxos-assistant --recommandations | grep -q '|'
 linxos-profil-reseau --actuel | grep -Eq '^(maison|bureau|public)$'
 env -u HOME linxos-profil-reseau --actuel | grep -Eq '^(maison|bureau|public)$'
 linxos-energie etat | grep -Eq '^(performance|equilibre|economie)$'

@@ -73,7 +73,7 @@ recents() {
   out=$(printf '%s\n' "${LIGNES[@]}" | rofi -dmenu -i -p "" -format i -show-icons -icon-theme "$ICONES" \
     -mesg "Fichiers récents (100 % locaux) · Entrée : ouvrir · Alt+1 : aperçu rapide · Alt+3 : retour" \
     -kb-custom-1 "Alt+1" -kb-custom-3 "Alt+3" \
-    -theme "$T/demarrer-toutes.rasi" -theme-str "$compte" -kb-cancel "Escape,Control+g,Super_L,Super_R")
+    -theme "$T/demarrer-toutes.rasi" -theme-str "textbox-epingle { content: \"Fichiers récents\"; } $compte" -kb-cancel "Escape,Control+g,Super_L,Super_R")
   rc=$?
   [ "$rc" -eq 12 ] && exec "$0"
   [[ "$out" =~ ^[0-9]+$ ]] || exit 0

@@ -139,9 +139,12 @@ static GtkWidget *creer_tuile(const char *icone, const char *texte, int actif, i
     return btn;
 }
 
-static void appliquer_css(int sombre) {
+static void appliquer_css(int sombre, int compose) {
     const char *css = sombre
-        ? "window.rapide { background-color: #202026; border: 1px solid rgba(255,255,255,0.14); border-radius: 12px; color: #f3f3f7; font-family: Inter, sans-serif; }\n"
+        ? "window.rapide { background-color: #202026; color: #f3f3f7; font-family: Inter, sans-serif; }\n"
+          "window.rapide.compose { background-color: transparent; }\n"
+          ".cadre { background-color: #202026; border: 1px solid rgba(255,255,255,0.14); border-radius: 0px; }\n"
+          "window.rapide.compose .cadre { border-radius: 12px; }\n"
           ".corps { padding: 16px 16px 12px 16px; }\n"
           "button.tuile { background: #2c2c34; border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; padding: 10px 6px; min-height: 46px; color: #f3f3f7; box-shadow: none; background-image: none; }\n"
           "button.tuile.compacte { min-height: 36px; padding: 7px 6px; }\n"
@@ -156,9 +159,13 @@ static void appliquer_css(int sombre) {
           "scale trough { min-height: 4px; border-radius: 99px; background: rgba(255,255,255,0.18); border: none; }\n"
           "scale highlight { border-radius: 99px; background: #4cc2ff; border: none; }\n"
           "scale slider { min-width: 16px; min-height: 16px; border-radius: 99px; background: #4cc2ff; border: 3px solid #2b2b33; box-shadow: none; }\n"
-          ".pied { background: #19191f; border-top: 1px solid rgba(255,255,255,0.08); border-radius: 0 0 12px 12px; padding: 8px 14px; }\n"
+          ".pied { background: #19191f; border-top: 1px solid rgba(255,255,255,0.08); border-radius: 0px; padding: 8px 14px; }\n"
+          "window.rapide.compose .pied { border-radius: 0 0 11px 11px; }\n"
           ".pied-txt { font-size: 12px; color: #c8c8d4; }\n"
-        : "window.rapide { background-color: #f3f4f7; border: 1px solid rgba(0,0,0,0.14); border-radius: 12px; color: #1b1b1f; font-family: Inter, sans-serif; }\n"
+        : "window.rapide { background-color: #f3f4f7; color: #1b1b1f; font-family: Inter, sans-serif; }\n"
+          "window.rapide.compose { background-color: transparent; }\n"
+          ".cadre { background-color: #f3f4f7; border: 1px solid rgba(0,0,0,0.14); border-radius: 0px; }\n"
+          "window.rapide.compose .cadre { border-radius: 12px; }\n"
           ".corps { padding: 16px 16px 12px 16px; }\n"
           "button.tuile { background: #ffffff; border: 1px solid rgba(0,0,0,0.08); border-radius: 6px; padding: 10px 6px; min-height: 46px; color: #1b1b1f; box-shadow: none; background-image: none; }\n"
           "button.tuile.compacte { min-height: 36px; padding: 7px 6px; }\n"
@@ -173,8 +180,10 @@ static void appliquer_css(int sombre) {
           "scale trough { min-height: 4px; border-radius: 99px; background: rgba(0,0,0,0.16); border: none; }\n"
           "scale highlight { border-radius: 99px; background: #0067c0; border: none; }\n"
           "scale slider { min-width: 16px; min-height: 16px; border-radius: 99px; background: #0067c0; border: 3px solid #ffffff; box-shadow: none; }\n"
-          ".pied { background: #e9ebf0; border-top: 1px solid rgba(0,0,0,0.08); border-radius: 0 0 12px 12px; padding: 8px 14px; }\n"
+          ".pied { background: #e9ebf0; border-top: 1px solid rgba(0,0,0,0.08); border-radius: 0px; padding: 8px 14px; }\n"
+          "window.rapide.compose .pied { border-radius: 0 0 11px 11px; }\n"
           ".pied-txt { font-size: 12px; color: #3a3a44; }\n";
+    (void)compose;
 
     GtkCssProvider *prov = gtk_css_provider_new();
     gtk_css_provider_load_from_data(prov, css, -1, NULL);
@@ -224,7 +233,9 @@ int main(int argc, char **argv) {
 
     int muet = env_muet && !strcmp(env_muet, "1");
 
-    appliquer_css(sombre);
+    GdkScreen *def_scr = gdk_screen_get_default();
+    int compose = def_scr && gdk_screen_is_composited(def_scr) && gdk_screen_get_rgba_visual(def_scr);
+    appliquer_css(sombre, compose);
 
     GtkWidget *win = gtk_window_new(GTK_WINDOW_TOPLEVEL);
     gtk_window_set_title(GTK_WINDOW(win), fr ? "Réglages rapides" : "Quick Settings");
@@ -236,12 +247,14 @@ int main(int argc, char **argv) {
     gtk_window_set_type_hint(GTK_WINDOW(win), GDK_WINDOW_TYPE_HINT_DIALOG);
     gtk_widget_set_size_request(win, 440, -1);
     gtk_style_context_add_class(gtk_widget_get_style_context(win), "rapide");
+    if (compose) gtk_style_context_add_class(gtk_widget_get_style_context(win), "compose");
 
     GdkScreen *scr = gtk_widget_get_screen(win);
-    GdkVisual *vis = gdk_screen_get_rgba_visual(scr);
+    GdkVisual *vis = compose ? gdk_screen_get_rgba_visual(scr) : NULL;
     if (vis) gtk_widget_set_visual(win, vis);
 
     GtkWidget *racine = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+    gtk_style_context_add_class(gtk_widget_get_style_context(racine), "cadre");
     gtk_container_add(GTK_CONTAINER(win), racine);
 
     GtkWidget *corps = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
