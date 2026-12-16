@@ -2,19 +2,28 @@
 
 ## En cours (`review` — après 0.5.0 bêta 1)
 
+### Intelligence locale hors ligne (Vague 2)
+
+- **Lanceur et calculateur Rust intelligents (`linxos-lanceur`, `linxos-calcul-mode`)** : classement adaptatif par fréquence d’utilisation (`liste intelligents`), fichiers récents locaux (`recents`), pourcentages naturels (`15% de 240`, `120 + 20%`), conversions de couleurs CSS (`#38a3f0 in rgb` / `hsl` / `hex`), horloges mondiales hors ligne sur 24 villes (`heure tokyo`), générateur cryptographique de mots de passe (`mdp 20`) et d’`uuid` v4 via `/dev/urandom`, décalages de dates (`+30 jours`, `semaine`).
+- **Assistant et automatisation à 0 Mo au repos** : assistant système proactif (`linxos-assistant`, bilan RAM/disque/batterie/sécurité/mises à jour + correctifs 1 clic), règles TOML de placement de fenêtres (`linxos-regles-fenetres`), bascule d’alimentation automatique secteur/batterie sur événement `udev` (`85-linxos-alimentation.rules`, opt-in), action Thunar « Copier le chemin ».
+
+### Fidélité visuelle Windows 11 et macOS Tahoe
+
+- **Panneau de réglages rapides Windows 11 natif C/GTK3 (`linxos-rapide`, `Win+A`)** : grille Fluent 3×3 clair/sombre (tuiles actives `#0067c0` / `#4cc2ff`), curseurs temps réel volume (`wpctl`) et luminosité, barre de pied batterie/énergie/réseau/paramètres, coins arrondis 12 px adaptatifs (**0 Kio au repos**, **12 Mo PSS** ouvert ; repli Rofi `--rofi`).
+- **Menu Démarrer, Snap Layouts et notifications Windows 11** : vue **Récents ›** 100 % locale (`Alt+3`), calculs/outils inline dans la barre de recherche, Snap Layouts `Win+Z` en grille 2 colonnes Fluent, Centre de notifications (`Win+N`) et mode sombre intégral.
+- **macOS Tahoe Liquid Glass et bureau** : panneau `rust-glass` 0.4.0 clair lumineux & sombre avec curseurs volume/luminosité et état énergie, barre supérieure transparente fidèle Tahoe + dock Liquid Glass clair/sombre, Spotlight adaptatif avec fichiers récents (`Alt+3`), **Mission Control** léger (`Ctrl+Haut`), entrée *Mises à jour logicielles…* dans le menu logo.
+
 ### Optimisation mémoire et système
 
-- **Notifications et presse-papiers C natifs** : `linxos-notifyd` (C/Cairo, 0 Kio au repos, remplace `xfce4-notifyd` ~16 Mio) et `linxos-clipd` (C/Xlib, ~337 Kio, opt-in en RAM `tmpfs`, remplace `xfce4-clipman` ~12 Mio).
+- **Notifications et presse-papiers C natifs** : `linxos-notifyd` (C/Cairo, 0 Kio au repos, remplace `xfce4-notifyd` ~16 Mio) et `linxos-clipd` (C/Xlib, ~339 Kio, opt-in en RAM `tmpfs`, remplace `xfce4-clipman` ~12 Mio).
 - **Sessions allégées** : remplacement de `light-locker` par `dm-tool lock` (−9 à −11 Mio en session installée), désactivation de PipeWire/WirePlumber pour le compte `lightdm` (−15 à −23 Mio à la connexion), `greeter` à tampon unique (−6 Mio), pré-rendu PNG 48×48 de la Corbeille We10X (retire `librsvg-2.so` de `xfdesktop`), détournement des greffons `tumblerd` désactivés et d’`afc.monitor`, `lxpolkit` isolé, réglages `malloc` / `journald` / `vm.vfs_cache_pressure` et caches Enlightenment Lite.
-- **Mesures validées (`621fe71`)** : sessions Xvfb à **98,3 Mio** (Expert), **104,9 Mio** (Windows 11, −17,6 %), **121,4 Mio** (macOS Tahoe, −8,2 %), **74,5 Mio** (Lite) ; QEMU UEFI 4 Gio à **631 Mio utilisés / 231,6 Mio PSS** avec `picom` actif (−48 Mio utilisés vs bêta 1) ; macOS chiffré 3 Gio à **527 Mio utilisés / 234,8 Mio PSS**.
-- **ISO `zstd-19` et BitTorrent** : installation graphique en **91 s** (vs 121 s) et chiffrée en **71 s** (vs 93 s) ; génération automatique de `.torrent` et `MAGNET.txt` (`paquets/generer-torrent.py`, plafond mono-fichier 4 Gio).
+- **Mesures validées Vague 2 (`55665df` / `4a24e5f`)** : sessions Xvfb à **99,0 Mio** (Expert), **104,4 Mio** (Windows 11, −17,9 %), **120,1 Mio** (macOS Tahoe, −9,2 %), **74,4 Mio** (Lite) ; démarrage UEFI à **5,451 s** (−7,7 %) ; QEMU UEFI 4 Gio à **640 Mio utilisés / 231,6 Mio PSS** avec `picom` actif ; macOS chiffré 3 Gio à **528 Mio utilisés / 234,6 Mio PSS** ; BIOS 1 Gio à **0 Mio swap**.
+- **ISO `zstd-19` et BitTorrent** : installation graphique en **92 s** (vs 121 s) et chiffrée en **64 s** (vs 93 s) ; ISO mono-fichier **2 055 536 640 octets** (1,914 Gio) + génération automatique de `.torrent` et `MAGNET.txt` (`paquets/generer-torrent.py`, plafond mono-fichier 4 Gio).
 
 ### Nouveautés bureau, Cockpit Expert et outils hors ligne
 
-- **Lanceur universel Rust (`linxos-lanceur`)** : calculatrice scientifique, convertisseur unités/bases, recherche locale de fichiers, **snippets TOML** (`Super+Maj+K`) et **96 emojis** (`Win+.`).
-- **Productivité et système** : routines TOML (`linxos-actions`, `Super+Maj+A`), espaces de travail (`linxos-espaces`), mosaïque/grille avec marges (`linxos-ancrage`), capture unifiée (`linxos-capture`, `Super+Maj+S`), Cockpit Expert (sécurité en direct, profils réseau `linxos-profil-reseau`, onglet Conteneurs & VM), gestionnaire de mises à jour avec instantané auto (`linxos-maj`), restauration fichier par fichier Btrfs (`linxos-restaurer-fichier`), modes d’alimentation (`linxos-energie`), migration de profil chiffrable AES-256 (`linxos-profil-sync`), diagnostic `--securite` / `--disque` / `--batterie` / `--materiel`, températures et batterie dans `linxos-taches`.
-- **Fidélité Windows 11 et macOS Tahoe** : mode sombre synchronisé (barre des tâches Windows, dock macOS, Mousepad, `rust-glass` sombre), Centre de notifications Windows (`Win+N`), curseurs volume et luminosité en direct dans `rust-glass` 0.4.0.
-- **Correctifs installateur** : seuil RAM 4 Go corrigé à `< 2,5 Go` (garde `picom` actif dès 3 Go), garde `< 750 Mo` dans `linxos-compositeur`, icônes de bienvenue, contraste disque sélectionné et vignettes d’interfaces actualisées.
+- **Productivité et système** : snippets TOML (`Super+Maj+K`), 96 emojis (`Win+.`), routines TOML (`linxos-actions`, `Super+Maj+A`), espaces de travail (`linxos-espaces`), mosaïque/grille avec marges (`linxos-ancrage`), capture unifiée (`linxos-capture`, `Super+Maj+S`), Cockpit Expert (sécurité en direct, profils réseau `linxos-profil-reseau`, onglet Conteneurs & VM), gestionnaire de mises à jour avec instantané auto (`linxos-maj`), restauration fichier par fichier Btrfs (`linxos-restaurer-fichier`), modes d’alimentation (`linxos-energie`), migration de profil chiffrable AES-256 (`linxos-profil-sync`), diagnostic `--securite` / `--disque` / `--batterie` / `--materiel`, températures et batterie dans `linxos-taches`.
+- **Correctifs installateur et CI** : seuil RAM 4 Go corrigé à `< 2,5 Go` (garde `picom` actif dès 3 Go), garde `< 750 Mo` dans `linxos-compositeur`, icônes de bienvenue, contraste disque sélectionné, vignettes d’interfaces actualisées et miroir `public.ecr.aws` en CI.
 
 ## [0.5.0 bêta 1](https://github.com/Joss943/linxos/releases/tag/0.5.0-beta.1) · 15 décembre 2026
 

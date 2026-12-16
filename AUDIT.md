@@ -178,3 +178,38 @@ Observations clés :
 - **Gains vérifiés dans QEMU** : `light-locker` absent (0 Mio contre 9–11 Mio), `pipewire`/`wireplumber`/`pipewire-pulse` absents sous `lightdm` à l’écran de connexion (−18 à −64 Mio utilisés à la connexion), `lxpolkit` réduit à 6 Mio (contre 8–11 Mio), `xfdesktop` réduit à 23 Mio (contre 26 Mio), `tumblerd` à 2 Mio, `systemd-journald` à 4 Mio.
 - **Compositeur `picom`** : actif sur UEFI 4 Gio et BIOS 1 Gio (seuil installateur `< 2,5 Go` corrigé) tout en consommant **−48 Mio utilisés / −40,6 Mio PSS** par rapport à la bêta 1 sur UEFI 4 Gio ; automatiquement coupé sur BIOS 384 Mio par la garde `< 750 Mo` de `linxos-compositeur`.
 - **Variance hôte CI** : les temps de démarrage varient entre `5,407 s` (`49655210827`) et `6,052 s` (`49663364476`) selon la charge du runner GitHub (noyau 2,37 s vs 2,78 s) ; aucun service en échec sur UEFI 4 Gio, BIOS 1 Gio et macOS chiffré 3 Gio. À 384 Mio, la session ne s’est pas confirmée sur ce tir (configuration toujours déconseillée).
+
+## Vague 2 — Intelligence locale, fidélité native Windows 11 / macOS Tahoe et optimisation (`55665df` / `4a24e5f`)
+
+Validations complètes sur `sprint-v2` (fusionnée dans `review`) :
+- **Aperçu Xvfb des quatre profils** : [`49898062112`](https://github.com/Joss943/linxos/actions/runs/49898062112) (18 min 55 s, vert) — inclut les tests unitaires Rust `cargo test --offline` sur `linxos-lanceur` (`linxos-calcul-mode`) et `linxos-diagnostic`, ainsi que la mesure du nouveau panneau Windows 11 natif C/GTK3 `linxos-rapide`.
+- **Construction ISO `zstd` niveau 19 + `.torrent`** : [`49896949334`](https://github.com/Joss943/linxos/actions/runs/49896949334) (17 min 07 s, vert) — **`2 055 536 640` octets** (1,914 Gio, **+0 octet** par rapport à la vague 1), SHA-256 `4f1b57c731c9d36e8146236cebc2faedb015098c180b5ffda1c5ab3fc22493df`, `.torrent` SHA-256 `587826e4c5de2461b013608acf245e73c2c93e755f6f0d699e456d2fd28ee219`, `btih=71a770702245648b9be0a77d02aa955f82ddba2a` (981 pièces de 2 Mio).
+- **Batterie QEMU complète** : [`49900600504`](https://github.com/Joss943/linxos/actions/runs/49900600504) (23 min 39 s, vert) — installation graphique **92 s**, installation chiffrée **64 s**, restauration Btrfs réelle (`LYNX_SNAPSHOT_BOOT_OK`, `LYNX_DIAGNOSTIC_OK`, `LYNX_RESTAURATION_OK`), pare-feu `policy drop`, Brave Origin `159.1.101.63`.
+
+### Sessions Xvfb au repos (hors Xvfb, `49898062112`)
+
+| Interface | 0.5.0-beta.1 (`49423962575`) | Vague 2 (`49898062112`) | Avec Xvfb | Écart vs bêta 1 |
+|---|---:|---:|---:|---:|
+| Expert | 106 076 Kio (103,6 Mio) | **101 421 Kio (99,0 Mio)** | 195 400 Kio | **−4,6 Mio (−4,4 %)** |
+| Windows 11 | 130 281 Kio (127,2 Mio) | **106 906 Kio (104,4 Mio)** | 201 215 Kio | **−22,8 Mio (−17,9 %)** |
+| macOS Tahoe | 135 393 Kio (132,2 Mio) | **123 028 Kio (120,1 Mio)** | 217 238 Kio | **−12,1 Mio (−9,2 %)** |
+| Lite | 79 564 Kio (77,7 Mio) | **76 168 Kio (74,4 Mio)** | 144 664 Kio | **−3,3 Mio (−4,3 %)** |
+
+Mesures complémentaires (`49898062112`) :
+- Panneau Windows 11 natif C/GTK3 `linxos-rapide` (`Win+A`, grille 3×3 + curseur volume/luminosité + barre énergie) : **0 Kio au repos**, **12 Mo PSS** ouvert (`440 px`, `GDK_GL=disable`).
+- `linxos-notifyd` : **0 Kio au repos**, `3 617 Kio` actif ; `linxos-clipd` (opt-in) : **339 Kio PSS**.
+- `rust-glass` 0.4.0 (Vulkan logiciel forcé en CI) : `153 Mo PSS` ; repli Rofi macOS : `8 Mo PSS` ; Spotlight Rofi : `9 Mo PSS` ; `linxos-taches` : `15–16 Mo PSS` ; `greeter` : `66–67 Mo PSS`.
+
+### Système installé dans QEMU (`49900600504`)
+
+| VM et état | RAM utilisée / disponible (Mio) | Échange (Mio) | PSS socle (Kio) | PSS graphique (Kio) | Total programmes (Mio) | Démarrage |
+|---|---:|---:|---:|---:|---:|---:|
+| Windows UEFI 4 Gio — Connexion | **545** / 3 370 | 0 | 53 202 | **139 281** | **187** | **5,451 s** *(2,381 + 3,070)* |
+| Windows UEFI 4 Gio — Session *(picom actif)* | **640** / 3 275 | 0 | 54 877 | **231 606** | **279** | — |
+| Windows BIOS 1 Gio — Connexion | **340** / 627 | 0 | 52 670 | **139 377** | **187** | **5,767 s** *(2,696 + 3,071)* |
+| Windows BIOS 1 Gio — Session *(picom actif)* | **423** / 543 | **0** | 55 122 | **231 418** | **279** | — |
+| Windows BIOS 384 Mio — Connexion | **161** / 176 | 19 | 31 198 | **101 663** | **129** | **5,304 s** *(2,558 + 2,746)* |
+| macOS chiffré 3 Gio — Connexion | **481** / 2 497 | 0 | 53 732 | **209 829** | **257** | 45,616 s *(saisie incluse)* |
+| macOS chiffré 3 Gio — Session | **528** / 2 449 | 0 | 57 259 | **234 609** | **285** | — |
+
+Observation honnête sur `setupcon --save-only` : `console-setup.service` reste à `598–713 ms` dans les journaux `systemd-analyze blame` (`49900600504`), comparable aux runs précédents. Le gain global de démarrage UEFI (`5,451 s` contre `5,907 s` en bêta 1, soit **−456 ms / −7,7 %**) provient de l’ensemble de la chaîne système déjà allégée, pas uniquement du pré-cache `setupcon`.

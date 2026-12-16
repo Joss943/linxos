@@ -4,11 +4,15 @@ Tous ces outils fonctionnent **100 % hors ligne**, sans télémétrie, sans dém
 
 ## Lanceur universel hors ligne (`linxos-lanceur`, Rust)
 
-- **Calculs et conversions** (`Super+Espace` sous macOS, `Super+Maj+P` sous Expert, `linxos-calcul`) : opérations scientifiques (`sqrt`, `sin`, `cos`, `ln`, `exp`, `^`), bases (`hex`, `bin`, `oct`, `dec`) et unités (températures, longueurs, masses, données SI/binaires).
+- **Calculs, couleurs, fuseaux et générateurs** (`Super+Espace` sous macOS, `Super+Maj+P` sous Expert, barre de recherche du menu Démarrer Windows 11, `linxos-calcul`) : opérations scientifiques (`sqrt`, `sin`, `cos`, `ln`, `exp`, `^`), pourcentages naturels (`15% de 240`, `120 + 20%`), bases (`hex`, `bin`, `oct`, `dec`), couleurs CSS (`#38a3f0 in rgb`/`hsl`/`hex`), horloges mondiales hors ligne (`heure tokyo`), générateur cryptographique `mdp [N]` & `uuid` (`/dev/urandom`), dates (`+30 jours`, `semaine`) et unités (températures, longueurs, masses, données SI/binaires).
+- **Classement adaptatif et fichiers récents** : `linxos-lanceur liste intelligents` trie les applications par fréquence d’utilisation locale ; `linxos-lanceur recents [N]` (et `Alt+3` dans Spotlight ou le menu Démarrer Windows 11) liste les derniers fichiers modifiés dans `$HOME` sans démon d’indexation.
 - **Recherche de fichiers** (`f <terme>` dans Spotlight, ou `linxos-lanceur fichiers <terme>`) : utilise `fd` (`fdfind`) si disponible, sinon parcours récursif Rust natif.
 - **Snippets TOML** (`Super+Maj+K`, `linxos-snippets`, préfixe `s` dans Spotlight) : modèles configurables dans `~/.config/linxos/snippets.toml` avec variables dynamiques `{{date}}` et `{{heure}}`.
 - **Sélecteur d’emojis** (`Win+.` / `Super+.`, `linxos-emojis`, préfixe `e` dans Spotlight) : 96 emojis courants avec recherche FR et EN hors ligne.
 - **Routines enchaînables** (`Super+Maj+A`, `linxos-actions`, préfixe `a` dans Spotlight) : petites actions déclarées dans `~/.config/linxos/actions.toml` (ouvrir un ensemble d’applications, basculer le mode performances, activer un profil réseau…).
+- **Règles de placement de fenêtres** (`linxos-regles-fenetres`) : fichier TOML déclaratif (`~/.config/linxos/regles-fenetres.toml`, `--init`, `--lister`, `--appliquer`) plaçant automatiquement chaque application sur son bureau virtuel et sa zone d’écran.
+- **Assistant système proactif** (`linxos-assistant`) : diagnostic intelligent RAM, disque, batterie, zram, pare-feu et mises à jour (`--recommandations`, `--bilan` ou interface 1 clic) à 0 Mo au repos.
+- **Énergie adaptative sans démon** (`85-linxos-alimentation.rules` + `/usr/libexec/linxos/evenement-alim`) : bascule automatique entre les profils d’énergie au branchement/débranchement secteur sur événement `udev` (opt-in via `/etc/linxos/energie-auto`).
 
 ## Fenêtres, espaces et confort quotidien
 

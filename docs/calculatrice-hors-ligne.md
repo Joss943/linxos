@@ -9,6 +9,10 @@ Binaire autonome `linxos-calcul-mode` (bibliothèque standard Rust uniquement, `
 - **Opérateurs et constantes** : `+`, `-`, `*`, `/`, `%`, puissance `^` (associative à droite), parenthèses, signes unaires, décimales `.` ou `,`, symboles `×`, `÷`, `−`, préfixe optionnel `=`, constantes `pi` (`π`) et `e`.
 - **Fonctions scientifiques** : `sqrt`, `abs`, `sin`, `cos`, `tan`, `ln`, `log`, `log10`, `log2`, `exp`, `round`, `floor`, `ceil`.
 - **Bases numériques** : littéraux `0x...`, `0b...`, `0o...` et conversions (`255 in hex` → `0xff`, `10 en bin` → `0b1010`, `0xff to dec` → `255`, `oct`).
+- **Pourcentages naturels** : `15% de 240` → `36`, `20% of 85` → `17`, `120 + 20%` → `144`, `200 - 15%` → `170`.
+- **Couleurs CSS** : `#38a3f0 in rgb` → `rgb(56, 163, 240)`, `#ff0000 in hsl` → `hsl(0, 100%, 50%)`, `rgb(56, 163, 240) in hex` → `#38a3f0`.
+- **Horloges mondiales hors ligne (24 villes)** : `heure tokyo`, `time utc`, `heure paris`, `time nyc`, `heure sydney`… sans base réseau.
+- **Générateurs cryptographiques et dates** : `mdp` / `mdp 24` (mot de passe aléatoire via `/dev/urandom`, jamais écrit sur disque), `uuid` (UUID v4), `+30 jours`, `-7 days`, `dans 14 jours`, `semaine` (numéro ISO).
 - **Conversions d’unités hors ligne** (`in`, `en`, `to`) :
   - Températures : `c`, `f`, `k` (`25 c in f` → `77 °F`)
   - Longueurs : `mm`, `cm`, `m`, `km`, `in`, `ft`, `yd`, `mi`

@@ -11,10 +11,11 @@ Le profil macOS utilise [rust-glass 0.4.0](https://github.com/MasterKPG/rust-gla
 - **Repli automatique** : le lanceur vérifie la mémoire (2 000 000 Kio), les droits sur `/dev/dri/renderD*` et la présence d’un GPU Vulkan intégré ou dédié. En mode performances, sans GPU adapté ou en cas d’erreur, il bascule sans bruit sur la grille Rofi de 440 px.
 - **Zéro processus résident** : le panneau ne tourne que lorsqu’il est ouvert. Les effets de réfraction portent sur son propre fond (sans capturer le bureau entier).
 
-## Windows 11 et mode Rofi
+## Windows 11 : panneau natif Fluent (`linxos-rapide`, C / GTK3)
 
-- Grille de 2 colonnes × 6 tuiles (440 px) s’adaptant au thème clair ou sombre (`Fluent-round-Light` / `Fluent-round-Dark`) et à la barre des tâches sombre.
-- Raccourcis clavier `Alt+↑` / `Alt+↓` pour ajuster le volume par pas de 10 % directement depuis le panneau, et affichage du profil d’alimentation actif (`powerprofilesctl`).
+- **Binaire natif léger** (`/usr/libexec/linxos/linxos-rapide`, `Win+A`) : **0 Kio au repos**, **12 Mo PSS** à l’ouverture (`GDK_GL=disable`, `NO_AT_BRIDGE=1`, `malloc_trim(0)`).
+- **Fidélité Windows 11** : grille de **3×3 tuiles Fluent** avec état actif accentué bleu (`#0067c0` en clair, `#4cc2ff` en sombre), **curseur de volume en direct** (`wpctl`) + bouton muet, **curseur de luminosité** automatique si rétroéclairage détecté (`/sys/class/backlight/*`), pied de panneau affichant la batterie et le profil d’alimentation cliquable (`linxos-energie menu`), accès direct Réseau et Paramètres, et coins arrondis 12 px adaptatifs au compositeur.
+- **Repli Rofi** : disponible sur demande via `linxos-reglages-rapides --rofi` (ou sur le profil Expert) avec raccourcis clavier `Alt+↑`/`↓` pour le volume.
 - Le Centre de notifications Windows 11 (`Win+N`, `linxos-notifications`) s’ouvre à la demande, relit le journal de `linxos-notifyd` (`~/.cache/xfce4/notifyd/log`), gère *Ne pas déranger* et l’effacement, sans aucun processus permanent.
 
 ## Moniteur du bureau
