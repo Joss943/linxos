@@ -14,7 +14,7 @@ window {
     location: south; anchor: south; y-offset: -60px;
     width: 640px;
     background-color: @fond;
-    border: 1px; border-color: #0000001f; border-radius: 8px;
+    border: 1px; border-color: #0000001f; border-radius: 12px;
     padding: 0;
 }
 mainbox { children: [ haut, bas ]; spacing: 0; }
@@ -52,9 +52,18 @@ element-icon { size: 32px; horizontal-align: 0.5; cursor: inherit; }
 element-text { horizontal-align: 0.5; font: "Inter 9"; cursor: inherit; }
 
 bas {
-    orientation: horizontal; children: [ icon-compte, textbox-compte, icon-alim ];
+    orientation: horizontal; children: [ icon-compte, textbox-compte, button-recents, icon-alim ];
     background-color: @bas; border: 1px 0 0; border-color: #0000000f;
-    border-radius: 0 0 8px 8px; padding: 12px 52px; spacing: 12px; expand: false;
+    border-radius: 0 0 12px 12px; padding: 12px 44px; spacing: 12px; expand: false;
+}
+button-recents {
+    content: "Récents  ›";
+    expand: false;
+    action: "kb-custom-3";
+    font: "Inter 9";
+    text-color: @discret;
+    background-color: transparent; border: 1px; border-color: #00000014; border-radius: 6px;
+    padding: 4px 10px; vertical-align: 0.5; cursor: pointer;
 }
 icon-compte { expand: false; filename: "avatar-default"; size: 30px; vertical-align: 0.5; }
 textbox-compte { content: ""; vertical-align: 0.5; }

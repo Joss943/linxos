@@ -2,14 +2,15 @@
 # Lynx OS (interface Windows 11) : menu Démarrer. Un second appui le ferme.
 # Ne tourne que lorsqu'il est ouvert (aucune mémoire utilisée le reste du temps).
 # Suit automatiquement le mode clair ou sombre de Windows 11.
-#   linxos-demarrer           applications épinglées + recherche
+#   linxos-demarrer           applications épinglées + recherche + calcul/outils hors ligne
 #   linxos-demarrer --toutes  toutes les applications, par ordre alphabétique
+#   linxos-demarrer --recents fichiers récemment modifiés (100 % hors ligne, zéro pub)
 #   linxos-demarrer --alim    menu d'alimentation
 #   linxos-demarrer --securite  Ctrl+Alt+Suppr
 set -u
 pkill -x rofi 2>/dev/null && exit 0
 T=/usr/share/linxos/rofi
-CONF="$HOME/.config/linxos"
+CONF="${HOME:-/root}/.config/linxos"
 VAR=$(cat "$CONF/variante-appliquee" 2>/dev/null || echo clair)
 ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo We10X)
 NOM=$(getent passwd "$USER" | cut -d: -f5 | cut -d, -f1); NOM=${NOM:-$USER}
@@ -19,7 +20,7 @@ for f in "/var/lib/AccountsService/icons/$USER" "$HOME/.face"; do [ -r "$f" ] &&
 
 SOMBRE=""
 if [ "$VAR" = sombre ]; then
-  SOMBRE='* { fond: #202026f7; bas: #18181ef5; texte: #f3f3f7; discret: #a8a8b5; accent: #4cc2ff; } window { border-color: #ffffff24; } inputbar { background-color: #2b2b33; } button-toutes { background-color: #ffffff14; border-color: #ffffff1f; } element selected { background-color: #ffffff1c; } bas { border-color: #ffffff14; }'
+  SOMBRE='* { fond: #202026f7; bas: #18181ef5; texte: #f3f3f7; discret: #a8a8b5; accent: #4cc2ff; } window { border-color: #ffffff24; } inputbar { background-color: #2b2b33; } button-toutes { background-color: #ffffff14; border-color: #ffffff1f; } button-recents { border-color: #ffffff1f; } element selected { background-color: #ffffff1c; } bas { border-color: #ffffff14; }'
 fi
 SOMBRE_LISTE=""
 if [ "$VAR" = sombre ]; then
@@ -62,20 +63,51 @@ icon-compte {
   filename: \"$AVATAR\";
 }
 $SOMBRE"
+recents() {
+  mapfile -t LIGNES < <(linxos-lanceur recents 15)
+  if [ "${#LIGNES[@]}" -eq 0 ]; then
+    notify-send -a "Lynx OS" "Récents" "Aucun fichier récent trouvé dans le dossier personnel." 2>/dev/null || true
+    exit 0
+  fi
+  local out rc
+  out=$(printf '%s\n' "${LIGNES[@]}" | rofi -dmenu -i -p "" -format i -show-icons -icon-theme "$ICONES" \
+    -mesg "Fichiers récents (100 % locaux) · Entrée : ouvrir · Alt+1 : aperçu rapide · Alt+3 : retour" \
+    -kb-custom-1 "Alt+1" -kb-custom-3 "Alt+3" \
+    -theme "$T/demarrer-toutes.rasi" -theme-str "$compte" -kb-cancel "Escape,Control+g,Super_L,Super_R")
+  rc=$?
+  [ "$rc" -eq 12 ] && exec "$0"
+  [[ "$out" =~ ^[0-9]+$ ]] || exit 0
+  local ligne="${LIGNES[$out]}"
+  local chemin="${ligne#*$'\x1f'info$'\x1f'}"
+  chemin="${chemin%%$'\x1f'*}"
+  [ -n "$chemin" ] || exit 0
+  [ "$rc" -eq 10 ] && exec /usr/bin/linxos-apercu "$chemin"
+  exec linxos-lanceur ouvrir "$chemin"
+}
+
 case "${1:-}" in
   --alim) alim; exit 0 ;;
   --securite) securite; exit 0 ;;
+  --recents) recents; exit 0 ;;
   --toutes) vue=toutes; theme=demarrer-toutes ;;
   *) vue=epingles; theme=demarrer ;;
 esac
-# Mode dmenu : les boutons et Alt+1/2/3 renvoient 10/11/12 (impossible en mode drun)
-n=$(linxos-lanceur liste "$vue" |
-  rofi -dmenu -i -p "" -no-custom -format i -show-icons -icon-theme "$ICONES" \
+# Mode dmenu : les boutons et Alt+1/2/3 renvoient 10/11/12 ; saisie libre = calcul/outils hors ligne
+choix=$(linxos-lanceur liste "$vue" |
+  rofi -dmenu -i -p "" -format 'i f' -show-icons -icon-theme "$ICONES" \
     -theme "$T/$theme.rasi" -theme-str "$compte" -kb-cancel "Escape,Control+g,Super_L,Super_R")
-case $? in
-  0) [[ "$n" =~ ^[0-9]+$ ]] && exec linxos-lanceur lancer "$vue" "$n" ;;
+rc=$?
+case "$rc" in
+  0)
+    n=${choix%% *}
+    expr=${choix#* }
+    if [[ "$n" =~ ^[0-9]+$ ]]; then
+      exec linxos-lanceur lancer "$vue" "$n"
+    elif [ -n "$expr" ]; then
+      exec /usr/libexec/linxos/linxos-calcul-mode --copy "$expr"
+    fi ;;
   10) alim ;;                               # bouton d'alimentation (ou Alt+1)
   11) exec "$0" --toutes ;;                 # « Toutes les applications » (Alt+2)
-  12) exec "$0" ;;                          # « Retour » (Alt+3)
+  12) [ "$vue" = toutes ] && exec "$0" || exec "$0" --recents ;;  # Alt+3 : Retour ou Fichiers récents
 esac
 exit 0

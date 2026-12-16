@@ -5,11 +5,14 @@
 # Ne tourne que lorsqu'il est ouvert. Un second appui le ferme.
 set -u
 pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
-CONF="$HOME/.config/linxos"; mkdir -p "$CONF"
+pkill -u "$(id -u)" -x linxos-rapide-win 2>/dev/null && exit 0
+CONF="${HOME:-/root}/.config/linxos"; mkdir -p "$CONF"
 I=$(cat "$CONF/interface" 2>/dev/null || echo expert)
 VAR_APP=$(cat "$CONF/variante-appliquee" 2>/dev/null || echo clair)
 # Le lanceur du premier appui doit distinguer une fermeture d'un échec Vulkan.
 pkill -u "$(id -u)" -x linxos-verre 2>/dev/null && exit 0
+FORCE_ROFI=0
+[ "${1:-}" = --rofi ] && FORCE_ROFI=1
 etat() { [ "$1" = 1 ] && echo "oui" || echo "non"; }
 
 wifi=0;  [ "$(LC_ALL=C nmcli radio wifi 2>/dev/null)" = enabled ] && wifi=1
@@ -39,8 +42,24 @@ for bl in /sys/class/backlight/*; do
   fi
 done
 
-# Profil d'alimentation actif (power-profiles-daemon)
+# Profil d'alimentation actif et batterie (si portable)
 pprof=$(powerprofilesctl get 2>/dev/null || echo "")
+bat_info=""
+for bp in /sys/class/power_supply/BAT*; do
+  if [ -r "$bp/capacity" ]; then
+    bcap=$(cat "$bp/capacity" 2>/dev/null || echo "")
+    bst=$(cat "$bp/status" 2>/dev/null || echo "")
+    [ -n "$bcap" ] && bat_info="${bcap} %$([ "$bst" = Charging ] && echo ' · charge')"
+    break
+  fi
+done
+pprof_fr=""
+case "$pprof" in
+  performance) pprof_fr="Performances" ;;
+  power-saver) pprof_fr="Économie" ;;
+  balanced) pprof_fr="Équilibré" ;;
+  *) pprof_fr="$pprof" ;;
+esac
 
 libelles=(
   "Wi-Fi · $(etat $wifi)"
@@ -103,12 +122,32 @@ verre() {
   LINXOS_VERRE_SOMBRE="$sombre_actif" \
   LINXOS_VERRE_VOL="${vol_num:-0.50}" \
   LINXOS_VERRE_LUM="$lum_num" \
+  LINXOS_VERRE_INFO="${bat_info:+Batterie ${bat_info}${pprof_fr:+  ·  }}${pprof_fr:+Énergie : ${pprof_fr}}" \
     /usr/libexec/linxos/linxos-verre "${libelles[@]}"
   local rc=$?
   [[ $rc = 0 || $rc = 143 ]]
 }
+
+rapide_win() {
+  [[ "$FORCE_ROFI" = 0 && "$I" = windows && -x /usr/libexec/linxos/linxos-rapide-win ]] || return 1
+  local theme_lbl="Thème : $(case $var in sombre) echo sombre ;; auto) echo auto ;; *) echo clair ;; esac)"
+  LINXOS_RAPIDE_ACTIFS="$actifs" \
+  LINXOS_RAPIDE_SOMBRE="$sombre_actif" \
+  LINXOS_RAPIDE_VOL="${vol_num:-0.50}" \
+  LINXOS_RAPIDE_LUM="$lum_num" \
+  LINXOS_RAPIDE_MUET="$( [ -n "$muet" ] && echo 1 || echo 0 )" \
+  LINXOS_RAPIDE_BAT="$bat_info" \
+  LINXOS_RAPIDE_PROFIL="$pprof_fr" \
+  LINXOS_RAPIDE_THEME="$theme_lbl" \
+    /usr/libexec/linxos/linxos-rapide-win
+  local rc=$?
+  [[ $rc = 0 || $rc = 143 ]]
+}
+
 if c=$(verre); then
-  [[ "$c" =~ ^([0-9]|1[01])$ ]] || exit 0
+  [[ "$c" =~ ^([0-9]|1[0-2])$ ]] || exit 0
+elif c=$(rapide_win); then
+  [[ "$c" =~ ^([0-9]|1[0-2])$ ]] || exit 0
 else
   lignes=()
   for n in "${!libelles[@]}"; do lignes+=("${libelles[n]}\0icon\x1f${icones[n]}"); done
@@ -158,5 +197,6 @@ case "$c" in
   9) exec /usr/bin/linxos-partage-connexion ;;
   10) exec nm-connection-editor ;;
   11) exec xfce4-settings-manager ;;
+  12) exec /usr/bin/linxos-energie menu ;;
 esac
 exit 0
