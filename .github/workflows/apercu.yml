@@ -220,14 +220,14 @@ jobs:
                   if pgrep -x xfce4-terminal >/dev/null; then echo "Menu Démarrer : lancement OK" >> captures/ram.txt
                   else echo "!! Menu Démarrer : lancement KO" >> captures/ram.txt; fi
                   pkill -x xfce4-terminal; pkill -x rofi; sleep 1
-                  linxos-reglages-rapides & sleep 3; cap 5d-windows-reglages-rapides; pkill -x linxos-rapide-win; pkill -x rofi; sleep 1
+                  linxos-reglages-rapides & sleep 3; cap 5d-windows-reglages-rapides; pkill -x linxos-rapide; pkill -x rofi; sleep 1
                   linxos-reglages-rapides & sleep 3
-                  P=$(pgrep -n -x linxos-rapide-win); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "PSS réglages rapides Windows indisponible"; exit 1; }
+                  P=$(pgrep -n -x linxos-rapide); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "PSS réglages rapides Windows indisponible"; exit 1; }
                   W=$(xdotool search --onlyvisible --pid "$P" | tail -1); WIDTH=$(xdotool getwindowgeometry --shell "$W" | awk -F= "/^WIDTH=/{print \$2}")
                   [ "${WIDTH:-0}" -ge 420 ] || { echo "Réglages rapides Windows : largeur ${WIDTH:-0}px"; exit 1; }
                   PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
                   echo "Réglages rapides Windows : grille ${WIDTH}px, ${PM} Mo PSS" >> captures/ram.txt
-                  pkill -x linxos-rapide-win; pkill -x rofi; sleep 1
+                  pkill -x linxos-rapide; pkill -x rofi; sleep 1
                   linxos-menu-rapide & sleep 3; cap 5e-windows-menu-rapide; pkill -x rofi; sleep 1
                   linxos-demarrer --securite & sleep 3; cap 5g-windows-ctrl-alt-suppr; pkill -x rofi; sleep 1
                   thunar /home/lynx & sleep 4; cap 5f-windows-explorateur; pkill -x thunar; sleep 1
@@ -260,7 +260,7 @@ jobs:
                   linxos-notifications & sleep 3; cap 5s-windows-notifications; pkill -x rofi; sleep 1
                   linxos-interface --variante sombre; sleep 5; thunar /home/lynx & sleep 4; verifier_icones We10X-dark; cap 5p-windows-sombre; pkill -x thunar
                   linxos-demarrer & sleep 3; cap 5q-windows-demarrer-sombre; pkill -x rofi; sleep 1
-                  linxos-reglages-rapides & sleep 3; cap 5r-windows-reglages-sombre; pkill -x linxos-rapide-win; pkill -x rofi; sleep 1
+                  linxos-reglages-rapides & sleep 3; cap 5r-windows-reglages-sombre; pkill -x linxos-rapide; pkill -x rofi; sleep 1
                   linxos-interface --variante clair; sleep 3 ;;
                 macos)
                   verifier_icones MacTahoe

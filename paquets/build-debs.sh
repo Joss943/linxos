@@ -74,7 +74,7 @@ PNGRGB
       gcc -Os -s -Wall -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-notifyd" \
         "$ROOT/paquets/sources/linxos-notifyd.c" $(pkg-config --cflags --libs gio-2.0 cairo-xlib x11 xext xrandr) -lm
       # Centre de réglages rapides Windows 11 natif (C + GTK3, curseurs volume/luminosité, 0 Mo au repos)
-      gcc -Os -s -Wall -Wno-deprecated-declarations -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-rapide-win" \
+      gcc -Os -s -Wall -Wno-deprecated-declarations -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-rapide" \
         "$ROOT/paquets/sources/linxos-rapide-win.c" $(pkg-config --cflags --libs gtk+-3.0) -lm
       rsvg-convert -w 300 "$d/usr/share/linxos/logo-texte.svg" -o "$d/usr/share/linxos/logo-texte.png"
       rsvg-convert -w 128 -h 128 "$d/usr/share/icons/hicolor/scalable/apps/linxos-logo.svg" \

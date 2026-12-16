@@ -12,6 +12,7 @@
  */
 #include <gtk/gtk.h>
 #include <gdk/gdkkeysyms.h>
+#include <locale.h>
 #include <malloc.h>
 #include <math.h>
 #include <stdio.h>
@@ -200,13 +201,15 @@ static int lire_bit(const char *s, int i) {
 
 int main(int argc, char **argv) {
     if (argc > 1 && (!strcmp(argv[1], "--help") || !strcmp(argv[1], "-h"))) {
-        puts("linxos-rapide-win : centre de réglages rapides Windows 11 (appelé par linxos-reglages-rapides)");
+        puts("linxos-rapide : centre de réglages rapides Windows 11 (appelé par linxos-reglages-rapides)");
         return 0;
     }
     setenv("GDK_GL", "disable", 1);
     setenv("NO_AT_BRIDGE", "1", 1);
-    g_set_prgname("linxos-rapide-win");
+    g_set_prgname("linxos-rapide");
     gtk_init(&argc, &argv);
+    /* Conserver le point décimal C pour lire/écrire volume et luminosité quelle que soit la locale */
+    setlocale(LC_NUMERIC, "C");
 
     const char *env_sombre = getenv("LINXOS_RAPIDE_SOMBRE");
     int sombre = env_sombre && (!strcmp(env_sombre, "1") || !strcmp(env_sombre, "true"));

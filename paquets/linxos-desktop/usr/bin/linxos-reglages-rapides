@@ -5,7 +5,7 @@
 # Ne tourne que lorsqu'il est ouvert. Un second appui le ferme.
 set -u
 pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
-pkill -u "$(id -u)" -x linxos-rapide-win 2>/dev/null && exit 0
+pkill -u "$(id -u)" -x linxos-rapide 2>/dev/null && exit 0
 CONF="${HOME:-/root}/.config/linxos"; mkdir -p "$CONF"
 I=$(cat "$CONF/interface" 2>/dev/null || echo expert)
 VAR_APP=$(cat "$CONF/variante-appliquee" 2>/dev/null || echo clair)
@@ -43,7 +43,7 @@ for bl in /sys/class/backlight/*; do
 done
 
 # Profil d'alimentation actif et batterie (si portable)
-pprof=$(powerprofilesctl get 2>/dev/null || echo "")
+pprof=$(powerprofilesctl get 2>/dev/null || /usr/bin/linxos-energie etat 2>/dev/null || echo "")
 bat_info=""
 for bp in /sys/class/power_supply/BAT*; do
   if [ -r "$bp/capacity" ]; then
@@ -56,8 +56,8 @@ done
 pprof_fr=""
 case "$pprof" in
   performance) pprof_fr="Performances" ;;
-  power-saver) pprof_fr="Économie" ;;
-  balanced) pprof_fr="Équilibré" ;;
+  power-saver|economie) pprof_fr="Économie" ;;
+  balanced|equilibre) pprof_fr="Équilibré" ;;
   *) pprof_fr="$pprof" ;;
 esac
 
@@ -129,7 +129,7 @@ verre() {
 }
 
 rapide_win() {
-  [[ "$FORCE_ROFI" = 0 && "$I" = windows && -x /usr/libexec/linxos/linxos-rapide-win ]] || return 1
+  [[ "$FORCE_ROFI" = 0 && "$I" = windows && -x /usr/libexec/linxos/linxos-rapide ]] || return 1
   local theme_lbl="Thème : $(case $var in sombre) echo sombre ;; auto) echo auto ;; *) echo clair ;; esac)"
   LINXOS_RAPIDE_ACTIFS="$actifs" \
   LINXOS_RAPIDE_SOMBRE="$sombre_actif" \
@@ -139,7 +139,7 @@ rapide_win() {
   LINXOS_RAPIDE_BAT="$bat_info" \
   LINXOS_RAPIDE_PROFIL="$pprof_fr" \
   LINXOS_RAPIDE_THEME="$theme_lbl" \
-    /usr/libexec/linxos/linxos-rapide-win
+    /usr/libexec/linxos/linxos-rapide
   local rc=$?
   [[ $rc = 0 || $rc = 143 ]]
 }
