@@ -1,0 +1,46 @@
+#!/bin/bash
+# Lynx OS (interface macOS Tahoe) : Mission Control léger (Ctrl+Haut, 0 Mo au repos).
+# Affiche les bureaux virtuels, leurs fenêtres groupées et permet d'ajouter/supprimer un bureau.
+set -u
+pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
+CONF="${HOME:-/root}/.config/linxos"
+VAR=$(cat "$CONF/variante-appliquee" 2>/dev/null || echo clair)
+ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo MacTahoe)
+STYLE=""
+if [ "$VAR" = clair ]; then
+  STYLE='* { fond: #f5f5f7f2; texte: #1d1d1f; discret: #6e6e73; accent: #007affd9; } window { border-color: #00000022; } listview { border-color: #00000014; } element selected { text-color: #ffffff; }'
+fi
+
+nb=$(xfconf-query -c xfwm4 -p /general/workspace_count 2>/dev/null || echo 2)
+courant=$(/usr/bin/linxos-ancrage bureau-courant 2>/dev/null || echo 1)
+
+lignes=()
+cmds=()
+for ((b=1; b<=nb; b++)); do
+  marque=""; [ "$b" = "$courant" ] && marque="  ·  actif"
+  lignes+=("Bureau ${b}${marque}\0icon\x1fuser-desktop")
+  cmds+=("bureau:$((b - 1))")
+done
+lignes+=("Vue de toutes les fenêtres ouvertes\0icon\x1fpreferences-system-windows")
+cmds+=("fenetres")
+lignes+=("+ Nouveau bureau virtuel\0icon\x1flist-add")
+cmds+=("ajouter")
+if [ "$nb" -gt 1 ]; then
+  lignes+=("− Fermer le dernier bureau\0icon\x1flist-remove")
+  cmds+=("fermer")
+fi
+
+sel=$(printf '%b\n' "${lignes[@]}" | rofi -dmenu -i -p "Mission Control" -no-custom -format i \
+  -show-icons -icon-theme "$ICONES" \
+  -mesg "Bureau actif : $courant / $nb  ·  Ctrl+←/→ pour basculer" \
+  -theme /usr/share/linxos/rofi/spotlight.rasi ${STYLE:+-theme-str "$STYLE"} \
+  -kb-cancel "Escape,Control+g,Super_L,Super_R") || exit 0
+[[ "$sel" =~ ^[0-9]+$ ]] || exit 0
+act="${cmds[$sel]:-}"
+case "$act" in
+  bureau:*) xdotool set_desktop "${act#bureau:}" 2>/dev/null || true ;;
+  fenetres) exec /usr/bin/linxos-activites --fenetres ;;
+  ajouter)  exec /usr/bin/linxos-bureaux ajouter ;;
+  fermer)   exec /usr/bin/linxos-bureaux fermer ;;
+esac
+exit 0

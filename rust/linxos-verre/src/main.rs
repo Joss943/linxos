@@ -32,6 +32,7 @@ struct Controls {
     brightness: Option<f32>,
     last_lum_pct: i32,
     show_sliders: bool,
+    info: String,
 }
 
 impl Controls {
@@ -126,16 +127,16 @@ impl App for Controls {
             bg.gradient(
                 bg_area,
                 0.,
-                Color::hex(0x15275a),
-                Color::hex(0x998ad9),
+                Color::hex(0x4f7fe8),
+                Color::hex(0xc4d8ff),
                 vec2(0.7, 0.9),
             );
             let lens = Rect::from_center_size(area.center() + vec2(158., -155.), vec2(415., 410.));
             bg.gradient(
                 lens,
                 205.,
-                Color::hex(0x65e5ff),
-                Color::hex(0x165bd5),
+                Color::hex(0xe6f6ff),
+                Color::hex(0x4b93f5),
                 vec2(0., 1.),
             );
         }
@@ -187,6 +188,10 @@ impl App for Controls {
                         if r_lum.released || (r_lum.changed() && !r_lum.held) {
                             self.appliquer_luminosite(lum);
                         }
+                    }
+                    if !self.info.is_empty() {
+                        ui.space(4.);
+                        ui.caption(&self.info);
                     }
                 }
             });
@@ -240,12 +245,14 @@ fn main() -> Result<(), String> {
         .ok()
         .and_then(|s| s.parse::<f32>().ok())
         .map(|v| v.clamp(0.05, 1.0));
+    let info = std::env::var("LINXOS_VERRE_INFO").unwrap_or_default();
     let show_sliders = vol_env.is_some() || lum_env.is_some();
     let volume = vol_env.unwrap_or(0.5).clamp(0.0, 1.0);
+    let extra_info = if show_sliders && !info.is_empty() { 26. } else { 0. };
     let height = match (show_sliders, lum_env.is_some()) {
         (false, _) => 452.,
-        (true, false) => 544.,
-        (true, true) => 612.,
+        (true, false) => 544. + extra_info,
+        (true, true) => 612. + extra_info,
     };
     let size = (520., height);
     let active = lire_actifs();
@@ -269,6 +276,7 @@ fn main() -> Result<(), String> {
             brightness: lum_env,
             last_lum_pct: lum_env.map(|v| (v * 100.0).round() as i32).unwrap_or(-1),
             show_sliders,
+            info,
         },
     )
 }

@@ -140,13 +140,23 @@ themes_interface() { # interface -> appelle apparence
       if [ "$s" = sombre ]; then
         apparence "$(theme_gtk MacTahoe-Dark-solid MacTahoe-Dark MacTahoe-Light-solid)" "$(theme_xfwm MacTahoe-Dark-solid MacTahoe-Dark MacTahoe-Light-solid)" \
           "$(theme_icones MacTahoe-dark MacTahoe)" "CHM|" "close,minimize,maximize:"
+        xq xfce4-panel /panels/dark-mode bool true
+        for p in panel-1 panel-2; do
+          xfconf-query -c xfce4-panel -p "/panels/$p/background-rgba" -n \
+            -t double -t double -t double -t double -s 0.10 -s 0.10 -s 0.14 -s 0.58 2>/dev/null || true
+        done
         xfconf-query -c xfce4-panel -p /panels/panel-3/background-rgba -n \
-          -t double -t double -t double -t double -s 0.12 -s 0.12 -s 0.16 -s 0.55 2>/dev/null || true
+          -t double -t double -t double -t double -s 0.12 -s 0.12 -s 0.16 -s 0.58 2>/dev/null || true
       else
         apparence "$(theme_gtk MacTahoe-Light-solid MacTahoe-Light)" "$(theme_xfwm MacTahoe-Light-solid MacTahoe-Light)" \
           "$(theme_icones MacTahoe MacTahoe-light)" "CHM|" "close,minimize,maximize:"
+        xq xfce4-panel /panels/dark-mode bool false
+        for p in panel-1 panel-2; do
+          xfconf-query -c xfce4-panel -p "/panels/$p/background-rgba" -n \
+            -t double -t double -t double -t double -s 0.95 -s 0.96 -s 0.98 -s 0.68 2>/dev/null || true
+        done
         xfconf-query -c xfce4-panel -p /panels/panel-3/background-rgba -n \
-          -t double -t double -t double -t double -s 1.0 -s 1.0 -s 1.0 -s 0.30 2>/dev/null || true
+          -t double -t double -t double -t double -s 1.0 -s 1.0 -s 1.0 -s 0.36 2>/dev/null || true
       fi ;;
   esac
   # Applications GTK 4, navigateurs et éditeur Mousepad : préférence claire/sombre cohérente
@@ -619,8 +629,8 @@ reglages_macos() {
   raccourci "<Primary><Super>q" xflock4                # Ctrl+Cmd+Q : verrouiller
   raccourci "<Super><Shift>q" "xfce4-session-logout --logout"
   raccourci "<Super><Alt>Escape" "/usr/bin/linxos-taches --forcer"
-  raccourci "<Super><Shift>5" xfce4-screenshooter
-  raccourci "<Primary>Up" "/usr/bin/linxos-activites --fenetres"
+  raccourci "<Super><Shift>5" /usr/bin/linxos-capture
+  raccourci "<Primary>Up" /usr/bin/linxos-mission-control
   raccourci_fenetre "<Super>h" hide_window_key
   raccourci_fenetre "<Primary>Left" left_workspace_key
   raccourci_fenetre "<Primary>Right" right_workspace_key

@@ -50,20 +50,39 @@ chercher_fichiers() {
 
 if [ "${1:-}" = --fichiers ]; then
   chercher_fichiers "${2:-}"
+elif [ "${1:-}" = --recents ]; then
+  mapfile -t LIGNES < <(linxos-lanceur recents 15)
+  if [ "${#LIGNES[@]}" -eq 0 ]; then
+    notify-send "Lynx" "Aucun fichier récent." 2>/dev/null || true
+    exit 0
+  fi
+  out=$(printf '%s\n' "${LIGNES[@]}" | rofi -dmenu -i -format i -p "" -show-icons -icon-theme "$icones" \
+    -mesg "Fichiers récents · Entrée : ouvrir · Alt+1 : aperçu rapide (Quick Look)" \
+    -kb-custom-1 "Alt+1" \
+    -theme /usr/share/linxos/rofi/spotlight.rasi ${STYLE:+-theme-str "$STYLE"} \
+    -kb-cancel "Escape,Control+g,Super_L,Super_R")
+  rc=$?
+  [[ "$out" =~ ^[0-9]+$ ]] || exit 0
+  ligne="${LIGNES[$out]}"
+  chemin="${ligne#*$'\x1f'info$'\x1f'}"; chemin="${chemin%%$'\x1f'*}"
+  [ -n "$chemin" ] || exit 0
+  [ "$rc" -eq 10 ] && exec /usr/bin/linxos-apercu "$chemin"
+  exec linxos-lanceur ouvrir "$chemin"
 fi
 
-liste() { [ "${1:-}" = --calcul ] || linxos-lanceur liste toutes; }
-aide="Calcul : 2*(3+4), 25 c in f · Alt+1 fichiers · Alt+2 commandes · préfixes : f, s (snippets), e (émojis), a (routines)"
-[ "${1:-}" = --calcul ] && aide="Calculatrice et conversions hors ligne (Entrée copie le résultat)"
+liste() { [ "${1:-}" = --calcul ] || linxos-lanceur liste intelligents; }
+aide="Calcul, %, couleurs (#hex), heure tokyo, mdp, uuid · Alt+1 fichiers · Alt+2 commandes · Alt+3 récents"
+[ "${1:-}" = --calcul ] && aide="Calculatrice, conversions, horloges, couleurs, mdp et UUID hors ligne (Entrée copie)"
 
 choix=$(liste "${1:-}" | rofi -dmenu -i -format 'i f' -p "" -show-icons -icon-theme "$icones" \
-  -mesg "$aide" -kb-custom-1 "Alt+1" -kb-custom-2 "Alt+2" \
+  -mesg "$aide" -kb-custom-1 "Alt+1" -kb-custom-2 "Alt+2" -kb-custom-3 "Alt+3" \
   -theme /usr/share/linxos/rofi/spotlight.rasi ${STYLE:+-theme-str "$STYLE"} \
   -kb-cancel "Escape,Control+g,Super_L,Super_R")
 rc=$?
 case "$rc" in
   10) chercher_fichiers "" ;;
   11) exec /usr/bin/linxos-palette ;;
+  12) exec "$0" --recents ;;
   0) ;;
   *) exit 0 ;;
 esac
@@ -71,7 +90,7 @@ esac
 index=${choix%% *}
 expression=${choix#* }
 if [[ "${1:-}" != --calcul && "$index" =~ ^[0-9]+$ ]]; then
-  exec linxos-lanceur lancer toutes "$index"
+  exec linxos-lanceur lancer intelligents "$index"
 fi
 
 # Routage par préfixes façon Raycast / Alfred
