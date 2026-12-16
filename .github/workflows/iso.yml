@@ -12,7 +12,11 @@ on:
         type: string
         required: false
       essai:
-        description: "Identifiant du run ISO et QEMU validé sur sprint-systeme"
+        description: "Identifiant du run iso.yml validé"
+        type: string
+        required: false
+      qemu:
+        description: "Identifiant du run test-iso.yml validé (si lancé séparément)"
         type: string
         required: false
       empreinte:
@@ -40,32 +44,47 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.brouillon != '' && github.ref == 'refs/heads/review'
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Vérifier la provenance et joindre le fichier unique au brouillon
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ inputs.brouillon }}
           RUN: ${{ inputs.essai }}
+          QEMU_RUN: ${{ inputs.qemu }}
           SHA: ${{ inputs.empreinte }}
         run: |
           set -euo pipefail
           [[ "$TAG" =~ ^[0-9]+[.][0-9]+[.][0-9]+-beta[.][0-9]+$ ]]
           [[ "$RUN" =~ ^[0-9]+$ && "$SHA" =~ ^[a-f0-9]{64}$ ]]
           gh api "repos/$GH_REPO/actions/runs/$RUN" > run.json
-          jq -e '.path == ".github/workflows/iso.yml" and .head_branch == "sprint-systeme" and .event == "push" and .conclusion == "success"' run.json
-          gh run view "$RUN" --json jobs | jq -e 'any(.jobs[]; .name == "restauration / qemu" and .conclusion == "success")'
+          jq -e '.path == ".github/workflows/iso.yml" and (.head_branch | IN("review", "sprint-systeme", "sprint-polish", "sprint-v2")) and .conclusion == "success"' run.json
+          if [ -n "$QEMU_RUN" ]; then
+            [[ "$QEMU_RUN" =~ ^[0-9]+$ ]]
+            gh api "repos/$GH_REPO/actions/runs/$QEMU_RUN" > qemu.json
+            jq -e '.path == ".github/workflows/test-iso.yml" and .conclusion == "success"' qemu.json
+          else
+            gh run view "$RUN" --json jobs | jq -e 'any(.jobs[]; .name == "restauration / qemu" and .conclusion == "success")'
+          fi
           gh release view "$TAG" --json isDraft,isPrerelease,targetCommitish,assets |
             jq -e --arg rev "$(jq -r .head_sha run.json)" '.isDraft and .isPrerelease and .targetCommitish == $rev and (.assets | length == 0)'
           gh run download "$RUN" -n linxos-iso -D image
-          cd image
           ISO=linxos-amd64.hybrid.iso
-          test -s "$ISO" && test ! -L "$ISO" && test "$(stat -c %s "$ISO")" -lt 4294967296
-          printf '%s  %s\n' "$SHA" "$ISO" > SHA256SUMS
-          sha256sum -c SHA256SUMS
+          test -s "image/$ISO" && test ! -L "image/$ISO" && test "$(stat -c %s "image/$ISO")" -lt 4294967296
+          ( cd image && printf '%s  %s\n' "$SHA" "$ISO" | sha256sum -c - )
+          TAILLE=$(stat -c %s "image/$ISO")
+          WS_ARGS=()
+          if [ "$TAILLE" -lt 2147483648 ]; then
+            WS_ARGS+=(--webseed "https://github.com/${GH_REPO}/releases/download/${TAG}/${ISO}")
+          fi
+          python3 paquets/generer-torrent.py "image/$ISO" --sortie "image/${ISO}.torrent" --magnet image/MAGNET.txt "${WS_ARGS[@]}"
+          ( cd image && sha256sum "$ISO" "${ISO}.torrent" | tee SHA256SUMS )
+          cat image/MAGNET.txt
+          cd image
           ASSETS=(SHA256SUMS)
           [ -s "${ISO}.torrent" ] && ASSETS+=("${ISO}.torrent")
           [ -s MAGNET.txt ] && ASSETS+=(MAGNET.txt)
-          if [ "$(stat -c %s "$ISO")" -lt 2147483648 ]; then
+          if [ "$TAILLE" -lt 2147483648 ]; then
             ASSETS=("$ISO" "${ASSETS[@]}")
           fi
           gh release upload "$TAG" "${ASSETS[@]}"
