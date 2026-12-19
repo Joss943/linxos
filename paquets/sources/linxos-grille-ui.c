@@ -638,7 +638,7 @@ int main(int argc, char **argv) {
     }
 
     int win_w = 940;
-    int win_h = g_macos ? 556 : 604;
+    int win_h = g_macos ? 556 : 626;
 
     g_win = gtk_window_new(GTK_WINDOW_TOPLEVEL);
     gtk_window_set_title(GTK_WINDOW(g_win), g_macos ? "Applications" : (g_fr ? "Activités" : "Activities"));

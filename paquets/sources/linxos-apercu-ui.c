@@ -244,7 +244,7 @@ static void appliquer_css(const char *iface, int sombre) {
             "button.btn-sec:hover { background: rgba(0,0,0,0.10); }\n"
             "button.btn-pri { background: %s; border: none; border-radius: 8px; padding: 6px 14px; font-size: 12px; font-weight: 600; color: %s; box-shadow: none; background-image: none; }\n"
             "button.btn-pri:hover { opacity: 0.92; }\n"
-            ".zone-img { background: rgba(0,0,0,0.035); padding: 16px; }\n"
+            ".zone-img { background: rgba(15,23,42,0.10); padding: 16px; }\n"
             ".zone-texte { background: #ffffff; }\n"
             "textview.apercu-code, textview.apercu-code text { background-color: #ffffff; color: #1e222b; font-family: 'JetBrains Mono', monospace; font-size: 10.5pt; }\n"
             ".carte-media { padding: 36px 28px; }\n"
