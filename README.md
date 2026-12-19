@@ -2,7 +2,7 @@
 
 # Lynx OS
 
-> **Lynx OS — branche de développement `review` (Vague 6, commit `602cb6e`, dernière préversion publiée : `0.5.0-beta.2`).** Les [quatre profils](https://github.com/Joss943/linxos/actions/runs/50520076122) et l’[installation complète avec restauration Btrfs et chiffrement](https://github.com/Joss943/linxos/actions/runs/50522705243) ont passé 100 % des tests (6 surfaces natives C/GTK3 sans coin noir : Menu Démarrer, Réglages rapides, Notifications + Calendrier, Snap Layouts visuels, Vue des tâches, Spotlight + aperçu & Mission Control). Sauvegarde tes fichiers avant toute installation.
+> **Lynx OS — branche `review` (Vague 6 publiée en `0.5.0-beta.3`, commit ISO `602cb6e`).** Les [quatre profils](https://github.com/Joss943/linxos/actions/runs/50520076122) et l’[installation complète avec restauration Btrfs et chiffrement](https://github.com/Joss943/linxos/actions/runs/50522705243) ont passé 100 % des tests (6 surfaces natives C/GTK3 sans coin noir : Menu Démarrer, Réglages rapides, Notifications + Calendrier, Snap Layouts visuels, Vue des tâches, Spotlight + aperçu & Mission Control). Sauvegarde tes fichiers avant toute installation.
 >
 > **Anciennes installations.** Les journaux d’installation produits avec le traçage Bash actif peuvent contenir le mot de passe du compte et la phrase de chiffrement. Ne partage pas `/var/log/linxos-installation.log`. [Détails et précautions](docs/journal-installation.md).
 
@@ -11,9 +11,9 @@ Jeux, cybersécurité, bureautique, développement, programmes Windows.
 
 ## Télécharger
 
-**[Télécharger l’ISO de Lynx OS 0.5.0 bêta 2](https://github.com/Joss943/linxos/releases/download/0.5.0-beta.2/linxos-amd64.hybrid.iso)** · **[Fichier `.torrent` (avec WebSeed)](https://github.com/Joss943/linxos/releases/download/0.5.0-beta.2/linxos-amd64.hybrid.iso.torrent)** · PC 64 bits · un seul fichier de 1,91 Gio (`2 055 536 640` octets).
+**[Télécharger l’ISO de Lynx OS 0.5.0 bêta 3](https://github.com/Joss943/linxos/releases/download/0.5.0-beta.3/linxos-amd64.hybrid.iso)** · **[Fichier `.torrent` (avec WebSeed)](https://github.com/Joss943/linxos/releases/download/0.5.0-beta.3/linxos-amd64.hybrid.iso.torrent)** · PC 64 bits · un seul fichier de 1,92 Gio (`2 059 567 104` octets).
 
-Avant utilisation, compare son [empreinte SHA-256](https://github.com/Joss943/linxos/releases/download/0.5.0-beta.2/SHA256SUMS) avec celle indiquée sur la [page de la bêta 2](https://github.com/Joss943/linxos/releases/tag/0.5.0-beta.2). Les versions précédentes ([0.5.0 bêta 1](https://github.com/Joss943/linxos/releases/tag/0.5.0-beta.1), [v0.4](https://github.com/Joss943/linxos/releases/tag/v0.4)) restent disponibles.
+Avant utilisation, compare son [empreinte SHA-256](https://github.com/Joss943/linxos/releases/download/0.5.0-beta.3/SHA256SUMS) avec celle indiquée sur la [page de la bêta 3](https://github.com/Joss943/linxos/releases/tag/0.5.0-beta.3). Les versions précédentes ([0.5.0 bêta 2](https://github.com/Joss943/linxos/releases/tag/0.5.0-beta.2), [0.5.0 bêta 1](https://github.com/Joss943/linxos/releases/tag/0.5.0-beta.1), [v0.4](https://github.com/Joss943/linxos/releases/tag/v0.4)) restent disponibles.
 
 Écris-la sur une clé USB avec [Rufus](https://rufus.ie), [Balena Etcher](https://etcher.balena.io) ou GNOME Disques,
 puis démarre le PC sur la clé : l'installateur Lynx s'ouvre tout de suite, sans compte ni session d'essai.
