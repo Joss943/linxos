@@ -18,9 +18,9 @@ done
 
 [ -n "$CIBLE" ] && [ -e "$CIBLE" ] || exit 1
 
-if [ "$EXTERNE" = 0 ] && [ -x /usr/libexec/linxos/linxos-apercu ]; then
-  pkill -u "$(id -u)" -x linxos-apercu 2>/dev/null || true
-  exec /usr/libexec/linxos/linxos-apercu "$CIBLE"
+if [ "$EXTERNE" = 0 ] && [ -x /usr/libexec/linxos/linxos-look ]; then
+  pkill -u "$(id -u)" -x linxos-look 2>/dev/null || true
+  exec /usr/libexec/linxos/linxos-look "$CIBLE"
 fi
 
 NOM=$(basename -- "$CIBLE")

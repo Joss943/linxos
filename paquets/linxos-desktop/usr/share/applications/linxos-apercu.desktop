@@ -6,4 +6,4 @@ Comment=Aperçu instantané hors ligne des fichiers (Quick Look)
 Exec=/usr/bin/linxos-apercu %f
 Icon=quickview
 NoDisplay=true
-StartupWMClass=linxos-apercu
+StartupWMClass=linxos-look

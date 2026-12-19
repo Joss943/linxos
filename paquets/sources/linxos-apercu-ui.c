@@ -291,7 +291,7 @@ int main(int argc, char **argv) {
     const char *path_arg = NULL;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--help") || !strcmp(argv[i], "-h")) {
-            puts("linxos-apercu <fichier|dossier> : Aperçu rapide natif C/GTK3 (Quick Look, 0 Kio au repos)");
+            puts("linxos-look <fichier|dossier> : Aperçu rapide natif C/GTK3 (Quick Look, 0 Kio au repos)");
             return 0;
         } else if (argv[i][0] != '-') {
             path_arg = argv[i];
@@ -313,7 +313,7 @@ int main(int argc, char **argv) {
 
     setenv("GDK_GL", "disable", 1);
     setenv("NO_AT_BRIDGE", "1", 1);
-    g_set_prgname("linxos-apercu");
+    g_set_prgname("linxos-look");
     gtk_init(&argc, &argv);
     setlocale(LC_NUMERIC, "C");
 

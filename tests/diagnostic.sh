@@ -115,7 +115,7 @@ linxos-vue-taches --help | grep -q -- '--rofi'
 linxos-mission-control --help | grep -q -- '--rofi'
 # Tests Vague 7 : Launchpad / Activités (linxos-grille) et Quick Look unifié (linxos-apercu)
 /usr/libexec/linxos/linxos-grille --help | grep -q -- '--macos'
-/usr/libexec/linxos/linxos-apercu --help | grep -q 'Quick Look'
+/usr/libexec/linxos/linxos-look --help | grep -q 'Quick Look'
 linxos-activites --help | grep -q -- '--rofi'
 linxos-apercu --help | grep -q -- '--externe'
 echo LYNX_DIAGNOSTIC_OK

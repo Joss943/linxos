@@ -186,11 +186,11 @@ jobs:
                   cap 2-expert-activites; pkill -x linxos-grille; sleep 1
                   linxos-activites --rofi & sleep 3; verifier_rofi Qogir-Dark; pkill -x rofi; sleep 1
                   linxos-apercu /home/lynx/Documents/note-lynx.txt & sleep 3
-                  P=$(pgrep -n -x linxos-apercu); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Quick Look natif (linxos-apercu) indisponible"; exit 1; }
+                  P=$(pgrep -n -x linxos-look); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Quick Look natif (linxos-look) indisponible"; exit 1; }
                   PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
                   echo "Aperçu rapide texte (Quick Look) : ${PM} Mo PSS" >> captures/ram.txt
                   cap 2g-apercu-rapide; xdotool key Escape; sleep 2
-                  ! pgrep -u lynx -x linxos-apercu >/dev/null || { echo "Quick Look : Échap sans effet"; pkill -x linxos-apercu; exit 1; }
+                  ! pgrep -u lynx -x linxos-look >/dev/null || { echo "Quick Look : Échap sans effet"; pkill -x linxos-look; exit 1; }
                   # Mosaïque (Super+T), grille, espaces, presse-papiers C, palette (Super+Maj+P), Centre Expert
                   linxos-lanceur fichiers note-lynx | grep -q "note-lynx.txt" || { echo "Recherche fichiers hors ligne KO"; exit 1; }
                   echo "Recherche fichiers hors ligne : OK" >> captures/ram.txt
@@ -337,11 +337,11 @@ jobs:
                   echo "Launchpad / Applications macOS natif : ${PM} Mo PSS" >> captures/ram.txt
                   cap 6m-macos-launchpad; pkill -x linxos-grille; sleep 1
                   linxos-apercu /usr/share/linxos/logo-texte.png & sleep 3
-                  P=$(pgrep -n -x linxos-apercu); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Quick Look image macOS indisponible"; exit 1; }
+                  P=$(pgrep -n -x linxos-look); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Quick Look image macOS indisponible"; exit 1; }
                   PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
                   echo "Aperçu rapide image macOS (Quick Look) : ${PM} Mo PSS" >> captures/ram.txt
                   cap 6o-macos-apercu-image; xdotool key space; sleep 2
-                  ! pgrep -u lynx -x linxos-apercu >/dev/null || { echo "Quick Look macOS : Espace sans effet"; pkill -x linxos-apercu; exit 1; }
+                  ! pgrep -u lynx -x linxos-look >/dev/null || { echo "Quick Look macOS : Espace sans effet"; pkill -x linxos-look; exit 1; }
                   xwininfo -root -tree | grep -iE "xfce4-panel|wrapper" | grep -v "10x10" > /tmp/barre-macos.txt 2>&1
                   linxos-spotlight & sleep 3; xdotool type --delay 80 "2*(3+4)"; sleep 2
                   cap 6b-macos-spotlight

@@ -502,6 +502,7 @@ static void appliquer_css(int macos, int sombre) {
             ".entete { padding: 18px 24px 12px 24px; border-bottom: 1px solid rgba(0,0,0,0.08); }\n"
             ".search-box { background: rgba(0,0,0,0.055); border: 1px solid rgba(0,0,0,0.11); border-radius: 999px; padding: 6px 16px; }\n"
             "entry.grille-entry { background: transparent; border: none; color: #1d1d1f; font-size: 15px; box-shadow: none; padding: 2px 4px; }\n"
+            "entry.grille-entry placeholder { color: #767a88; }\n"
             "button.cat-pill { background: transparent; border: 1px solid transparent; border-radius: 999px; padding: 5px 14px; font-size: 12.5px; font-weight: 500; color: #545866; box-shadow: none; background-image: none; }\n"
             "button.cat-pill:hover { background: rgba(0,0,0,0.06); color: #1d1d1f; }\n"
             "button.cat-pill.cat-active { background: #007aff; color: #ffffff; font-weight: 600; }\n"
@@ -527,6 +528,7 @@ static void appliquer_css(int macos, int sombre) {
             ".entete { padding: 18px 24px 12px 24px; border-bottom: 1px solid rgba(255,255,255,0.09); }\n"
             ".search-box { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.13); border-radius: 999px; padding: 6px 16px; }\n"
             "entry.grille-entry { background: transparent; border: none; color: #ffffff; font-size: 15px; box-shadow: none; padding: 2px 4px; }\n"
+            "entry.grille-entry placeholder { color: #969ab0; }\n"
             "button.cat-pill { background: transparent; border: 1px solid transparent; border-radius: 999px; padding: 5px 14px; font-size: 12.5px; font-weight: 500; color: #a4a8ba; box-shadow: none; background-image: none; }\n"
             "button.cat-pill:hover { background: rgba(255,255,255,0.09); color: #ffffff; }\n"
             "button.cat-pill.cat-active { background: #0a84ff; color: #ffffff; font-weight: 600; }\n"
@@ -558,6 +560,7 @@ static void appliquer_css(int macos, int sombre) {
             ".entete { padding: 14px 24px 12px 24px; border-bottom: 1px solid rgba(255,255,255,0.08); }\n"
             ".search-box { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.13); border-radius: 999px; padding: 6px 16px; }\n"
             "entry.grille-entry { background: transparent; border: none; color: #ffffff; font-size: 15px; box-shadow: none; padding: 2px 4px; }\n"
+            "entry.grille-entry placeholder { color: #969ab0; }\n"
             "button.cat-pill { background: transparent; border: 1px solid transparent; border-radius: 999px; padding: 4px 13px; font-size: 12px; font-weight: 500; color: #a0a4b8; box-shadow: none; background-image: none; }\n"
             "button.cat-pill:hover { background: rgba(255,255,255,0.09); color: #ffffff; }\n"
             "button.cat-pill.cat-active { background: rgba(53,132,228,0.28); border-color: rgba(94,163,245,0.55); color: #8ec5ff; font-weight: 600; }\n"
@@ -635,7 +638,7 @@ int main(int argc, char **argv) {
     }
 
     int win_w = 940;
-    int win_h = g_macos ? 620 : 656;
+    int win_h = g_macos ? 556 : 604;
 
     g_win = gtk_window_new(GTK_WINDOW_TOPLEVEL);
     gtk_window_set_title(GTK_WINDOW(g_win), g_macos ? "Applications" : (g_fr ? "Activités" : "Activities"));
@@ -740,7 +743,7 @@ int main(int argc, char **argv) {
     gtk_flow_box_set_min_children_per_line(GTK_FLOW_BOX(g_flow), 6);
     gtk_flow_box_set_max_children_per_line(GTK_FLOW_BOX(g_flow), 6);
     gtk_flow_box_set_column_spacing(GTK_FLOW_BOX(g_flow), 8);
-    gtk_flow_box_set_row_spacing(GTK_FLOW_BOX(g_flow), 8);
+    gtk_flow_box_set_row_spacing(GTK_FLOW_BOX(g_flow), 12);
     gtk_flow_box_set_selection_mode(GTK_FLOW_BOX(g_flow), GTK_SELECTION_NONE);
     gtk_widget_set_valign(g_flow, GTK_ALIGN_START);
     gtk_container_add(GTK_CONTAINER(scroll), g_flow);
