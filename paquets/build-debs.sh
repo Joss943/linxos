@@ -70,6 +70,9 @@ PNGRGB
       # Historique du presse-papiers opt-in (Xlib seule, < 1 Mo PSS, RAM tmpfs)
       gcc -Os -s -Wall -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-clipd" \
         "$ROOT/paquets/sources/linxos-clipd.c" $(pkg-config --cflags --libs x11)
+      # Coins chauds opt-in (Hot Corners, Xlib seule, < 400 Ko PSS si activé, 0 Ko par défaut)
+      gcc -Os -s -Wall -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-coins" \
+        "$ROOT/paquets/sources/linxos-coins-chauds.c" $(pkg-config --cflags --libs x11)
       # Démon de notifications à la demande (GIO + Cairo/Xlib, sans GTK, 0 Mo au repos)
       gcc -Os -s -Wall -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-notifyd" \
         "$ROOT/paquets/sources/linxos-notifyd.c" $(pkg-config --cflags --libs gio-2.0 cairo-xlib x11 xext xrandr) -lm

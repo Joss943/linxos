@@ -95,4 +95,11 @@ for d in linxos-maj linxos-assistant linxos-restaurer-fichier linxos-profil-rese
          linxos-regles-fenetres linxos-presse-papiers; do
   test -f "/usr/share/applications/${d}.desktop"
 done
+# Tests Vague 4 : coins chauds C/Xlib opt-in, terminal profils, centre de notifications natif
+linxos-coins-chauds --help | grep -q -- '--activer'
+/usr/libexec/linxos/linxos-coins --help | grep -q 'coins chauds'
+HOME="$tmp/h4" XDG_CONFIG_HOME="$tmp/h4/.config" linxos-coins-chauds --etat | grep -Fx 'inactif'
+HOME="$tmp/h4" XDG_CONFIG_HOME="$tmp/h4/.config" linxos-coins-chauds --init | grep -q 'coins-chauds.conf'
+linxos-terminal-profils --help | grep -q -- '--historique'
+/usr/libexec/linxos/linxos-rapide --help | grep -q -- '--notifications'
 echo LYNX_DIAGNOSTIC_OK

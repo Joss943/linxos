@@ -200,6 +200,13 @@ jobs:
                   [ ! -s "${XDG_RUNTIME_DIR:-/tmp}/linxos-clips-$(id -u)" ] || { echo "linxos-clipd effacement KO"; cat "${XDG_RUNTIME_DIR:-/tmp}/linxos-clips-$(id -u)" 2>/dev/null; exit 1; }
                   linxos-presse-papiers --desactiver; sleep 1
                   echo "Presse-papiers linxos-clipd : OK" >> captures/ram.txt
+                  linxos-coins-chauds --activer; sleep 2
+                  P_COIN=$(pgrep -n -x linxos-coins)
+                  [ -n "$P_COIN" ] || { echo "linxos-coins absent après --activer"; exit 1; }
+                  echo "linxos-coins PSS : $(awk '/^Pss:/{print $2}' /proc/$P_COIN/smaps_rollup) Kio" >> captures/ram.txt
+                  linxos-coins-chauds --desactiver; sleep 1
+                  ! pgrep -u lynx -x linxos-coins >/dev/null || { echo "linxos-coins toujours actif après --desactiver"; exit 1; }
+                  echo "Coins chauds linxos-coins : OK" >> captures/ram.txt
                   xdotool key super+shift+p; sleep 3
                   pgrep -x rofi >/dev/null || { echo "!! Super+Maj+P sans effet : lancement direct" >> captures/ram.txt; linxos-palette & sleep 3; }
                   verifier_rofi Qogir-Dark; cap 2c-expert-palette; pkill -x rofi; sleep 1
@@ -272,7 +279,13 @@ jobs:
                   grep -q "Système prêt" "$HOME/.cache/xfce4/notifyd/log" || { echo "Journal linxos-notifyd KO"; exit 1; }
                   echo "Notifications linxos-notifyd : OK" >> captures/ram.txt
                   sleep 2
-                  linxos-notifications & sleep 3; cap 5s-windows-notifications; pkill -x rofi; sleep 1
+                  linxos-notifications & sleep 3
+                  P=$(pgrep -n -x linxos-rapide); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Centre de notifications Windows natif indisponible"; exit 1; }
+                  W=$(xdotool search --onlyvisible --pid "$P" | tail -1); WIDTH=$(xdotool getwindowgeometry --shell "$W" | awk -F= "/^WIDTH=/{print \$2}")
+                  [ "${WIDTH:-0}" -ge 380 ] || { echo "Notifications Windows : largeur ${WIDTH:-0}px"; exit 1; }
+                  PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
+                  echo "Centre de notifications + calendrier Windows : ${WIDTH}px, ${PM} Mo PSS" >> captures/ram.txt
+                  cap 5s-windows-notifications; pkill -x linxos-rapide; pkill -x rofi; sleep 1
                   thunar /home/lynx & sleep 3; mousepad & sleep 3
                   linxos-ancrage toutes-fenetres | grep -qi 'thunar' || { echo "linxos-ancrage toutes-fenetres KO"; exit 1; }
                   linxos-vue-taches & sleep 3; cap 5t-windows-vue-taches; pkill -x rofi; pkill -x thunar; pkill -x mousepad; sleep 1
@@ -280,6 +293,7 @@ jobs:
                   linxos-interface --variante sombre; sleep 5; thunar /home/lynx & sleep 4; verifier_icones We10X-dark; cap 5p-windows-sombre; pkill -x thunar
                   linxos-demarrer & sleep 3; cap 5q-windows-demarrer-sombre; pkill -x rofi; sleep 1
                   linxos-reglages-rapides & sleep 3; cap 5r-windows-reglages-sombre; pkill -x linxos-rapide; pkill -x rofi; sleep 1
+                  linxos-notifications & sleep 3; cap 5u-windows-notifications-sombre; pkill -x linxos-rapide; pkill -x rofi; sleep 1
                   linxos-interface --variante clair; sleep 3 ;;
                 macos)
                   verifier_icones MacTahoe

@@ -1,26 +1,57 @@
 #!/bin/bash
-# Lynx OS : terminal déroulant avec profils (Expert et raccourcis rapides).
-# Aucun processus permanent : choisit un profil puis ouvre xfce4-terminal --drop-down.
+# Lynx OS : terminal déroulant avec profils (Standard, Dev, Cyber, btop, Journal, Réseau, Matériel, Root)
+# et recherche instantanée dans l'historique bash (--historique). Zéro processus permanent.
 set -u
+case "${1:-}" in
+  --help|-h)
+    echo "Usage : linxos-terminal-profils [--profil standard|dev|cyber|moniteur|journal|reseau|materiel|root | --historique]"
+    exit 0 ;;
+esac
 pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
+
+rechercher_historique() {
+  local hist="${HISTFILE:-$HOME/.bash_history}"
+  if [ ! -s "$hist" ]; then
+    notify-send -a "Lynx OS" -t 2500 "Historique terminal" "Aucune commande enregistrée dans ~/.bash_history." 2>/dev/null || true
+    exit 0
+  fi
+  local cmd
+  cmd=$(tac "$hist" | awk '!seen[$0]++ && NF' | head -n 400 | \
+    rofi -dmenu -i -p "Historique" -no-custom \
+      -mesg "Entrée : copier la commande  ·  Alt+1 : exécuter dans le terminal déroulant" \
+      -kb-custom-1 "Alt+1" \
+      -theme /usr/share/linxos/rofi/palette.rasi -kb-cancel "Escape,Control+g,Super_L,Super_R")
+  local rc=$?
+  [ -n "$cmd" ] || exit 0
+  if [ "$rc" -eq 10 ]; then
+    exec xfce4-terminal --drop-down --title="Commande historique" -x bash -ic "$cmd; echo; read -r -p 'Entrée pour fermer ' _"
+  elif [ "$rc" -eq 0 ]; then
+    printf '%s' "$cmd" | xclip -selection clipboard >/dev/null 2>&1 || true
+    notify-send -a "Lynx OS" -t 2500 "Commande copiée" "${cmd:0:90}" 2>/dev/null || true
+  fi
+  exit 0
+}
 
 lancer_profil() {
   case "$1" in
     standard) exec xfce4-terminal --drop-down --title="Terminal Lynx" ;;
+    dev)      exec xfce4-terminal --drop-down --title="Terminal Dev" -x bash -lc 'echo "=== Profil Développement Lynx OS ==="; git --version 2>/dev/null; rustc --version 2>/dev/null; python3 --version 2>/dev/null; echo "Outils : rg, fd, fastfetch"; echo; exec bash' ;;
+    cyber)    exec xfce4-terminal --drop-down --title="Terminal Cyber" -x bash -lc 'echo "=== Profil Cybersécurité Lynx OS ==="; ip -br a; echo; /usr/bin/linxos-docteur --securite 2>/dev/null | head -14; echo; echo "Astuce : linxos-kali pour un conteneur Kali isolé"; echo; exec bash' ;;
     moniteur)
       if command -v btop >/dev/null 2>&1; then
         exec xfce4-terminal --drop-down --title="Moniteur btop" -x btop
       else
         exec xfce4-terminal --drop-down --title="Moniteur htop" -x htop
       fi ;;
-    journal) exec xfce4-terminal --drop-down --title="Journal système" -x journalctl -f -n 150 ;;
-    reseau)  exec xfce4-terminal --drop-down --title="Réseau et ports" -x sh -c 'ip -br a; echo; ss -lntup 2>/dev/null; echo; read -r -p "Entrée pour fermer " _' ;;
+    journal)  exec xfce4-terminal --drop-down --title="Journal système" -x journalctl -f -n 150 ;;
+    reseau)   exec xfce4-terminal --drop-down --title="Réseau et ports" -x sh -c 'ip -br a; echo; ss -lntup 2>/dev/null; echo; read -r -p "Entrée pour fermer " _' ;;
     materiel) exec xfce4-terminal --drop-down --title="Diagnostic matériel" -x sh -c '/usr/bin/linxos-docteur --materiel; echo; read -r -p "Entrée pour fermer " _' ;;
-    root)    exec xfce4-terminal --drop-down --title="Session administrateur" -x pkexec bash -l ;;
+    root)     exec xfce4-terminal --drop-down --title="Session administrateur" -x pkexec bash -l ;;
     *) exit 2 ;;
   esac
 }
 
+[ "${1:-}" = --historique ] && rechercher_historique
 if [ "${1:-}" = --profil ] && [ -n "${2:-}" ]; then
   lancer_profil "$2"
 fi
@@ -28,6 +59,9 @@ fi
 ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo Qogir-Dark)
 c=$(printf '%b\n' \
   "Standard (shell interactif)\0icon\x1futilities-terminal" \
+  "Développement (git, Rust, Python, rg/fd)\0icon\x1fapplications-development" \
+  "Cybersécurité (réseau, sécurité, Kali)\0icon\x1fsecurity-high" \
+  "Rechercher dans l'historique bash…\0icon\x1fsystem-search" \
   "Moniteur temps réel (btop)\0icon\x1futilities-system-monitor" \
   "Journal du système en direct\0icon\x1ftext-x-generic" \
   "Réseau et ports locaux\0icon\x1fnetwork-workgroup" \
@@ -38,10 +72,13 @@ c=$(printf '%b\n' \
 
 case "$c" in
   0) lancer_profil standard ;;
-  1) lancer_profil moniteur ;;
-  2) lancer_profil journal ;;
-  3) lancer_profil reseau ;;
-  4) lancer_profil materiel ;;
-  5) lancer_profil root ;;
+  1) lancer_profil dev ;;
+  2) lancer_profil cyber ;;
+  3) rechercher_historique ;;
+  4) lancer_profil moniteur ;;
+  5) lancer_profil journal ;;
+  6) lancer_profil reseau ;;
+  7) lancer_profil materiel ;;
+  8) lancer_profil root ;;
 esac
 exit 0

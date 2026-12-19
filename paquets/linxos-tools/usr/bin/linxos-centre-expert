@@ -279,6 +279,12 @@ class Centre(Gtk.Window):
         self.interrupteur(lb, "Moniteur sur le bureau", "Processeur, mémoire, réseau sur le fond d'écran.",
                           sortie("/usr/bin/linxos-interface", "--moniteur", "etat") == "on",
                           lambda v: lancer("/usr/bin/linxos-interface", "--moniteur", "on" if v else "off"))
+        self.interrupteur(lb, "Coins chauds (Hot Corners)",
+                          "Activer des actions en plaçant la souris dans un coin de l'écran (< 400 Ko, opt-in).",
+                          sortie("/usr/bin/linxos-coins-chauds", "--etat") == "actif",
+                          lambda v: lancer("/usr/bin/linxos-coins-chauds", "--activer" if v else "--desactiver"))
+        self.bouton(lb, "Configurer les coins chauds", "Éditer ~/.config/linxos/coins-chauds.conf (haut-gauche, haut-droite, bas…).",
+                    "Configurer", lambda: lancer("/usr/bin/linxos-coins-chauds", "--config"))
         nuit = "auto" if os.path.exists(os.path.join(CONF, "eclairage-auto")) else \
             "oui" if os.path.exists(os.path.join(CONF, "eclairage-nocturne")) else "non"
         self.choix(lb, "Éclairage nocturne", "Teinte chaude le soir.",
