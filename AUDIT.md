@@ -252,3 +252,44 @@ Observations notables sur `50495941978` :
 - **Démarrage UEFI en `5,088 s`** (et BIOS 1 Gio en `5,086 s`, BIOS 384 Mio en `4,927 s`) : **−819 ms (−13,9 %)** par rapport à `0.5.0-beta.1` (`5,907 s`).
 - **Session Windows UEFI 4 Gio à `633 Mio utilisés` / `230 422 Kio` PSS graphique** (`picom` actif) : **−46 Mio utilisés** et **−41,8 Mio PSS** par rapport à `0.5.0-beta.1` (`679 Mio` / `272,2 Mio` sans `picom`).
 - **Installation chiffrée LUKS2 en `56 s`** (−39,8 % vs `93 s` en bêta 1, −68,7 % vs `179 s` en v0.4).
+
+## Vague 4 — Centre de notifications + Calendrier Fluent C/GTK3, finitions CSS, coins chauds Expert (`f62a648`)
+
+Validations complètes sur `sprint-v4` (fusionnée dans `review`) :
+- **Aperçu Xvfb des quatre profils** : [`50500246286`](https://github.com/Joss943/linxos/actions/runs/50500246286) (16 min 57 s, vert) — inclut la mesure du nouveau Centre de notifications + Calendrier Windows 11 natif C/GTK3 (`linxos-rapide --notifications` clair & sombre `5s`/`5u`), la mesure du démon de coins chauds C/Xlib opt-in (`linxos-coins`, `341 Kio`), les tests `linxos-terminal-profils`, la vérification du nom `Centre de contrôle` et de `Son · 50%` sur `rust-glass` (`6i`) et `cargo test --offline`.
+- **Construction ISO `zstd` niveau 19 + `.torrent`** : [`50500268043`](https://github.com/Joss943/linxos/actions/runs/50500268043) (18 min 57 s, vert) — **`2 059 567 104` octets** (1,918 Gio, **+0 octet** vs Vague 3, toujours `< 2 Gio` pour téléchargement direct + WebSeed `.torrent`). SHA-256 ISO `1000234ac7ba2e7efdbcc953021307a77794bc20ff35bb8697f2521bf501fa3a`, `.torrent` SHA-256 `3101694e1de56ae78e20a91b9065ee71dce0722616c652e40a2dd81b453dbb3c`, `btih=03991abd50a366f4bf8a2a6e9a00efc6c2329400` (983 pièces de 2 Mio).
+- **Batterie QEMU complète** : [`50502334704`](https://github.com/Joss943/linxos/actions/runs/50502334704) (23 min 20 s, vert) — installation graphique **91 s**, installation chiffrée **65 s**, **démarrage UEFI sous les 5 secondes (`4,853 s`)**, restauration Btrfs réelle (`LYNX_SNAPSHOT_BOOT_OK`, `LYNX_DIAGNOSTIC_OK`, `LYNX_RESTAURATION_OK`), pare-feu `policy drop`, AppArmor actif, Brave Origin `159.1.101.63`.
+
+### Sessions Xvfb au repos (hors Xvfb, `50500246286`)
+
+| Interface | 0.5.0-beta.1 (`49423962575`) | Vague 3 (`50493543224`) | Vague 4 (`50500246286`) | Avec Xvfb | Écart vs bêta 1 |
+|---|---:|---:|---:|---:|---:|
+| Expert | 106 076 Kio (103,6 Mio) | 101 990 Kio (99,6 Mio) | **101 444 Kio (99,1 Mio)** | 195 083 Kio | **−4,5 Mio (−4,4 %)** |
+| Windows 11 | 130 281 Kio (127,2 Mio) | 107 020 Kio (104,5 Mio) | **105 925 Kio (103,4 Mio)** | 200 584 Kio | **−23,8 Mio (−18,7 %)** |
+| macOS Tahoe | 135 393 Kio (132,2 Mio) | 123 410 Kio (120,5 Mio) | **124 102 Kio (121,2 Mio)** | 218 700 Kio | **−11,0 Mio (−8,3 %)** |
+| Lite | 79 564 Kio (77,7 Mio) | 76 204 Kio (74,4 Mio) | **76 325 Kio (74,5 Mio)** | 145 519 Kio | **−3,2 Mio (−4,1 %)** |
+
+Mesures complémentaires (`50500246286`) :
+- Centre de notifications + Calendrier Windows 11 natif C/GTK3 (`linxos-rapide --notifications`, `Win+N`) : **0 Kio au repos**, **12 Mo PSS** ouvert (`404 px`, deux cartes Fluent flottantes, zéro coin noir).
+- Panneau de réglages rapides Windows 11 natif C/GTK3 (`linxos-rapide`, `Win+A`) : **0 Kio au repos**, **12 Mo PSS** ouvert (`440 px`).
+- Coins chauds Expert C/Xlib (`linxos-coins`, opt-in, désactivé par défaut) : **0 Kio** par défaut, **341 Kio PSS** une fois activé.
+- `linxos-notifyd` : **0 Kio au repos**, `3 650 Kio` actif ; `linxos-clipd` (opt-in) : **333 Kio PSS**.
+- `rust-glass` 0.4.0 (Vulkan logiciel forcé en CI) : `154 Mo PSS` ; repli Rofi macOS : `8 Mo PSS` ; Spotlight Rofi : `9 Mo PSS` ; `linxos-taches` : `16 Mo PSS` ; Centre Expert : `40 Mo PSS` ; `greeter` : `66–67 Mo PSS`.
+
+### Système installé dans QEMU (`50502334704`)
+
+| VM et état | RAM utilisée / disponible (Mio) | Échange (Mio) | PSS socle (Kio) | PSS graphique (Kio) | Total programmes (Mio) | Démarrage |
+|---|---:|---:|---:|---:|---:|---:|
+| Windows UEFI 4 Gio — Connexion | **529** / 3 384 | 0 | 52 867 | **139 491** | **187** | **4,853 s** *(2,295 + 2,558)* |
+| Windows UEFI 4 Gio — Session *(picom actif)* | **625** / 3 288 | 0 | 54 466 | **232 129** | **279** | — |
+| Windows BIOS 1 Gio — Connexion | **333** / 631 | 0 | 52 700 | **139 465** | **187** | **5,169 s** *(2,277 + 2,891)* |
+| Windows BIOS 1 Gio — Session *(picom actif)* | **433** / 531 | **0** | 54 310 | **232 774** | **280** | — |
+| Windows BIOS 384 Mio — Connexion | **163** / 172 | 20 | 29 141 | **107 923** | **133** | **4,777 s** *(2,278 + 2,498)* |
+| macOS chiffré 3 Gio — Connexion | **471** / 2 505 | 0 | 53 650 | **197 814** | **245** | 42,106 s *(saisie incluse)* |
+| macOS chiffré 3 Gio — Session | **529** / 2 447 | 0 | 57 081 | **234 495** | **284** | — |
+
+Observations clés sur `50502334704` :
+- **Nouveau record de démarrage UEFI en `4,853 s`** (et BIOS 384 Mio en `4,777 s`, BIOS 1 Gio en `5,169 s`) : **−1,054 s (−17,8 %)** par rapport à `0.5.0-beta.1` (`5,907 s`), franchissant la barre des 5 secondes et dépassant l’objectif de −15 %.
+- **Nouveau record mémoire Windows UEFI 4 Gio à `625 Mio utilisés`** (`picom` actif) : **−54 Mio utilisés** par rapport à `0.5.0-beta.1` (`679 Mio` sans `picom`), avec `0 Mio` d’échange.
+- **Session macOS chiffrée 3 Gio à `529 Mio utilisés`** : **−20 Mio utilisés** et **−38,0 Mio PSS graphique** par rapport à `0.5.0-beta.1` (`549 Mio` / `272,5 Mio`), `0 Mio` d’échange.
+- **Windows 11 au repos sous Xvfb à `103,4 Mio`** : **−23,8 Mio (−18,7 %)** par rapport à `0.5.0-beta.1` (`127,2 Mio`).

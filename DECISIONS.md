@@ -117,3 +117,15 @@ Le profil Lite utilise déjà le fond Lynx. Son script reste identique. Pour ret
 - **Intelligence locale sans IA cloud ni démon résident** : toutes les fonctions intelligentes (classement adaptatif par fréquence dans `linxos-lanceur`, fichiers récents, pourcentages/couleurs/horloges/mots de passe/UUID dans `linxos-calcul-mode`, conseils matériels `linxos-assistant`, règles TOML `linxos-regles-fenetres`, règle `udev` `85-linxos-alimentation.rules` opt-in) s’exécutent à la demande à **0 Kio au repos**, sans aucun service Python ni accès réseau.
 - **Pré-cache `setupcon --save-only` et miroir CI ECR** : `setupcon --save-only` a été ajouté dans le chroot, mais `console-setup.service` reste mesuré à `598–713 ms` dans QEMU `49900600504` (gain non attribuable à cette seule étape, consigné honnêtement dans `AUDIT.md`). Dans `.github/workflows/apercu.yml`, l’image `rust:1-trixie` passe sur `public.ecr.aws/docker/library/rust:1-trixie` pour éliminer les erreurs `429 Too Many Requests` de Docker Hub sur les runners GitHub Actions.
 
+### Vague 4 — Centre de notifications + Calendrier Fluent C/GTK3, finitions CSS et coins chauds Expert (`sprint-v4`)
+
+- **Extension de `linxos-rapide` avec `--notifications` (C + GTK3, zéro binaire supplémentaire)** :
+  - *Choix* : intégrer le Centre de notifications et le Calendrier interactif (`GtkCalendar`) directement dans `paquets/sources/linxos-rapide-win.c` sous l’option `--notifications`, en deux cartes Fluent arrondies séparées par un interstice transparent, avec bascule *Ne pas déranger*, bouton *Tout effacer*, historique défilable et thème clair/sombre automatique (`#0067c0` / `#4cc2ff`).
+  - *Raison* : élimine les artefacts de coins noirs de Rofi sous `xrender`, apporte un vrai calendrier Windows 11 cliquable à **0 Kio au repos / 12 Mo PSS ouvert**, et conserve le repli Rofi (`--rofi`) sur demande ou hors Windows 11.
+- **Finitions GTK3 des panneaux (`css_panneau()`), onglets Thunar et nom `Centre de contrôle`** :
+  - *Choix* : injecter un CSS ciblé et borné dans `~/.config/gtk-3.0/gtk.css` par profil (filet supérieur 1 px + pilules de survol arrondies pour Windows 11 ; ombre discrète de lisibilité sur la barre transparente macOS + pilules sur les docks macOS/Expert), activer les onglets natifs de Thunar par défaut (`misc-open-new-window-as-tab`), et fournir un `.desktop` `NoDisplay=true` (`StartupWMClass=linxos-verre`, `Name=Centre de contrôle`) pour `rust-glass`.
+  - *Raison* : amélioration nette de la fidélité visuelle à **0 Kio RAM** et **0 octet ISO**.
+- **Coins chauds Expert opt-in en C/Xlib pur (`linxos-coins`)** :
+  - *Choix* : binaire C/Xlib pur `/usr/libexec/linxos/linxos-coins` (nom de 12 caractères ≤ 15 pour `/proc/<pid>/comm`), **désactivé par défaut (0 Kio)**, consommant **341 Kio PSS** une fois activé depuis le Centre Expert ou la palette (`linxos-coins-chauds`), ignorant automatiquement les fenêtres `_NET_WM_STATE_FULLSCREEN` (jeux/MPV) et rechargeable via `SIGHUP`.
+  - *Alternative écartée* : `xdotool behave_screen_edge` (non installé, plus lourd) ou démon Python permanent (interdit par les principes du projet).
+

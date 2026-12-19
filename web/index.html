@@ -179,12 +179,12 @@
       <img src="img/5-windows-demarrer.png" alt="Interface Windows 11 de Lynx OS : barre des tâches centrée et menu Démarrer ouvert" width="1920" height="1080">
       <div>
         <h3>Windows 11</h3>
-        <span class="ram">104,5 Mio PSS (session au repos)</span>
+        <span class="ram">103,4 Mio PSS (session au repos)</span>
         <ul>
-          <li><b>Barre des tâches centrée</b> avec boutons <b>Réglages rapides</b> &amp; <b>Notifications</b>, menu Démarrer en grille (<b>zéro menu GNOME</b>, vue Récents locale, calculs directs, zéro pub)</li>
-          <li><b>Réglages rapides Fluent natifs (C/GTK3, Win+A)</b> : tuiles 3×3, curseurs volume &amp; luminosité, batterie/énergie (0 Kio au repos)</li>
+          <li><b>Barre des tâches centrée</b> avec filet Fluent 1 px, boutons <b>Réglages rapides</b> &amp; <b>Notifications</b> et menu Démarrer en grille (<b>zéro menu GNOME</b>, vue Récents locale, calculs directs, zéro pub)</li>
+          <li><b>Réglages rapides &amp; Centre de notifications + Calendrier Fluent natifs (C/GTK3, Win+A / Win+N)</b> : tuiles 3×3 avec SSID Wi-Fi, curseurs volume &amp; luminosité, notifications + calendrier interactif (0 Kio au repos)</li>
           <li><b>Vue des tâches dédiée (Win+Tab) &amp; Snap Layouts</b> : fenêtres et bureaux en Xlib natif, grille 2 colonnes Fluent Win+Z, Win+flèches</li>
-          <li><b>Bureaux virtuels &amp; notifications</b> : Win+Ctrl+D/F4, Centre de notifications Win+N, Win+., Win+Maj+S</li>
+          <li><b>Explorateur à onglets &amp; bureaux virtuels</b> : onglets Thunar natifs, Win+Ctrl+D/F4, Win+., Win+Maj+S</li>
           <li>Icônes We10X, thème Fluent clair, sombre (avec fond <b>Dark Bloom</b> automatique) ou <b>automatique</b></li>
         </ul>
       </div>
@@ -194,12 +194,12 @@
       <img src="img/6-macos.png" alt="Interface macOS Tahoe de Lynx OS : barre de menus transparente en haut, dock verre en bas" width="1920" height="1080" loading="lazy">
       <div>
         <h3>macOS Tahoe</h3>
-        <span class="ram">120,5 Mio PSS (session au repos)</span>
+        <span class="ram">121,2 Mio PSS (session au repos)</span>
         <ul>
-          <li><b>Barre de menus globale transparente</b>, menu logo (avec Mises à jour) et <b>dock Liquid Glass</b> clair/sombre intégré</li>
+          <li><b>Barre de menus globale transparente</b> avec ombre de lisibilité, menu logo (avec Mises à jour) et <b>dock Liquid Glass</b> clair/sombre intégré</li>
           <li><b>Centre de contrôle rust-glass</b> (clair lumineux &amp; sombre, curseurs volume/luminosité, énergie) sur GPU Vulkan avec repli Rofi</li>
           <li><b>Spotlight intelligent hors ligne</b> (Super+Espace) : classement adaptatif, fichiers récents, calculs, couleurs, fuseaux, mots de passe, UUID</li>
-          <li><b>Mission Control</b> (Ctrl+Haut, bureaux &amp; fenêtres ouvertes), disposition Ctrl+Cmd+flèches, boutons à gauche, Cmd+²</li>
+          <li><b>Mission Control</b> (Ctrl+Haut, bureaux &amp; fenêtres ouvertes), onglets Fichiers, disposition Ctrl+Cmd+flèches, boutons à gauche, Cmd+²</li>
           <li>Icônes et thème MacTahoe en mode clair, sombre (avec fond nocturne <b>Tahoe Night</b>) ou <b>automatique</b></li>
         </ul>
       </div>
@@ -209,11 +209,11 @@
       <img src="img/2-expert-activites.png" alt="Interface Expert de Lynx OS : vue Activités avec recherche d'applications" width="1920" height="1080" loading="lazy">
       <div>
         <h3>Expert</h3>
-        <span class="ram">99,6 Mio PSS (session au repos)</span>
+        <span class="ram">99,1 Mio PSS (session au repos)</span>
         <ul>
-          <li>Barre du haut <b>Activités</b>, dock, icônes Qogir Dark, bureaux virtuels (Super+1…4)</li>
+          <li>Barre du haut <b>Activités</b>, dock, icônes Qogir Dark, bureaux virtuels (Super+1…4) et <b>coins chauds opt-in</b> (341 Kio)</li>
           <li><b>Palette universelle</b> (Super+Maj+P) : commandes, calculs/couleurs/fuseaux/mots de passe, fichiers récents, snippets (Super+Maj+K), routines TOML (Super+Maj+A)</li>
-          <li><b>Mosaïque, règles &amp; espaces</b> : Super+T, grille, règles TOML par application, sauvegarde d'espaces, terminal déroulant (Super+²)</li>
+          <li><b>Mosaïque, règles &amp; espaces</b> : Super+T, grille, règles TOML par application, sauvegarde d'espaces, terminal déroulant à profils <code>dev</code>/<code>cyber</code> (Super+²)</li>
           <li><b>Cockpit Expert &amp; Assistant</b> : profils réseau Maison/Bureau/Public, sécurité en direct, conteneurs/VM (Podman, Distrobox, Quickemu, Kali), restauration fichier Btrfs</li>
           <li><b>Outils Expert</b> en option : nmap, tshark, hashcat, sqlmap, gcc, Python, Node.js, PostgreSQL, QEMU, podman…</li>
         </ul>
@@ -224,7 +224,7 @@
       <img src="img/8-lite-fenetre.png" alt="Interface Lite de Lynx OS : bureau Enlightenment minimal avec une fenêtre de fichiers" width="1920" height="1080" loading="lazy">
       <div>
         <h3>Lite</h3>
-        <span class="ram">74,4 Mio PSS (session au repos)</span>
+        <span class="ram">74,5 Mio PSS (session au repos)</span>
         <ul>
           <li><b>Enlightenment + Conflux</b> : léger, sans dock, identité préservée</li>
           <li>Pour les très vieux PC et les petites configurations</li>
@@ -252,6 +252,8 @@
         <figcaption><b>Menu Démarrer</b> · Brave Origin et ArtCraft en première rangée · <a href="img/5q-windows-demarrer-sombre.png">Mode sombre</a></figcaption></figure>
       <figure><a href="img/5d-windows-reglages-rapides.png"><img src="img/5d-windows-reglages-rapides.png" alt="Centre de réglages rapides Fluent natif sur le bureau Windows 11" width="1920" height="1080" loading="lazy"></a>
         <figcaption><b>Réglages rapides Fluent (Win+A)</b> · C/GTK3 natif 3×3 + curseurs · <a href="img/5r-windows-reglages-sombre.png">Mode sombre Dark Bloom</a> · <a href="img/5t-windows-vue-taches.png">Vue des tâches Win+Tab</a> · <a href="img/5l-windows-dispositions.png">Snap Layouts Win+Z</a></figcaption></figure>
+      <figure><a href="img/5s-windows-notifications.png"><img src="img/5s-windows-notifications.png" alt="Centre de notifications et Calendrier Fluent natif C/GTK3 sur le bureau Windows 11" width="1920" height="1080" loading="lazy"></a>
+        <figcaption><b>Notifications &amp; Calendrier Fluent (Win+N)</b> · Deux cartes C/GTK3 natives · <a href="img/5u-windows-notifications-sombre.png">Mode sombre Dark Bloom</a></figcaption></figure>
       <figure><a href="img/6b-macos-spotlight.png"><img src="img/6b-macos-spotlight.png" alt="Saisie du calcul 2*(3+4) dans Spotlight" width="1920" height="1080" loading="lazy"></a>
         <figcaption><b>Intelligence locale hors ligne</b> · Calculs, %, couleurs, fuseaux, mots de passe, UUID et fichiers récents · <a href="img/6k-macos-mission-control.png">Mission Control</a> · <a href="img/6c-macos-menu-logo.png">Menu logo</a></figcaption></figure>
       <figure><a href="img/6i-macos-verre.png"><img src="img/6i-macos-verre.png" alt="Centre de contrôle rust-glass dans le profil macOS" width="1920" height="1080" loading="lazy"></a>
@@ -275,12 +277,12 @@
     <h2>Léger, et mesuré</h2>
     <p class="intro">Mémoire des processus de la session au repos. Chaque programme compte pour sa part des pages partagées (PSS).</p>
     <div class="barres">
-      <div class="barre"><span class="nom">Lite</span><div class="piste"><div class="valeur" style="width:62%"></div></div><span class="mo">74,4 Mio</span></div>
-      <div class="barre"><span class="nom">Expert</span><div class="piste"><div class="valeur" style="width:83%"></div></div><span class="mo">99,6 Mio</span></div>
-      <div class="barre"><span class="nom">Windows 11</span><div class="piste"><div class="valeur" style="width:87%"></div></div><span class="mo">104,5 Mio</span></div>
-      <div class="barre"><span class="nom">macOS Tahoe</span><div class="piste"><div class="valeur" style="width:100%"></div></div><span class="mo">120,5 Mio</span></div>
+      <div class="barre"><span class="nom">Lite</span><div class="piste"><div class="valeur" style="width:61%"></div></div><span class="mo">74,5 Mio</span></div>
+      <div class="barre"><span class="nom">Expert</span><div class="piste"><div class="valeur" style="width:82%"></div></div><span class="mo">99,1 Mio</span></div>
+      <div class="barre"><span class="nom">Windows 11</span><div class="piste"><div class="valeur" style="width:85%"></div></div><span class="mo">103,4 Mio</span></div>
+      <div class="barre"><span class="nom">macOS Tahoe</span><div class="piste"><div class="valeur" style="width:100%"></div></div><span class="mo">121,2 Mio</span></div>
     </div>
-    <p class="note">Mesure sous Xvfb, serveur graphique exclu (branche de développement, démarrage UEFI 5,088 s). Le système complet utilise davantage de mémoire. <a href="https://github.com/Joss943/linxos/actions/runs/50493543224">Consulter le test</a></p>
+    <p class="note">Mesure sous Xvfb, serveur graphique exclu (branche de développement, démarrage UEFI 4,853 s). Le système complet utilise davantage de mémoire. <a href="https://github.com/Joss943/linxos/actions/runs/50500246286">Consulter le test</a></p>
   </div>
 </section>
 
