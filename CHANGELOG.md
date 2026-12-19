@@ -1,6 +1,6 @@
 # Notes de version
 
-## Non publié (branche `review` — Vague 7, `81c116a`) · 19 décembre 2026
+## [0.5.0 bêta 4](https://github.com/Joss943/linxos/releases/tag/0.5.0-beta.4) · 19 décembre 2026 (Vague 7, `81c116a`)
 
 ### Launchpad / Applications, Activités Expert, Quick Look unifié et passe RAM — Vague 7 (0 Kio repos, +0 octet ISO)
 
