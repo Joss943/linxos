@@ -7,7 +7,13 @@ gnupg
 htop
 btop
 fastfetch
+ripgrep
+fd-find
+smartmontools
+nvme-cli
+poppler-utils
 zstd
 unzip
 p7zip-full
+file
 gamemode

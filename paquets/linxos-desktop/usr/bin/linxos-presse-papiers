@@ -1,15 +1,92 @@
-#!/bin/sh
-# Lynx OS (interface Windows 11) : Win+V, historique du presse-papiers.
-# Désactivé par défaut, comme sur Windows : le premier Win+V l'active (~12 Mo),
-# puis il démarre avec la session. Rien ne tourne tant qu'il n'est pas activé.
-if pgrep -u "$(id -u)" -x xfce4-clipman >/dev/null; then
-  exec xfce4-clipman-history
-fi
+#!/bin/bash
+# Lynx OS : historique du presse-papiers configurable et ultra-léger (linxos-clipd, < 1 Mo).
+# Utilisable sur Windows 11 (Win+V), Expert (Super+Maj+V) et macOS (Cmd+Maj+V).
+# Opt-in : aucun démon au repos tant que l'utilisateur ne l'active pas.
+#   linxos-presse-papiers             ouvre l'historique (ou l'active au premier appui)
+#   linxos-presse-papiers --effacer   vide immédiatement l'historique (vie privée)
+#   linxos-presse-papiers --desactiver arrête linxos-clipd et retire le lancement auto
+set -u
 CONF="$HOME/.config/linxos"; mkdir -p "$CONF"
-touch "$CONF/historique-presse-papiers"
-a="$HOME/.config/autostart/xfce4-clipman-plugin-autostart.desktop"; mkdir -p "${a%/*}"
-printf '[Desktop Entry]\nType=Application\nName=Presse-papiers\nExec=xfce4-clipman\nNoDisplay=true\n' > "$a"
-setsid xfce4-clipman >/dev/null 2>&1 &
-gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications \
-  --method org.freedesktop.Notifications.Notify Lynx 0 edit-paste "Historique du presse-papiers activé" \
-  "Ce que tu copies est maintenant gardé. Win+V affiche l'historique." '[]' '{}' 5000 >/dev/null 2>&1 || true
+RUN="${XDG_RUNTIME_DIR:-/tmp}"
+FICHIER="$RUN/linxos-clips-$(id -u)"
+AUTO="$HOME/.config/autostart/linxos-clipd.desktop"
+
+notifier() {
+  gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications \
+    --method org.freedesktop.Notifications.Notify Lynx 0 edit-paste "$1" "$2" '[]' '{}' 4000 >/dev/null 2>&1 || true
+}
+
+case "${1:-}" in
+  --effacer)
+    if pgrep -u "$(id -u)" -x linxos-clipd >/dev/null 2>&1; then
+      pkill -USR1 -u "$(id -u)" -x linxos-clipd 2>/dev/null || true
+    else
+      : > "$FICHIER" 2>/dev/null || true
+      printf '' | xclip -selection clipboard >/dev/null 2>&1 || true
+    fi
+    notifier "Presse-papiers effacé" "L'historique en mémoire a été vidé."
+    exit 0 ;;
+  --desactiver)
+    rm -f "$CONF/historique-presse-papiers" "$AUTO" "$FICHIER"
+    pkill -u "$(id -u)" -x linxos-clipd 2>/dev/null || true
+    pkill -u "$(id -u)" -x xfce4-clipman 2>/dev/null || true
+    notifier "Historique du presse-papiers" "Désactivé : aucun processus en arrière-plan."
+    exit 0 ;;
+esac
+
+pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
+
+# Activation au premier appel si inactif
+if ! pgrep -u "$(id -u)" -x linxos-clipd >/dev/null; then
+  touch "$CONF/historique-presse-papiers"
+  mkdir -p "${AUTO%/*}"
+  printf '[Desktop Entry]\nType=Application\nName=Historique du presse-papiers\nExec=/usr/libexec/linxos/linxos-clipd\nNoDisplay=true\n' > "$AUTO"
+  pkill -u "$(id -u)" -x xfce4-clipman 2>/dev/null || true
+  setsid /usr/libexec/linxos/linxos-clipd >/dev/null 2>&1 &
+  notifier "Historique du presse-papiers activé" "Les éléments copiés sont conservés en RAM uniquement (effacés à l'arrêt)."
+  exit 0
+fi
+
+# Style clair ou sombre selon l'interface active
+I=$(cat "$CONF/interface" 2>/dev/null || echo expert)
+VAR=$(cat "$CONF/variante-appliquee" 2>/dev/null || echo clair)
+THEME_STR='window { width: 520px; } listview { lines: 10; }'
+if [ "$I" = expert ] || [ "$VAR" = sombre ]; then
+  THEME_STR="$THEME_STR * { text-color: #f0f0f5; } mainbox { background-color: #1e1e26f2; border-color: #ffffff22; } element selected { background-color: #4c8dff38; }"
+else
+  THEME_STR="$THEME_STR * { text-color: #1b1b1f; } mainbox { background-color: #f5f5f7f5; border-color: #0000001f; } element selected { background-color: #0067c022; }"
+fi
+
+mapfile -t LIGNES < "$FICHIER" 2>/dev/null || LIGNES=()
+MENU=()
+for idx in "${!LIGNES[@]}"; do
+  apercu="${LIGNES[$idx]//\\n/ ⏎ }"
+  apercu="${apercu//\\t/  }"
+  apercu="${apercu//\\\\/\\}"
+  [ ${#apercu} -gt 92 ] && apercu="${apercu:0:91}…"
+  MENU+=("$apercu")
+done
+MENU+=("— Effacer tout l'historique")
+MENU+=("— Désactiver l'historique (0 Mo)")
+
+sel=$(printf '%s\n' "${MENU[@]}" | rofi -dmenu -i -p "Presse-papiers" -no-custom -format i \
+  -theme /usr/share/linxos/rofi/palette.rasi -theme-str "$THEME_STR" \
+  -kb-cancel "Escape,Control+g,Super_L,Super_R") || exit 0
+[[ "$sel" =~ ^[0-9]+$ ]] || exit 0
+
+nb=${#LIGNES[@]}
+if [ "$sel" -eq "$nb" ]; then
+  exec "$0" --effacer
+elif [ "$sel" -eq $((nb + 1)) ]; then
+  exec "$0" --desactiver
+elif [ "$sel" -lt "$nb" ]; then
+  brut="${LIGNES[$sel]}"
+  # Restaurer \n, \t et \\ sans interprétation shell
+  python3 -c 'import sys; s=sys.argv[1]; out=[]; i=0
+while i<len(s):
+  if s[i]=="\\" and i+1<len(s):
+    n=s[i+1]; out.append("\n" if n=="n" else "\t" if n=="t" else "\\"); i+=2
+  else: out.append(s[i]); i+=1
+sys.stdout.write("".join(out))' "$brut" | xclip -selection clipboard
+fi
+exit 0

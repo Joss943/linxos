@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Gestionnaire de démarrage
+Name[en]=Startup Manager
+Comment=Activer ou désactiver les applications au démarrage et mesurer le temps de boot
+Comment[en]=Manage startup applications and inspect boot time
+Exec=/usr/bin/linxos-demarrage
+Icon=preferences-system-session
+Categories=System;Settings;
+Keywords=demarrage;boot;autostart;lancement;rapide;

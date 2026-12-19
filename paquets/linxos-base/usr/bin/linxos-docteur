@@ -5,6 +5,34 @@
 #   linxos-docteur --rapport    (administrateur, chaque mois) vérification du disque et
 #                               bilan enregistré dans /var/log/linxos/rapport-sante.txt
 set -uo pipefail
+case "${1:-}" in
+  --etat|--materiel|--securite|--disque|--batterie|--journaux-anciens|--ports|--historique|--export|--help)
+    exec /usr/libexec/linxos/linxos-diagnostic "$@" ;;
+  --reparer-chroot)
+    cat <<'CHROOT'
+=== Réparation guidée Lynx OS (chroot Btrfs / GRUB / initramfs) ===
+
+1. Depuis la clé USB de secours ou un terminal de récupération, identifie la partition Btrfs « lynx » :
+     lsblk -f
+2. Monte le sous-volume système @ et les systèmes virtuels :
+     sudo mount -o subvol=@ /dev/sdX3 /mnt
+     for d in dev dev/pts proc sys run; do sudo mount --bind /$d /mnt/$d; done
+     # En UEFI, monte aussi la partition EFI :
+     sudo mount /dev/sdX2 /mnt/boot/efi
+3. Entre dans le système installé :
+     sudo chroot /mnt /bin/bash
+4. Commandes utiles dans le chroot :
+   • Réparer les paquets cassés :     dpkg --configure -a && apt-get -f install
+   • Reconstruire l'initramfs :       update-initramfs -u -k all
+   • Réinstaller GRUB (UEFI) :        grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=lynx
+   • Réinstaller GRUB (BIOS) :        grub-install --target=i386-pc /dev/sdX
+   • Mettre à jour le menu GRUB :     grub-mkconfig -o /boot/grub/grub.cfg
+   • Revenir sur un instantané :      /usr/sbin/linxos-instantane lister
+5. Quitte puis démonte proprement :
+     exit && sudo umount -R /mnt && sudo reboot
+CHROOT
+    exit 0 ;;
+esac
 export LC_ALL=C.UTF-8
 MODE=${1:-}
 CORRECTIFS=()
@@ -85,6 +113,15 @@ if resolvectl status 2>/dev/null | grep -qi '+DNSOverTLS\|DNSOverTLS.*opportunis
 fi
 if [ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" = yes ]; then bon "Heure synchronisée"
 else alerte "Heure non synchronisée" heure; fi
+# Dépannage rapide des problèmes fréquents : blocage logiciel Wi-Fi et son PipeWire
+if grep -qsx 1 /sys/class/rfkill/rfkill*/soft 2>/dev/null; then
+  alerte "Une radio Wi-Fi ou Bluetooth est bloquée logiciellement (rfkill)" wifi
+fi
+if [ "$(id -u)" != 0 ] && command -v systemctl >/dev/null 2>&1 && systemctl --user list-unit-files pipewire.service >/dev/null 2>&1; then
+  if [ "$(systemctl --user is-active pipewire.service 2>/dev/null || true)" = failed ]; then
+    alerte "Service audio PipeWire en échec" audio
+  fi
+fi
 
 titre "Mémoire"
 total=$(awk '/MemTotal/{printf "%.1f", $2/1048576}' /proc/meminfo)
@@ -105,6 +142,7 @@ if [ "$MODE" = --corriger ]; then
   for c in $uniques; do
     echo; echo "${G}Correctif : $c${N}"
     if [ "$c" = nettoyer ]; then pkexec /usr/sbin/linxos-entretien nettoyer
+    elif [ "$c" = audio ]; then systemctl --user restart pipewire.service pipewire-pulse.service wireplumber.service 2>/dev/null || true
     else pkexec /usr/sbin/linxos-entretien corriger "$c"; fi
   done
 else

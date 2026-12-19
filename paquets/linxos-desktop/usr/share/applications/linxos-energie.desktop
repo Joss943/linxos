@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Modes d'alimentation
+Name[en]=Power Modes
+Comment=Basculer entre Performances, Équilibré et Économie d'énergie
+Comment[en]=Switch between Performance, Balanced and Power Saver
+Exec=/usr/bin/linxos-energie menu
+Icon=battery
+Categories=System;Settings;
+Keywords=energie;batterie;alimentation;performance;economie;

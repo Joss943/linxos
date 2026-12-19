@@ -9,4 +9,8 @@ exec dbus-run-session -- sh -c '
   xset s off -dpms 2>/dev/null   # jamais d écran noir pendant la copie
   xfwm4 --compositor=off --sm-client-disable >/dev/null 2>&1 &
   sleep 1
-  while :; do /usr/libexec/linxos/installateur; sleep 1; done'
+  while :; do
+    /usr/libexec/linxos/installateur
+    [ -f /run/linxos-installe-ok ] && break
+    sleep 1
+  done'

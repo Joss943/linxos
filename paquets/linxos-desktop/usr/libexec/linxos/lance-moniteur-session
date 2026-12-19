@@ -1,0 +1,4 @@
+#!/bin/sh
+# Le profil automatique concerne uniquement la session Xfce.
+[ "${XDG_CURRENT_DESKTOP:-}" = LinX-Lite ] && exit 0
+exec /usr/bin/linxos-interface --moniteur session

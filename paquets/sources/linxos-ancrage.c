@@ -314,23 +314,119 @@ static void ecran(Window w, const char *sens) {
     activer(w);
 }
 
+static long marge_mosaique(void) {
+    const char *h = getenv("HOME");
+    if (!h) return 0;
+    char p[512], b[32];
+    snprintf(p, sizeof p, "%s/.config/linxos/mosaique-marge", h);
+    FILE *f = fopen(p, "r");
+    if (!f) return 0;
+    long g = 0;
+    if (fgets(b, sizeof b, f)) g = atol(b);
+    fclose(f);
+    if (g < 0) g = 0;
+    if (g > 32) g = 32;
+    return g;
+}
+
 static void mosaique(void) {
     Window l[64]; int n = fenetres_bureau(l, 64), i;
     Window a = fenetre_active(); Rect e, r;
+    long g = marge_mosaique();
     if (n == 0) return;
     /* La fenêtre active en premier (principale) */
     for (i = 1; i < n; i++) if (l[i] == a) { l[i] = l[0]; l[0] = a; break; }
     e = zone_travail(cadre(l[0]));
-    if (n == 1) { placer(l[0], e); activer(l[0]); return; }
-    r.x = e.x; r.y = e.y; r.w = e.w / 2; r.h = e.h;
+    if (n == 1) {
+        r.x = e.x + g; r.y = e.y + g; r.w = e.w - 2 * g; r.h = e.h - 2 * g;
+        placer(l[0], r); activer(l[0]); return;
+    }
+    long lw = (e.w - 3 * g) / 2;
+    r.x = e.x + g; r.y = e.y + g; r.w = lw; r.h = e.h - 2 * g;
     placer(l[0], r);
     for (i = 1; i < n; i++) {
-        long h = e.h / (n - 1);
-        r.x = e.x + e.w / 2; r.w = e.w - e.w / 2;
-        r.y = e.y + (i - 1) * h; r.h = (i == n - 1) ? e.h - (i - 1) * h : h;
+        long pile_h = e.h - (n) * g;
+        long h = pile_h / (n - 1);
+        r.x = e.x + 2 * g + lw; r.w = e.w - 3 * g - lw;
+        r.y = e.y + g + (i - 1) * (h + g);
+        r.h = (i == n - 1) ? (e.y + e.h - g - r.y) : h;
         placer(l[i], r);
     }
     activer(l[0]);
+}
+
+static void grille(void) {
+    Window l[64]; int n = fenetres_bureau(l, 64), i;
+    Window a = fenetre_active(); Rect e, r;
+    long g = marge_mosaique();
+    if (n == 0) return;
+    for (i = 1; i < n; i++) if (l[i] == a) { l[i] = l[0]; l[0] = a; break; }
+    e = zone_travail(cadre(l[0]));
+    if (n == 1) {
+        r.x = e.x + g; r.y = e.y + g; r.w = e.w - 2 * g; r.h = e.h - 2 * g;
+        placer(l[0], r); activer(l[0]); return;
+    }
+    int cols = (n <= 4) ? 2 : 3;
+    int rows = (n + cols - 1) / cols;
+    long cell_h = (e.h - (rows + 1) * g) / rows;
+    for (i = 0; i < n; i++) {
+        int row = i / cols, col = i % cols;
+        int dans_ligne = (row == rows - 1) ? (n - row * cols) : cols;
+        long cell_w = (e.w - (dans_ligne + 1) * g) / dans_ligne;
+        r.x = e.x + g + col * (cell_w + g);
+        r.w = (col == dans_ligne - 1) ? (e.x + e.w - g - r.x) : cell_w;
+        r.y = e.y + g + row * (cell_h + g);
+        r.h = (row == rows - 1) ? (e.y + e.h - g - r.y) : cell_h;
+        placer(l[i], r);
+    }
+    activer(l[0]);
+}
+
+static void colonnes(void) {
+    Window l[64]; int n = fenetres_bureau(l, 64), i;
+    Window a = fenetre_active(); Rect e, r;
+    long g = marge_mosaique();
+    if (n == 0) return;
+    for (i = 1; i < n; i++) if (l[i] == a) { l[i] = l[0]; l[0] = a; break; }
+    e = zone_travail(cadre(l[0]));
+    long col_w = (e.w - (n + 1) * g) / n;
+    for (i = 0; i < n; i++) {
+        r.x = e.x + g + i * (col_w + g);
+        r.w = (i == n - 1) ? (e.x + e.w - g - r.x) : col_w;
+        r.y = e.y + g;
+        r.h = e.h - 2 * g;
+        placer(l[i], r);
+    }
+    activer(l[0]);
+}
+
+static void mode_focus(Window w) {
+    Rect e = zone_travail(cadre(w)), r;
+    if (!strcmp(zone_de(w), "libre")) memoriser(w);
+    r.w = e.w * 74 / 100;
+    r.h = e.h * 86 / 100;
+    r.x = e.x + (e.w - r.w) / 2;
+    r.y = e.y + (e.h - r.h) / 2;
+    placer(w, r);
+    activer(w);
+}
+
+static void etat_bureau(void) {
+    Window l[64]; int n = fenetres_bureau(l, 64), i;
+    for (i = 0; i < n; i++) {
+        Window w = l[i];
+        XClassHint ch = {NULL, NULL};
+        const char *cls = "inconnu";
+        if (XGetClassHint(d, w, &ch)) {
+            if (ch.res_class && *ch.res_class) cls = ch.res_class;
+            else if (ch.res_name && *ch.res_name) cls = ch.res_name;
+        }
+        long pid = 0;
+        lire_longs(w, "_NET_WM_PID", XA_CARDINAL, &pid, 1);
+        printf("0x%lx\t%s\t%s\t%ld\n", (unsigned long)w, cls, zone_de(w), pid);
+        if (ch.res_name) XFree(ch.res_name);
+        if (ch.res_class) XFree(ch.res_class);
+    }
 }
 
 static void reduire_autres(void) {
@@ -352,18 +448,62 @@ static void autres(Window sauf) {
     }
 }
 
+static void toutes_fenetres(void) {
+    long liste[512], b; long n, i;
+    n = lire_longs(root, "_NET_CLIENT_LIST_STACKING", XA_WINDOW, liste, 512);
+    for (i = n - 1; i >= 0; i--) {
+        Window w = (Window)liste[i];
+        Atom t; int f; unsigned long nn, r; unsigned char *p = NULL;
+        char titre[200] = "";
+        const char *cls = "inconnu";
+        XClassHint ch = {NULL, NULL};
+        if (!est_normale(w)) continue;
+        b = 0;
+        if (lire_longs(w, "_NET_WM_DESKTOP", XA_CARDINAL, &b, 1) == 1 && b == (long)0xFFFFFFFF) b = -1;
+        if (XGetClassHint(d, w, &ch)) {
+            if (ch.res_class && *ch.res_class) cls = ch.res_class;
+            else if (ch.res_name && *ch.res_name) cls = ch.res_name;
+        }
+        if (XGetWindowProperty(d, w, A("_NET_WM_NAME"), 0, 100, False, A("UTF8_STRING"), &t, &f, &nn, &r, &p) == Success && p) {
+            snprintf(titre, sizeof titre, "%s", (char *)p); XFree(p);
+        } else { XTextProperty tp; if (XGetWMName(d, w, &tp) && tp.value) { snprintf(titre, sizeof titre, "%s", (char *)tp.value); XFree(tp.value); } }
+        for (char *c = titre; *c; c++) if (*c == '\t' || *c == '\n') *c = ' ';
+        if (*titre) printf("0x%lx\t%s\t%ld\t%s\n", (unsigned long)w, cls, b, titre);
+        if (ch.res_name) XFree(ch.res_name);
+        if (ch.res_class) XFree(ch.res_class);
+    }
+}
+
+static void activer_fenetre(Window w) {
+    long wb = 0, cb = 0;
+    if (lire_longs(w, "_NET_WM_DESKTOP", XA_CARDINAL, &wb, 1) == 1 && wb >= 0 && wb != (long)0xFFFFFFFF) {
+        lire_longs(root, "_NET_CURRENT_DESKTOP", XA_CARDINAL, &cb, 1);
+        if (wb != cb) {
+            message(root, "_NET_CURRENT_DESKTOP", wb, CurrentTime, 0, 0, 0);
+            XSync(d, False);
+        }
+    }
+    activer(w);
+}
+
 static int erreur_x(Display *dd, XErrorEvent *e) { (void)dd; (void)e; return 0; }
 
 int main(int argc, char **argv) {
     Window w;
-    if (argc < 2) { fprintf(stderr, "usage : linxos-ancrage gauche|droite|haut|bas|zone NOM [ID]|active|autres [ID]|zone-de [ID]\n"); return 2; }
+    if (argc < 2) { fprintf(stderr, "usage : linxos-ancrage gauche|droite|haut|bas|zone NOM [ID]|active|autres [ID]|toutes-fenetres|activer ID|envoyer-bureau ID N|zone-de [ID]\n"); return 2; }
     if (!(d = XOpenDisplay(NULL))) return 1;
     XSetErrorHandler(erreur_x);               /* fenêtre fermée entre-temps : sans plantage */
     root = DefaultRootWindow(d);
 
     if (!strcmp(argv[1], "active")) { w = fenetre_active(); if (!w) return 1; printf("0x%lx\n", (unsigned long)w); }
     else if (!strcmp(argv[1], "autres")) autres(argc > 2 ? lire_id(argv[2]) : fenetre_active());
+    else if (!strcmp(argv[1], "toutes-fenetres")) toutes_fenetres();
+    else if (!strcmp(argv[1], "activer") && argc > 2) { w = lire_id(argv[2]); if (w) activer_fenetre(w); }
+    else if (!strcmp(argv[1], "envoyer-bureau") && argc > 3) { w = lire_id(argv[2]); if (w) message(w, "_NET_WM_DESKTOP", atol(argv[3]), 2, 0, 0, 0); }
     else if (!strcmp(argv[1], "mosaique")) mosaique();
+    else if (!strcmp(argv[1], "grille")) grille();
+    else if (!strcmp(argv[1], "colonnes")) colonnes();
+    else if (!strcmp(argv[1], "etat-bureau")) etat_bureau();
     else if (!strcmp(argv[1], "bureau") && argc > 2) message(root, "_NET_CURRENT_DESKTOP", atol(argv[2]), CurrentTime, 0, 0, 0);
     else if (!strcmp(argv[1], "bureau-courant")) { long b = 0; lire_longs(root, "_NET_CURRENT_DESKTOP", XA_CARDINAL, &b, 1); printf("%ld\n", b); }
     else if (!strcmp(argv[1], "reduire-autres")) reduire_autres();
@@ -372,6 +512,7 @@ int main(int argc, char **argv) {
         w = argc > i ? lire_id(argv[i]) : fenetre_active();
         if (!w || !est_normale(w)) { XCloseDisplay(d); return 1; }
         if (!strcmp(argv[1], "zone-de")) puts(zone_de(w));
+        else if (!strcmp(argv[1], "focus")) mode_focus(w);
         else if (!strcmp(argv[1], "zone") && argc > 2) zone(w, argv[2]);
         else if (!strcmp(argv[1], "ecran") && argc > 2) ecran(w, argv[2]);
         else if (!strcmp(argv[1], "gauche") || !strcmp(argv[1], "droite") || !strcmp(argv[1], "haut") || !strcmp(argv[1], "bas"))

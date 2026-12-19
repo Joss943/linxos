@@ -1,0 +1,143 @@
+#!/usr/bin/python3
+"""Lynx OS : règles de fenêtres déclaratives par application (TOML, 0 Mo au repos).
+
+Associe une classe d'application (ex. xfce4-terminal, brave-origin, thunar) à un
+bureau virtuel (1..N) et/ou une zone d'ancrage (gauche, droite, focus, plein…).
+
+  linxos-regles-fenetres --init         crée ~/.config/linxos/regles-fenetres.toml
+  linxos-regles-fenetres --lister       affiche les règles configurées
+  linxos-regles-fenetres --appliquer    applique les règles aux fenêtres ouvertes
+"""
+import argparse
+import os
+import subprocess
+import sys
+import tomllib
+
+CONF = os.path.join(os.environ.get("HOME", "/root"), ".config", "linxos")
+FICHIER = os.path.join(CONF, "regles-fenetres.toml")
+
+EXEMPLE_TOML = """# Lynx OS : règles de placement de fenêtres par application
+# Appliquées via « linxos-regles-fenetres --appliquer » (ou Super+Maj+R sous Expert).
+
+[[regle]]
+classe = "xfce4-terminal"
+bureau = 2
+zone = "droite"
+
+[[regle]]
+classe = "brave-origin"
+bureau = 1
+zone = "plein"
+
+[[regle]]
+classe = "mousepad"
+zone = "gauche"
+"""
+
+
+def charger():
+    if not os.path.isfile(FICHIER):
+        return []
+    try:
+        with open(FICHIER, "rb") as f:
+            data = tomllib.load(f)
+        return [r for r in data.get("regle", []) if isinstance(r, dict) and r.get("classe")]
+    except (OSError, tomllib.TOMLDecodeError) as e:
+        print(f"Erreur lecture {FICHIER} : {e}", file=sys.stderr)
+        return []
+
+
+def appliquer():
+    regles = charger()
+    if not regles:
+        return 0
+    res = subprocess.run(
+        ["/usr/bin/linxos-ancrage", "toutes-fenetres"],
+        capture_output=True, text=True, check=False
+    )
+    fenetres = []
+    for ligne in res.stdout.splitlines():
+        parts = ligne.split("\t", 3)
+        if len(parts) >= 4 and parts[0].startswith("0x"):
+            fenetres.append((parts[0], parts[1].lower(), parts[3].lower()))
+    nb = 0
+    for r in regles:
+        cible = str(r["classe"]).lower()
+        for hex_id, cls, titre in fenetres:
+            if cible not in cls and cible not in titre:
+                continue
+            if "bureau" in r:
+                try:
+                    b = max(0, int(r["bureau"]) - 1)
+                    subprocess.run(["/usr/bin/linxos-ancrage", "envoyer-bureau", hex_id, str(b)], check=False)
+                except ValueError:
+                    pass
+            if "zone" in r and r["zone"]:
+                subprocess.run(["/usr/bin/linxos-ancrage", "zone", str(r["zone"]), hex_id], check=False)
+            nb += 1
+    if nb:
+        subprocess.run(["notify-send", "-a", "Lynx OS", "-t", "2500",
+                        "Règles de fenêtres", f"{nb} fenêtre(s) organisée(s)."], check=False)
+    else:
+        subprocess.run(["notify-send", "-a", "Lynx OS", "-t", "2500",
+                        "Règles de fenêtres", "Aucune fenêtre ouverte ne correspond aux règles."], check=False)
+    return 0
+
+
+def menu_gui():
+    os.makedirs(CONF, exist_ok=True)
+    if not os.path.exists(FICHIER):
+        with open(FICHIER, "w", encoding="utf-8") as f:
+            f.write(EXEMPLE_TOML)
+    subprocess.run(["pkill", "-u", str(os.getuid()), "-x", "rofi"], check=False)
+    regles = charger()
+    entrees = [
+        "Appliquer les règles aux fenêtres ouvertes",
+        f"Modifier les règles ({FICHIER})",
+    ] + [f"Règle : {r.get('classe')}  →  bureau {r.get('bureau', '-')} · zone {r.get('zone', '-')}" for r in regles]
+    r = subprocess.run(
+        ["rofi", "-dmenu", "-i", "-p", "Règles fenêtres", "-no-custom", "-format", "i",
+         "-theme", "/usr/share/linxos/rofi/palette.rasi",
+         "-kb-cancel", "Escape,Control+g,Super_L,Super_R"],
+        input="\n".join(entrees), text=True, capture_output=True
+    )
+    if r.returncode != 0 or not r.stdout.strip().isdigit():
+        return 0
+    idx = int(r.stdout.strip())
+    if idx == 0:
+        return appliquer()
+    if idx == 1:
+        subprocess.Popen(["mousepad", FICHIER], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return 0
+
+
+def main():
+    p = argparse.ArgumentParser(description="Règles de fenêtres par application Lynx OS (TOML)")
+    p.add_argument("--init", action="store_true", help="Crée un fichier d'exemple TOML")
+    p.add_argument("--lister", action="store_true", help="Liste les règles configurées")
+    p.add_argument("--appliquer", action="store_true", help="Applique les règles aux fenêtres visibles")
+    p.add_argument("--menu", action="store_true", help="Ouvre le menu interactif")
+    args = p.parse_args()
+
+    if args.init:
+        os.makedirs(CONF, exist_ok=True)
+        if not os.path.exists(FICHIER):
+            with open(FICHIER, "w", encoding="utf-8") as f:
+                f.write(EXEMPLE_TOML)
+        print(FICHIER)
+        return 0
+    if args.lister:
+        for r in charger():
+            print(f"{r.get('classe')}\tbureau={r.get('bureau', '-')}\tzone={r.get('zone', '-')}")
+        return 0
+    if args.appliquer:
+        return appliquer()
+    if args.menu or os.environ.get("DISPLAY"):
+        return menu_gui()
+    return appliquer()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

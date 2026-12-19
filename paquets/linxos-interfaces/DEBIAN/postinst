@@ -1,7 +1,7 @@
 #!/bin/sh
 set -e
 if [ "$1" = configure ] && command -v gtk-update-icon-cache >/dev/null 2>&1; then
-  for t in /usr/share/icons/Conflux /usr/share/icons/Sevi* /usr/share/icons/Colloid* /usr/share/icons/Fluent* /usr/share/icons/MacTahoe*; do
+  for t in /usr/share/icons/Conflux /usr/share/icons/Qogir* /usr/share/icons/We10X* /usr/share/icons/Colloid* /usr/share/icons/Fluent* /usr/share/icons/MacTahoe*; do
     [ -f "$t/index.theme" ] && gtk-update-icon-cache -qf "$t" || true
   done
 fi

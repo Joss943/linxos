@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Assistant Lynx OS
+Name[en]=Lynx OS Assistant
+Comment=Recommandations intelligentes hors ligne (RAM, disque, énergie, sécurité)
+Comment[en]=Offline smart recommendations (RAM, disk, power, security)
+Exec=/usr/bin/linxos-assistant
+Icon=help-about
+Categories=System;Utility;
+Keywords=assistant;conseil;optimisation;aide;ram;batterie;

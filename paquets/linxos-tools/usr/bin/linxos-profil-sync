@@ -1,0 +1,185 @@
+#!/bin/bash
+# Lynx OS : export et import hors ligne du profil utilisateur (migration PC à PC sans cloud).
+# Exporte les réglages Lynx (~/.config/linxos/* et raccourcis Xfce) dans une archive .tar.zst,
+# optionnellement chiffrée en AES-256-CBC (PBKDF2) avec OpenSSL.
+#   linxos-profil-sync --exporter FICHIER [--chiffrer]
+#   linxos-profil-sync --importer FICHIER
+#   linxos-profil-sync --verifier FICHIER
+#   linxos-profil-sync --help
+set -euo pipefail
+
+CONF="${XDG_CONFIG_HOME:-${HOME:-/root}/.config}"
+ELEMENTS=(
+  "linxos/interface"
+  "linxos/variante"
+  "linxos/moniteur-preference"
+  "linxos/mosaique-marge"
+  "linxos/snippets.toml"
+  "linxos/actions.toml"
+  "linxos/reseau-profils.toml"
+  "linxos/espaces"
+  "xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml"
+)
+
+exporter() {
+  local dest="${1:-}" chiffrer="${2:-}"
+  [ -n "$dest" ] || { echo "Fichier de sortie requis." >&2; exit 2; }
+  [ ! -e "$dest" ] || { echo "Refus d'écraser un fichier existant : $dest" >&2; exit 1; }
+  local presents=() e
+  for e in "${ELEMENTS[@]}"; do
+    [ -e "$CONF/$e" ] && presents+=("$e")
+  done
+  if [ "${#presents[@]}" -eq 0 ]; then
+    echo "Aucun réglage Lynx trouvé dans $CONF." >&2
+    exit 1
+  fi
+  umask 077
+  local flag="--zstd"
+  command -v zstd >/dev/null 2>&1 || flag="-z"
+  if [ "$chiffrer" = --chiffrer ]; then
+    tar -C "$CONF" "$flag" -cf - "${presents[@]}" | openssl enc -aes-256-cbc -pbkdf2 -salt -out "$dest"
+  else
+    tar -C "$CONF" "$flag" -cf "$dest" "${presents[@]}"
+  fi
+  echo "Profil exporté (${#presents[@]} élément(s)) : $dest"
+}
+
+tar_flag_pour() {
+  local f="$1"
+  if head -c 2 "$f" | od -An -tx1 | tr -d ' \n' | grep -q '^1f8b'; then
+    echo "-z"
+  else
+    echo "--zstd"
+  fi
+}
+
+verifier() {
+  local src="${1:-}"
+  [ -f "$src" ] || { echo "Archive introuvable : $src" >&2; exit 1; }
+  if head -c 8 "$src" | grep -q '^Salted__'; then
+    echo "Archive chiffrée OpenSSL AES-256 (mot de passe requis à l'import)."
+    return 0
+  fi
+  tar "$(tar_flag_pour "$src")" -tf "$src"
+}
+
+_SYNC_TMP=""
+trap '[ -n "${_SYNC_TMP:-}" ] && rm -rf "$_SYNC_TMP"' EXIT
+
+importer() {
+  local src="${1:-}"
+  [ -f "$src" ] || { echo "Archive introuvable : $src" >&2; exit 1; }
+  mkdir -p "$CONF"
+  _SYNC_TMP=$(mktemp -d)
+  local tmp="$_SYNC_TMP"
+  if head -c 8 "$src" | grep -q '^Salted__'; then
+    openssl enc -d -aes-256-cbc -pbkdf2 -in "$src" -out "$tmp/dec.tar"
+    tar "$(tar_flag_pour "$tmp/dec.tar")" -xf "$tmp/dec.tar" -C "$tmp"
+  else
+    tar "$(tar_flag_pour "$src")" -xf "$src" -C "$tmp"
+  fi
+  # N'accepter que des fichiers dans la liste blanche (aucune traversée de chemin)
+  local e n=0
+  for e in "${ELEMENTS[@]}"; do
+    if [ -e "$tmp/$e" ]; then
+      mkdir -p "$CONF/$(dirname "$e")"
+      cp -a -- "$tmp/$e" "$CONF/$e"
+      n=$((n + 1))
+    fi
+  done
+  rm -rf "$_SYNC_TMP"; _SYNC_TMP=""
+  echo "Profil importé ($n élément(s)). Relance « linxos-interface \$(linxos-interface --actuelle) » si tu as changé d'interface."
+}
+
+interface_gui() {
+  local action
+  action=$(zenity --list --width=540 --height=260 --title="Sauvegarde & transfert de profil Lynx OS" \
+    --text="Migre tes réglages (interface, thème, raccourcis, snippets, routines, espaces) d'un PC à l'autre sans cloud :" \
+    --column="Action" --column="Description" --hide-column=1 --print-column=1 \
+    "export" "Exporter mon profil dans une archive (.tar.zst, chiffrement optionnel)" \
+    "import" "Importer un profil Lynx OS depuis une archive (.tar.zst)") || exit 0
+  if [ "$action" = export ]; then
+    local dest
+    dest=$(zenity --file-selection --save --confirm-overwrite \
+      --title="Enregistrer l'archive de profil Lynx OS" \
+      --filename="${HOME:-/root}/profil-lynx-$(date +%Y%m%d).tar.zst") || exit 0
+    [ -n "$dest" ] || exit 0
+    rm -f "$dest"
+    if zenity --question --width=440 --title="Chiffrer l'archive ?" \
+      --ok-label="Chiffrer (AES-256)" --cancel-label="Sans mot de passe" \
+      --text="Protéger l'archive de profil par un mot de passe (AES-256 PBKDF2) ?"; then
+      local mdp mdp2
+      mdp=$(zenity --password --title="Mot de passe de chiffrement") || exit 0
+      [ -n "$mdp" ] || exit 0
+      mdp2=$(zenity --password --title="Confirmer le mot de passe") || exit 0
+      if [ "$mdp" != "$mdp2" ]; then
+        zenity --error --width=360 --title="Erreur" --text="Les deux mots de passe ne correspondent pas."
+        exit 1
+      fi
+      local presents=() e
+      for e in "${ELEMENTS[@]}"; do [ -e "$CONF/$e" ] && presents+=("$e"); done
+      umask 077
+      local flag="--zstd"; command -v zstd >/dev/null 2>&1 || flag="-z"
+      if tar -C "$CONF" "$flag" -cf - "${presents[@]}" | \
+          openssl enc -aes-256-cbc -pbkdf2 -salt -pass fd:3 3<<<"$mdp" -out "$dest" 2>/dev/null; then
+        zenity --info --width=440 --title="Export terminé" --text="Profil chiffré enregistré :\n$dest"
+      else
+        zenity --error --width=420 --title="Erreur" --text="Échec de l'export chiffré."
+        exit 1
+      fi
+    else
+      local msg
+      if msg=$(exporter "$dest" 2>&1); then
+        zenity --info --width=440 --title="Export terminé" --text="$msg"
+      else
+        zenity --error --width=420 --title="Erreur" --text="$msg"
+        exit 1
+      fi
+    fi
+  elif [ "$action" = import ]; then
+    local src
+    src=$(zenity --file-selection --title="Choisir une archive de profil Lynx OS" \
+      --filename="${HOME:-/root}/") || exit 0
+    [ -f "$src" ] || exit 0
+    if head -c 8 "$src" | grep -q '^Salted__'; then
+      local mdp
+      mdp=$(zenity --password --title="Mot de passe de l'archive chiffrée") || exit 0
+      mkdir -p "$CONF"
+      _SYNC_TMP=$(mktemp -d)
+      if ! openssl enc -d -aes-256-cbc -pbkdf2 -pass fd:3 3<<<"$mdp" -in "$src" -out "$_SYNC_TMP/dec.tar" 2>/dev/null; then
+        zenity --error --width=400 --title="Déchiffrement impossible" --text="Mot de passe incorrect ou archive endommagée."
+        exit 1
+      fi
+      tar "$(tar_flag_pour "$_SYNC_TMP/dec.tar")" -xf "$_SYNC_TMP/dec.tar" -C "$_SYNC_TMP"
+      local e n=0
+      for e in "${ELEMENTS[@]}"; do
+        if [ -e "$_SYNC_TMP/$e" ]; then
+          mkdir -p "$CONF/$(dirname "$e")"
+          cp -a -- "$_SYNC_TMP/$e" "$CONF/$e"
+          n=$((n + 1))
+        fi
+      done
+      rm -rf "$_SYNC_TMP"; _SYNC_TMP=""
+      zenity --info --width=460 --title="Import terminé" --text="Profil déchiffré et importé ($n élément(s)).\nRéapplique l'interface depuis « Apparence Lynx » si besoin."
+    else
+      local msg
+      if msg=$(importer "$src" 2>&1); then
+        zenity --info --width=460 --title="Import terminé" --text="$msg"
+      else
+        zenity --error --width=420 --title="Erreur" --text="$msg"
+        exit 1
+      fi
+    fi
+  fi
+}
+
+case "${1:-}" in
+  --help|-h)
+    echo "Usage : linxos-profil-sync [--gui | --exporter FICHIER [--chiffrer] | --importer FICHIER | --verifier FICHIER]" ;;
+  --gui|"") interface_gui ;;
+  --exporter) exporter "${2:-}" "${3:-}" ;;
+  --importer) importer "${2:-}" ;;
+  --verifier) verifier "${2:-}" ;;
+  *) echo "Usage : linxos-profil-sync [--gui | --exporter FICHIER [--chiffrer] | --importer FICHIER | --verifier FICHIER]" >&2; exit 2 ;;
+esac
+exit 0

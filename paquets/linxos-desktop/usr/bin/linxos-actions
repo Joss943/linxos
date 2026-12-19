@@ -1,0 +1,168 @@
+#!/usr/bin/python3
+"""Lynx OS : raccourcis et routines enchaînables (stockage TOML lisible, 0 Mo au repos).
+
+  linxos-actions --lister             affiche les routines disponibles
+  linxos-actions --lancer ID          exécute une routine (intégrée ou ~/.config/linxos/actions.toml)
+  linxos-actions --menu               sélecteur Rofi (Super+Maj+A)
+  linxos-actions --init               crée ~/.config/linxos/actions.toml d'exemple s'il n'existe pas
+  linxos-actions --help               affiche cette aide
+"""
+import argparse
+import os
+import subprocess
+import sys
+import tomllib
+
+CONF = os.path.expanduser("~/.config/linxos")
+FICHIER = os.path.join(CONF, "actions.toml")
+
+DEFAUT_TOML = """# Lynx OS : routines enchaînables (format TOML lisible)
+# Chaque [[action]] enchaîne une liste d'étapes sûres (aucun service permanent).
+
+[[action]]
+id = "concentration"
+nom = "Mode Concentration"
+description = "Active Ne pas déranger et place la fenêtre active en mode focus (74 %)"
+etapes = [
+  ["linxos-reglages-rapides-dnd", "on"],
+  ["linxos-ancrage", "focus"],
+]
+
+[[action]]
+id = "dev"
+nom = "Poste Développement"
+description = "Ouvre un terminal et Mousepad puis organise la mosaïque"
+etapes = [
+  ["xfce4-terminal"],
+  ["mousepad"],
+  ["sleep", "1"],
+  ["linxos-ancrage", "mosaique"],
+]
+
+[[action]]
+id = "reseau-public"
+nom = "Sécurité Réseau Public"
+description = "Applique le profil réseau Public (MAC aléatoire, SSH fermé, DNS strict)"
+etapes = [
+  ["linxos-profil-reseau", "--appliquer", "public"],
+]
+
+[[action]]
+id = "autonomie"
+nom = "Autonomie maximale"
+description = "Active le profil énergie Économie et coupe les effets visuels"
+etapes = [
+  ["linxos-energie", "economie"],
+]
+
+[[action]]
+id = "bilan"
+nom = "Bilan système complet"
+description = "Ouvre le diagnostic matériel, sécurité et disque hors ligne"
+etapes = [
+  ["xfce4-terminal", "--title=Bilan Lynx OS", "--geometry=105x38", "-x", "sh", "-c",
+   "/usr/bin/linxos-docteur --securite; echo; /usr/bin/linxos-docteur --materiel; echo; /usr/bin/linxos-docteur --disque; echo; read -r -p 'Entrée pour fermer ' _"],
+]
+"""
+
+ACTIONS_INTEGREES = tomllib.loads(DEFAUT_TOML)["action"]
+
+
+def charger_actions():
+    actions = {a["id"]: a for a in ACTIONS_INTEGREES}
+    if os.path.isfile(FICHIER):
+        try:
+            with open(FICHIER, "rb") as f:
+                data = tomllib.load(f)
+            for a in data.get("action", []):
+                if isinstance(a, dict) and a.get("id") and a.get("etapes"):
+                    actions[a["id"]] = a
+        except (OSError, tomllib.TOMLDecodeError) as e:
+            print(f"Avertissement ({FICHIER}) : {e}", file=sys.stderr)
+    return list(actions.values())
+
+
+def executer_etape(cmd):
+    if not isinstance(cmd, list) or not cmd:
+        return
+    if cmd[0] == "linxos-reglages-rapides-dnd":
+        os.makedirs(CONF, exist_ok=True)
+        flag = os.path.join(CONF, "ne-pas-deranger")
+        if len(cmd) > 1 and cmd[1] == "on":
+            open(flag, "a").close()
+            subprocess.run(["xfconf-query", "-c", "xfce4-notifyd", "-p", "/do-not-disturb",
+                            "-n", "-t", "bool", "-s", "true"], check=False)
+        else:
+            if os.path.exists(flag):
+                os.remove(flag)
+            subprocess.run(["xfconf-query", "-c", "xfce4-notifyd", "-p", "/do-not-disturb",
+                            "-n", "-t", "bool", "-s", "false"], check=False)
+        return
+    if cmd[0] == "sleep" and len(cmd) == 2:
+        subprocess.run(["sleep", str(cmd[1])], check=False)
+        return
+    # Commandes GUI lancées détachées, utilitaires synchrones
+    if cmd[0] in ("xfce4-terminal", "mousepad", "thunar", "brave-origin", "wordcraft", "gridcraft", "deckcraft"):
+        subprocess.Popen([str(x) for x in cmd], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    else:
+        subprocess.run([str(x) for x in cmd], check=False)
+
+
+def lancer_action(ident):
+    for a in charger_actions():
+        if a["id"] == ident:
+            for etape in a.get("etapes", []):
+                executer_etape(etape)
+            subprocess.run(["notify-send", "-a", "Lynx OS", "-t", "3000",
+                            a.get("nom", ident), "Routine exécutée."], check=False)
+            return 0
+    print(f"Routine introuvable : {ident}", file=sys.stderr)
+    return 1
+
+
+def menu_rofi():
+    subprocess.run(["pkill", "-u", str(os.getuid()), "-x", "rofi"], check=False)
+    actions = charger_actions()
+    lignes = [f"{a.get('nom', a['id'])}  ·  {a.get('description', '')}" for a in actions]
+    r = subprocess.run(
+        ["rofi", "-dmenu", "-i", "-p", "Routines", "-no-custom", "-format", "i",
+         "-mesg", "Personnalisable dans ~/.config/linxos/actions.toml",
+         "-theme", "/usr/share/linxos/rofi/palette.rasi",
+         "-kb-cancel", "Escape,Control+g,Super_L,Super_R"],
+        input="\n".join(lignes), text=True, capture_output=True
+    )
+    if r.returncode != 0 or not r.stdout.strip().isdigit():
+        return 0
+    idx = int(r.stdout.strip())
+    if 0 <= idx < len(actions):
+        return lancer_action(actions[idx]["id"])
+    return 0
+
+
+def main():
+    p = argparse.ArgumentParser(description="Routines enchaînables Lynx OS (TOML)")
+    p.add_argument("--lister", action="store_true", help="Liste les routines disponibles")
+    p.add_argument("--lancer", metavar="ID", help="Exécute une routine par identifiant")
+    p.add_argument("--menu", action="store_true", help="Ouvre le sélecteur Rofi")
+    p.add_argument("--init", action="store_true", help="Crée ~/.config/linxos/actions.toml")
+    args = p.parse_args()
+
+    if args.init:
+        os.makedirs(CONF, exist_ok=True)
+        if not os.path.exists(FICHIER):
+            with open(FICHIER, "w", encoding="utf-8") as f:
+                f.write(DEFAUT_TOML)
+        print(FICHIER)
+        return 0
+    if args.lister:
+        for a in charger_actions():
+            print(f"{a['id']}\t{a.get('nom', '')}\t{a.get('description', '')}")
+        return 0
+    if args.lancer:
+        return lancer_action(args.lancer)
+    return menu_rofi()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

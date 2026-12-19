@@ -6,8 +6,8 @@
 #   linxos-entretien regler CLÉ VALEUR   réglage avancé (Centre Expert) :
 #       dns quad9|cloudflare|mullvad|fai     dot opportuniste|strict
 #       mac aleatoire|fixe                   ssh oui|non
-#       instantanes oui|non                  swappiness 10..200
-#       zram 25|50|100|150
+#       swappiness 10..200                   zram 25|50|100|150
+#       profil-reseau maison|bureau|public   bascule 1 clic (DNS, DoT, MAC, SSH, pare-feu)
 #   linxos-entretien etat                CLÉ=VALEUR de chaque réglage avancé
 set -uo pipefail
 export LC_ALL=C DEBIAN_FRONTEND=noninteractive
@@ -47,6 +47,7 @@ case "${1:-}" in
       parefeu) systemctl enable --now linxos-parefeu.service ;;
       maj) rm -f /etc/apt/apt.conf.d/53-linxos-choix; systemctl enable --now apt-daily.timer apt-daily-upgrade.timer ;;
       menu) grub-mkconfig -o /boot/grub/grub.cfg ;;
+      wifi) command -v rfkill >/dev/null && rfkill unblock wifi || true ;;
       *) echo "Correctif inconnu : ${2:-}" >&2; exit 2 ;;
     esac ;;
   etat)
@@ -60,7 +61,8 @@ case "${1:-}" in
     systemctl is-enabled -q linxos-instantane-quotidien.timer && echo instantanes=oui || echo instantanes=non
     echo "swappiness=$(sysctl -n vm.swappiness)"
     z=$(val zram-size "$ZRAMX"); case "$z" in "ram / 4") z=25 ;; "ram / 2") z=50 ;; "ram * 3 / 2") z=150 ;; *) z=100 ;; esac
-    echo "zram=$z" ;;
+    echo "zram=$z"
+    echo "profil_reseau=$(cat /etc/linxos/profil-reseau 2>/dev/null || echo maison)" ;;
   regler)
     k=${2:-}; v=${3:-}
     case "$k:$v" in
@@ -102,6 +104,29 @@ case "${1:-}" in
         case "$v" in 25) z="ram / 4" ;; 50) z="ram / 2" ;; 150) z="ram * 3 / 2" ;; *) z=ram ;; esac
         mkdir -p "${ZRAMX%/*}"; printf '[zram0]\nzram-size = %s\n' "$z" > "$ZRAMX"
         echo "Pris en compte au prochain démarrage." ;;
+      profil-reseau:maison|profil-reseau:bureau|profil-reseau:public)
+        mkdir -p /etc/linxos "${DNSX%/*}" "${MACX%/*}"
+        echo "$v" > /etc/linxos/profil-reseau
+        case "$v" in
+          maison)
+            printf '# Lynx OS : profil réseau maison\n[Resolve]\nDNS=9.9.9.9#dns.quad9.net 149.112.112.112#dns.quad9.net 2620:fe::fe#dns.quad9.net\nDNSOverTLS=opportunistic\n' > "$DNSX"
+            rm -f "$MACX"
+            systemctl enable --now linxos-parefeu.service >/dev/null 2>&1 || true ;;
+          bureau)
+            printf '# Lynx OS : profil réseau bureau\n[Resolve]\nDNS=9.9.9.9#dns.quad9.net 149.112.112.112#dns.quad9.net 2620:fe::fe#dns.quad9.net\nDNSOverTLS=yes\n' > "$DNSX"
+            printf '[device]\nwifi.scan-rand-mac-address=yes\n\n[connection]\nwifi.cloned-mac-address=stable\nethernet.cloned-mac-address=stable\n' > "$MACX"
+            systemctl enable --now linxos-parefeu.service >/dev/null 2>&1 || true ;;
+          public)
+            # Mode renforcé : DNS strict, MAC aléatoire par démarrage, SSH fermé, pare-feu actif
+            printf '# Lynx OS : profil réseau public (mode renforcé)\n[Resolve]\nDNS=9.9.9.9#dns.quad9.net 149.112.112.112#dns.quad9.net 2620:fe::fe#dns.quad9.net\nDNSOverTLS=yes\n' > "$DNSX"
+            printf '[device]\nwifi.scan-rand-mac-address=yes\n\n[connection]\nwifi.cloned-mac-address=random\nethernet.cloned-mac-address=stable\n' > "$MACX"
+            systemctl disable --now ssh.service >/dev/null 2>&1 || true
+            rm -f /etc/linxos/parefeu-ssh
+            systemctl restart linxos-parefeu.service >/dev/null 2>&1 || true ;;
+        esac
+        systemctl restart systemd-resolved >/dev/null 2>&1 || true
+        nmcli general reload conf 2>/dev/null || systemctl reload NetworkManager 2>/dev/null || true
+        echo "Profil réseau appliqué : $v" ;;
       *) echo "Réglage inconnu : $k $v" >&2; exit 2 ;;
     esac ;;
   *) sed -n '2,13s/^# \{0,1\}//p' "$0"; exit 2 ;;

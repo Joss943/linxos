@@ -7,6 +7,8 @@ lb config noauto \
   --debian-installer none \
   --apt-recommends false \
   --binary-images iso-hybrid \
+  --chroot-squashfs-compression-type zstd \
+  --chroot-squashfs-compression-level 19 \
   --bootloaders grub-efi,syslinux \
   --uefi-secure-boot enable \
   --firmware-chroot false \

@@ -1,0 +1,83 @@
+#!/bin/bash
+# Lynx OS : profils réseau en 1 clic (maison / bureau / public renforcé).
+# Optionnel : association automatique par SSID dans ~/.config/linxos/reseau-profils.toml
+#   linxos-profil-reseau --actuel
+#   linxos-profil-reseau --appliquer maison|bureau|public
+#   linxos-profil-reseau --auto
+#   linxos-profil-reseau --menu
+set -u
+CONF="${HOME:-/root}/.config/linxos"
+TOML="$CONF/reseau-profils.toml"
+
+actuel() {
+  cat /etc/linxos/profil-reseau 2>/dev/null || cat "$CONF/profil-reseau" 2>/dev/null || echo maison
+}
+
+appliquer() {
+  local p="$1"
+  case "$p" in maison|bureau|public) ;; *) echo "Profil inconnu : $p (maison, bureau, public)" >&2; exit 2 ;; esac
+  mkdir -p "$CONF"
+  echo "$p" > "$CONF/profil-reseau"
+  if [ "$p" = public ] || [ "$p" = bureau ]; then
+    # Couper un éventuel partage de connexion sur réseau public/bureau
+    nmcli con down linxos-hotspot >/dev/null 2>&1 || true
+  fi
+  if [ "$(id -u)" -eq 0 ]; then
+    /usr/sbin/linxos-entretien regler profil-reseau "$p"
+  else
+    pkexec /usr/sbin/linxos-entretien regler profil-reseau "$p" || exit 1
+  fi
+  local msg
+  case "$p" in
+    maison) msg="DNS Quad9 opportuniste, pare-feu actif." ;;
+    bureau) msg="DNS chiffré strict, MAC stable, partage coupé." ;;
+    public) msg="Mode renforcé : MAC aléatoire, DNS strict, SSH fermé, pare-feu strict." ;;
+  esac
+  notify-send -a "Lynx OS" -t 4000 "Profil réseau : $p" "$msg" 2>/dev/null || true
+}
+
+auto_ssid() {
+  [ -f "$TOML" ] || exit 0
+  local ssid
+  ssid=$(nmcli -t -f active,ssid dev wifi 2>/dev/null | awk -F: '$1=="yes"{print $2; exit}')
+  [ -n "$ssid" ] || exit 0
+  local cible
+  cible=$(python3 -c '
+import sys, tomllib
+try:
+  d = tomllib.load(open(sys.argv[1], "rb"))
+  print(d.get("ssids", {}).get(sys.argv[2], ""))
+except Exception:
+  pass
+' "$TOML" "$ssid" 2>/dev/null)
+  case "$cible" in maison|bureau|public) [ "$cible" != "$(actuel)" ] && appliquer "$cible" ;; esac
+}
+
+menu() {
+  pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
+  local cur; cur=$(actuel)
+  local sel
+  sel=$(printf '%s\n' \
+    "Maison $([ "$cur" = maison ] && echo '· actif') — DNS Quad9, pare-feu actif" \
+    "Bureau $([ "$cur" = bureau ] && echo '· actif') — DNS strict, MAC stable, partage coupé" \
+    "Public $([ "$cur" = public ] && echo '· actif') — Mode renforcé (MAC aléatoire, SSH fermé, DNS strict)" \
+    | rofi -dmenu -i -p "Profil réseau" -no-custom -format i \
+      -theme /usr/share/linxos/rofi/palette.rasi \
+      -kb-cancel "Escape,Control+g,Super_L,Super_R") || exit 0
+  case "$sel" in
+    0) appliquer maison ;;
+    1) appliquer bureau ;;
+    2) appliquer public ;;
+  esac
+}
+
+case "${1:-}" in
+  --help|-h)
+    echo "Usage : linxos-profil-reseau --actuel | --appliquer maison|bureau|public | --auto | --menu" ;;
+  --actuel) actuel ;;
+  --appliquer) appliquer "${2:-}" ;;
+  --auto) auto_ssid ;;
+  --menu|"") menu ;;
+  *) echo "Option inconnue : $1" >&2; exit 2 ;;
+esac
+exit 0

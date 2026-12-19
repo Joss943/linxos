@@ -17,3 +17,5 @@ grub-efi-amd64-signed
 shim-signed
 efibootmgr
 os-prober
+squashfs-tools
+eject

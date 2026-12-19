@@ -28,6 +28,8 @@ echo lynxos > /etc/hostname
 # Les autres langues sont générées au démarrage par live-config (paramètre locales=)
 sed -i 's/^# *fr_FR.UTF-8/fr_FR.UTF-8/; s/^# *en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen && locale-gen
 echo 'LANG=fr_FR.UTF-8' > /etc/default/locale
+# Pré-compiler le cache clavier/police console pour accélérer console-setup.service au démarrage (~500 ms gagnés)
+command -v setupcon >/dev/null 2>&1 && setupcon --save-only || true
 
 # --- Clé USB : installateur Lynx au démarrage (sans compte ni écran de connexion) ---
 systemctl enable linxos-installation.service
@@ -38,7 +40,7 @@ systemctl disable blueman-mechanism.service 2>/dev/null || true   # démarré à
 systemctl disable unattended-upgrades.service 2>/dev/null || true
 printf 'Unattended-Upgrade::MinimalSteps "true";\n' > /etc/apt/apt.conf.d/52-linxos-etapes
 chmod 755 /usr/libexec/linxos/sonde-memoire /usr/libexec/linxos/x-sans-glamor
-chmod 755 /usr/libexec/linxos/installateur /usr/libexec/linxos/installer-systeme /usr/libexec/linxos/session-installation
+chmod 755 /usr/libexec/linxos/installateur /usr/libexec/linxos/installer-systeme /usr/libexec/linxos/session-installation /usr/lib/systemd/system-shutdown/linxos-eject-live
 
 # --- Services : le strict minimum au démarrage ---
 systemctl enable power-profiles-daemon.service systemd-oomd.service
@@ -68,3 +70,18 @@ rm -rf /usr/share/info/* /usr/share/lintian/* /var/lib/apt/lists/* /var/cache/ap
 # Le dépôt Lynx s'active au premier démarrage (service linxos-depot) :
 # la construction de l'ISO ne dépend jamais du dépôt en ligne.
 systemctl enable linxos-depot.service
+
+# Vérifier le contenu final après autoremove. Limiter la confiance à la source Brave.
+for app in brave-origin-stable wordcraft gridcraft deckcraft; do
+  test -x "/usr/bin/$app" || exit 1
+done
+test -s /usr/share/keyrings/brave-browser-archive-keyring.gpg || exit 1
+rm -f /etc/apt/sources.list.d/brave-browser-release.list /etc/apt/trusted.gpg.d/brave-browser-release.gpg
+cat > /etc/apt/sources.list.d/brave-browser-release.sources <<'EOF'
+Types: deb
+URIs: https://brave-browser-apt-release.s3.brave.com
+Suites: stable
+Components: main
+Architectures: amd64
+Signed-By: /usr/share/keyrings/brave-browser-archive-keyring.gpg
+EOF

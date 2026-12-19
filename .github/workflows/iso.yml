@@ -1,23 +1,96 @@
 # Compile l'ISO de Lynx OS sur les serveurs de GitHub.
 # - Lancement manuel : onglet « Actions » → « Construire l'ISO » → « Run workflow »
 # - Publication : pousser un tag vX.Y (ex. git tag v0.1 && git push --tags)
-#   crée une Release avec l'ISO (découpée seulement si elle dépasse 2 Go).
+#   crée une Release avec un seul fichier ISO et sa somme SHA-256.
 name: Construire l'ISO
 
 on:
   workflow_dispatch:
+    inputs:
+      brouillon:
+        description: "Bêta existante à alimenter sans reconstruire (laisser vide pour compiler)"
+        type: string
+        required: false
+      essai:
+        description: "Identifiant du run iso.yml validé"
+        type: string
+        required: false
+      qemu:
+        description: "Identifiant du run test-iso.yml validé (si lancé séparément)"
+        type: string
+        required: false
+      empreinte:
+        description: "SHA-256 attendu du fichier ISO testé"
+        type: string
+        required: false
+      webseed:
+        description: "URL HTTP WebSeed facultative (BEP-19) à intégrer dans le .torrent"
+        type: string
+        required: false
   push:
+    branches: [sprint-systeme]
     tags: ['v*']
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
-  group: iso-${{ github.ref }}
-  cancel-in-progress: true
+  group: iso-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
 
 jobs:
+  envoyer:
+    if: github.event_name == 'workflow_dispatch' && inputs.brouillon != '' && github.ref == 'refs/heads/review'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vérifier la provenance et joindre le fichier unique au brouillon
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.brouillon }}
+          RUN: ${{ inputs.essai }}
+          QEMU_RUN: ${{ inputs.qemu }}
+          SHA: ${{ inputs.empreinte }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^[0-9]+[.][0-9]+[.][0-9]+-beta[.][0-9]+$ ]]
+          [[ "$RUN" =~ ^[0-9]+$ && "$SHA" =~ ^[a-f0-9]{64}$ ]]
+          gh api "repos/$GH_REPO/actions/runs/$RUN" > run.json
+          jq -e '.path == ".github/workflows/iso.yml" and (.head_branch == "review" or (.head_branch | startswith("sprint-"))) and .conclusion == "success"' run.json
+          if [ -n "$QEMU_RUN" ]; then
+            [[ "$QEMU_RUN" =~ ^[0-9]+$ ]]
+            gh api "repos/$GH_REPO/actions/runs/$QEMU_RUN" > qemu.json
+            jq -e '.path == ".github/workflows/test-iso.yml" and .conclusion == "success"' qemu.json
+          else
+            gh run view "$RUN" --json jobs | jq -e 'any(.jobs[]; .name == "restauration / qemu" and .conclusion == "success")'
+          fi
+          gh release view "$TAG" --json isDraft,isPrerelease,targetCommitish,assets |
+            jq -e --arg rev "$(jq -r .head_sha run.json)" '.isDraft and .isPrerelease and .targetCommitish == $rev and (.assets | length == 0)'
+          gh run download "$RUN" -n linxos-iso -D image
+          ISO=linxos-amd64.hybrid.iso
+          test -s "image/$ISO" && test ! -L "image/$ISO" && test "$(stat -c %s "image/$ISO")" -lt 4294967296
+          ( cd image && printf '%s  %s\n' "$SHA" "$ISO" | sha256sum -c - )
+          TAILLE=$(stat -c %s "image/$ISO")
+          WS_ARGS=()
+          if [ "$TAILLE" -lt 2147483648 ]; then
+            WS_ARGS+=(--webseed "https://github.com/${GH_REPO}/releases/download/${TAG}/${ISO}")
+          fi
+          python3 paquets/generer-torrent.py "image/$ISO" --sortie "image/${ISO}.torrent" --magnet image/MAGNET.txt "${WS_ARGS[@]}"
+          ( cd image && sha256sum "$ISO" "${ISO}.torrent" | tee SHA256SUMS )
+          cat image/MAGNET.txt
+          cd image
+          ASSETS=(SHA256SUMS)
+          [ -s "${ISO}.torrent" ] && ASSETS+=("${ISO}.torrent")
+          [ -s MAGNET.txt ] && ASSETS+=(MAGNET.txt)
+          if [ "$TAILLE" -lt 2147483648 ]; then
+            ASSETS=("$ISO" "${ASSETS[@]}")
+          fi
+          gh release upload "$TAG" "${ASSETS[@]}"
+
   iso:
+    if: github.event_name != 'workflow_dispatch' || inputs.brouillon == ''
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
@@ -33,35 +106,52 @@ jobs:
       - name: Construire Lynx OS (live-build, Debian 13)
         run: |
           sudo docker run --rm --privileged -v "$PWD":/linxos -w /linxos \
-            docker.io/library/debian:trixie bash -c '
+            public.ecr.aws/docker/library/rust:1-trixie bash -c '
               set -e
               export DEBIAN_FRONTEND=noninteractive
               apt-get update --error-on=any
               apt-get install -y live-build debootstrap ca-certificates \
-                cargo rustc dpkg-dev librsvg2-bin git sassc libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache gcc pkg-config libgtk-3-dev libx11-dev libxext-dev libxrandr-dev nftables
+                dpkg-dev librsvg2-bin git sassc libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache gcc pkg-config libgtk-3-dev libx11-dev libxext-dev libxrandr-dev nftables
               # Vérifie la syntaxe du pare-feu Lynx avant de construire
               nft -c -f paquets/linxos-base/usr/share/linxos/parefeu.nft
               paquets/preparer-iso.sh "$(cat paquets/VERSION)~iso${{ github.run_number }}"
               lb config
-              lb build
+              MKSQUASHFS_OPTIONS="-b 1M" lb build
             '
           sudo chown -R "$(id -u):$(id -g)" .
-          ls -lh linxos*.iso
+          stat -c '%n %s octets' linxos*.iso
+          if [ "$(stat -c %s linxos*.iso)" -ge 4294967296 ]; then
+            echo "::error::ISO trop volumineuse (limite de 4 Gio en un seul fichier)"
+            exit 1
+          fi
 
       - name: Journal de construction (en cas d'échec)
         if: failure()
         run: tail -n 150 build.log || true
 
-      - name: Somme de contrôle
-        run: sha256sum linxos*.iso | tee SHA256SUMS
+      - name: Somme de contrôle et fichier .torrent
+        run: |
+          ISO=$(ls linxos*.iso)
+          python3 paquets/generer-torrent.py --test
+          WS_ARGS=()
+          if [ -n "${{ inputs.webseed }}" ]; then
+            WS_ARGS+=(--webseed "${{ inputs.webseed }}")
+          elif [[ "${GITHUB_REF}" == refs/tags/v* ]] && [ "$(stat -c %s "$ISO")" -lt 2147483648 ]; then
+            WS_ARGS+=(--webseed "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/${ISO}")
+          fi
+          python3 paquets/generer-torrent.py "$ISO" --sortie "${ISO}.torrent" --magnet MAGNET.txt "${WS_ARGS[@]}"
+          sha256sum "$ISO" "${ISO}.torrent" | tee SHA256SUMS
+          cat MAGNET.txt
 
-      - name: Envoyer l'ISO (artefact, 30 jours)
+      - name: Envoyer l'ISO et le .torrent (artefact, 30 jours)
         uses: actions/upload-artifact@v4
         with:
           name: linxos-iso
           path: |
             linxos*.iso
+            linxos*.iso.torrent
             SHA256SUMS
+            MAGNET.txt
           compression-level: 0
           retention-days: 30
 
@@ -80,17 +170,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ISO=$(ls linxos*.iso)
-          # GitHub accepte jusqu'à 2 Gio par fichier : l'ISO est envoyée entière si elle tient,
-          # sinon découpée en morceaux
-          if [ "$(stat -c %s "$ISO")" -lt 2147000000 ]; then
-            FICHIERS="$ISO"
-            ETAPES="Télécharge \`$ISO\` (et \`SHA256SUMS\` pour vérifier le téléchargement)."
+          TAILLE=$(stat -c %s "$ISO")
+          ASSETS=("${ISO}.torrent" SHA256SUMS MAGNET.txt)
+          if [ "$TAILLE" -lt 2147483648 ]; then
+            ASSETS=("$ISO" "${ASSETS[@]}")
+            MODE_DL="Télécharge \`$ISO\` directement (ou via BitTorrent avec \`${ISO}.torrent\`) ainsi que \`SHA256SUMS\`."
           else
-            split -b 1900M -d -a 2 "$ISO" "$ISO.part"
-            FICHIERS="$(echo "$ISO".part*)"
-            ETAPES="L'ISO est découpée en morceaux (GitHub limite chaque fichier à 2 Go). Télécharge tous les \`.part*\`, puis recolle-les :
-          - Linux / macOS : \`cat $ISO.part* > $ISO\`
-          - Windows (PowerShell) : \`cmd /c copy /b $ISO.part00+$ISO.part01 $ISO\`"
+            MODE_DL="L'ISO dépasse la limite de 2 Gio des pièces jointes GitHub Releases ($(numfmt --to=iec-i --suffix=o "$TAILLE")) : télécharge-la en un seul fichier via BitTorrent avec \`${ISO}.torrent\` (ou le lien magnet dans \`MAGNET.txt\`), puis vérifie \`SHA256SUMS\`."
           fi
           cat > notes.md <<NOTES
           > **Version bêta.** Lynx OS est testé automatiquement (installation complète dans QEMU, BIOS et UEFI,
@@ -98,7 +184,7 @@ jobs:
 
           ## Installer Lynx OS
 
-          $ETAPES
+          $MODE_DL
 
           Vérifier (facultatif) : \`sha256sum -c SHA256SUMS\` sous Linux, \`Get-FileHash $ISO\` sous Windows.
 
@@ -106,5 +192,15 @@ jobs:
           puis démarre le PC sur la clé (BIOS ou UEFI, Secure Boot accepté).
           Tu peux aussi l'essayer dans une machine virtuelle (VMware, VirtualBox, GNOME Boxes).
           NOTES
-          gh release create "$GITHUB_REF_NAME" $FICHIERS SHA256SUMS \
+          gh release create "$GITHUB_REF_NAME" "${ASSETS[@]}" \
             --title "Lynx OS $GITHUB_REF_NAME (bêta)" --notes-file notes.md
+
+  restauration:
+    if: github.ref == 'refs/heads/sprint-systeme'
+    needs: iso
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/test-iso.yml
+    with:
+      version: run:${{ github.run_id }}

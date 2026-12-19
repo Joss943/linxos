@@ -6,7 +6,7 @@
 #   linxos-interface --actuelle           affiche l'interface en cours
 #   linxos-interface --outils-expert      installe les outils Expert
 #   linxos-interface --performances [on|off]  coupe ou rétablit les effets
-#   linxos-interface --moniteur [on|off]  processeur, mémoire… sur le fond d'écran
+#   linxos-interface --moniteur [on|off|auto]  processeur, mémoire… sur le fond d'écran
 #   linxos-interface --variante [clair|sombre|auto|maj]  thème clair ou sombre (Windows, macOS) ;
 #                                         auto : clair le jour, sombre après le coucher du soleil
 # Tout se fait dans la session de l'utilisateur : aucun mot de passe, rien d'installé.
@@ -76,7 +76,11 @@ panneau() {
 lancer_panneau() {
   [ -n "${DISPLAY:-}" ] || return 0
   echo "== $(cat "$ETAT" 2>/dev/null) $(date +%T)" >> "$HOME/.cache/linxos-panneau.log"
-  setsid xfce4-panel >>"$HOME/.cache/linxos-panneau.log" 2>&1 &
+  if pgrep -u "$USER" -x xfce4-panel >/dev/null; then
+    xfce4-panel -r >>"$HOME/.cache/linxos-panneau.log" 2>&1 || true
+  else
+    setsid xfce4-panel >>"$HOME/.cache/linxos-panneau.log" 2>&1 &
+  fi
   # picom ne redessine pas une barre apparue après lui : il relit l'écran une fois la barre prête
   ( sleep 4; pkill -USR1 -u "$USER" -x picom 2>/dev/null
     sleep 2; greffons_ok || { echo "greffon manquant : relance" >> "$HOME/.cache/linxos-panneau.log"
@@ -121,22 +125,48 @@ themes_interface() { # interface -> appelle apparence
     windows)
       if [ "$s" = sombre ]; then
         apparence "$(theme_gtk Fluent-round-Dark Fluent-Dark Fluent-round-Light)" "$(theme_xfwm Fluent-round-Dark Fluent-Dark Fluent-round-Light)" \
-          "$(theme_icones Win11-dark Win11 Fluent-dark Fluent)" "O|HMC" "menu:minimize,maximize,close"
+          "$(theme_icones We10X-dark We10X Fluent-dark Fluent)" "O|HMC" "menu:minimize,maximize,close"
+        xq xfce4-panel /panels/dark-mode bool true
+        xfconf-query -c xfce4-panel -p /panels/panel-1/background-rgba -n \
+          -t double -t double -t double -t double -s 0.11 -s 0.11 -s 0.14 -s 0.92 2>/dev/null || true
+        [ -f "$CONF/fond-perso" ] || fond_ecran linxos-windows-sombre
+        css_panneau windows sombre
       else
         apparence "$(theme_gtk Fluent-round-Light Fluent-Light)" "$(theme_xfwm Fluent-round-Light Fluent-Light)" \
-          "$(theme_icones Win11 Fluent Fluent-light)" "O|HMC" "menu:minimize,maximize,close"
+          "$(theme_icones We10X Fluent Fluent-light)" "O|HMC" "menu:minimize,maximize,close"
+        xq xfce4-panel /panels/dark-mode bool false
+        xfconf-query -c xfce4-panel -p /panels/panel-1/background-rgba -n \
+          -t double -t double -t double -t double -s 0.95 -s 0.95 -s 0.97 -s 0.88 2>/dev/null || true
+        [ -f "$CONF/fond-perso" ] || fond_ecran linxos-windows
+        css_panneau windows clair
       fi ;;
     macos)
+      xq xfce4-panel /panels/dark-mode bool true
+      for p in panel-1 panel-2; do
+        xfconf-query -c xfce4-panel -p "/panels/$p/background-rgba" -n \
+          -t double -t double -t double -t double -s 0 -s 0 -s 0 -s 0 2>/dev/null || true
+      done
       if [ "$s" = sombre ]; then
         apparence "$(theme_gtk MacTahoe-Dark-solid MacTahoe-Dark MacTahoe-Light-solid)" "$(theme_xfwm MacTahoe-Dark-solid MacTahoe-Dark MacTahoe-Light-solid)" \
           "$(theme_icones MacTahoe-dark MacTahoe)" "CHM|" "close,minimize,maximize:"
+        xfconf-query -c xfce4-panel -p /panels/panel-3/background-rgba -n \
+          -t double -t double -t double -t double -s 0.12 -s 0.12 -s 0.16 -s 0.56 2>/dev/null || true
+        [ -f "$CONF/fond-perso" ] || fond_ecran linxos-macos-sombre
+        css_panneau macos sombre
       else
         apparence "$(theme_gtk MacTahoe-Light-solid MacTahoe-Light)" "$(theme_xfwm MacTahoe-Light-solid MacTahoe-Light)" \
           "$(theme_icones MacTahoe MacTahoe-light)" "CHM|" "close,minimize,maximize:"
+        xfconf-query -c xfce4-panel -p /panels/panel-3/background-rgba -n \
+          -t double -t double -t double -t double -s 1.0 -s 1.0 -s 1.0 -s 0.34 2>/dev/null || true
+        [ -f "$CONF/fond-perso" ] || fond_ecran linxos-macos
+        css_panneau macos clair
       fi ;;
   esac
-  # Applications GTK 4 et navigateurs : préférence claire/sombre
+  # Applications GTK 4, navigateurs et éditeur Mousepad : préférence claire/sombre cohérente
   xq xsettings /Gtk/ApplicationPreferDarkTheme bool "$([ "$s" = sombre ] && echo true || echo false)"
+  if command -v gsettings >/dev/null 2>&1; then
+    gsettings set org.xfce.mousepad.preferences.view color-scheme "$([ "$s" = sombre ] && echo cobalt || echo classic)" 2>/dev/null || true
+  fi
 }
 
 apparence() { # gtk xfwm icones boutons-xfwm boutons-gtk
@@ -202,32 +232,35 @@ pave_tactile() { # naturel(true|false) toucher(1|0)
   done
 }
 
-# Historique du presse-papiers (Win+V) : seulement sous Windows
-# (même nom que le lancement automatique de Xfce, qu'il remplace : jamais deux à la fois)
+# Historique du presse-papiers configurable (linxos-clipd, < 1 Mo, opt-in)
 presse_papiers() {
-  local a="$HOME/.config/autostart/xfce4-clipman-plugin-autostart.desktop"
+  local a_old="$HOME/.config/autostart/xfce4-clipman-plugin-autostart.desktop"
+  local a="$HOME/.config/autostart/linxos-clipd.desktop"
   mkdir -p "${a%/*}"; rm -f "$HOME/.config/autostart/linxos-presse-papiers.desktop"
+  # Toujours désactiver xfce4-clipman (~12 Mo) au profit de linxos-clipd (< 1 Mo)
+  printf '[Desktop Entry]\nType=Application\nName=Presse-papiers\nExec=xfce4-clipman\nHidden=true\n' > "$a_old"
+  pkill -u "$USER" -x xfce4-clipman 2>/dev/null || true
   if [ "$1" = on ]; then
-    printf '[Desktop Entry]\nType=Application\nName=Presse-papiers\nExec=xfce4-clipman\nNoDisplay=true\n' > "$a"
-    pgrep -u "$USER" -x xfce4-clipman >/dev/null || { [ -n "${DISPLAY:-}" ] && { setsid xfce4-clipman >/dev/null 2>&1 & }; }
+    printf '[Desktop Entry]\nType=Application\nName=Historique du presse-papiers\nExec=/usr/libexec/linxos/linxos-clipd\nNoDisplay=true\n' > "$a"
+    pgrep -u "$USER" -x linxos-clipd >/dev/null || { [ -n "${DISPLAY:-}" ] && { setsid /usr/libexec/linxos/linxos-clipd >/dev/null 2>&1 & }; }
   else
-    printf '[Desktop Entry]\nType=Application\nName=Presse-papiers\nExec=xfce4-clipman\nHidden=true\n' > "$a"
-    pkill -u "$USER" -x xfce4-clipman 2>/dev/null || true
+    rm -f "$a"
+    pkill -u "$USER" -x linxos-clipd 2>/dev/null || true
   fi
 }
 
 # Raccourcis propres à une interface : retirés avant d'appliquer la suivante
 nettoyer_raccourcis() {
   local k
-  for k in "<Super>r" "<Super>i" "<Super>v" "<Super>x" "<Super>p" "<Super>a" "<Super>s" "<Super><Shift>s" "<Super>Print" "<Super>Tab" \
+  for k in "<Super>r" "<Super>i" "<Super>v" "<Super><Shift>v" "<Super>n" "<Super>x" "<Super>p" "<Super>a" "<Super>s" "<Super><Shift>s" "<Super>Print" "<Super>Tab" \
            "<Super>comma" "<Super><Shift>3" "<Super><Shift>4" "<Super><Shift>5" "<Super><Alt>Escape" \
            "<Primary>Up" "<Super>Return" "<Super>l" "<Super>space" "<Primary><Alt>Delete" "<Super>Pause" \
            "<Primary><Super>q" "<Super><Shift>q" "<Super><Alt>space" "<Super><Alt>d" "<Super>period" \
            "<Super>Left" "<Super>Right" "<Super>Up" "<Super>Down" "<Super>z" "<Primary><Super>Left" \
            "<Primary><Super>Right" "<Primary><Super>Up" "<Primary><Super>Down" "<Primary><Super>f" \
            "<Primary><Super>c" "<Primary><Super>r" "<Super><Shift>Left" "<Super><Shift>Right" "<Super>Home" \
-           "<Primary><Super>d" "<Primary><Super>F4" "<Super><Shift>p" "<Super>t" "<Super>twosuperior" \
-           "<Super>grave" "<Super><Shift>Return"; do
+           "<Primary><Super>d" "<Primary><Super>F4" "<Super><Shift>p" "<Super>t" "<Super><Shift>g" "<Super><Shift>w" \
+           "<Super><Shift>a" "<Super><Shift>k" "<Super><Alt>t" "<Super>twosuperior" "<Super>grave" "<Super><Shift>Return"; do
     xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/$k" -r 2>/dev/null || true
   done
   for k in "<Super>q" "<Super>w" "<Super>m" "<Super>h" "<Super>Tab" "<Primary>Left" "<Primary>Right" \
@@ -291,17 +324,41 @@ performances() { # on|off|bascule
 }
 
 # Moniteur posé sur le fond d'écran (processeur, mémoire, disque, réseau) : ~3 Mo
-moniteur() { # on|off|bascule|relancer
-  local m=$1
-  [ "$m" = bascule ] && { [ -f "$CONF/sans-moniteur" ] && m=on || m=off; }
-  case "$m" in
-    on)  rm -f "$CONF/sans-moniteur" ;;
-    off) touch "$CONF/sans-moniteur"; pkill -u "$(id -u)" -x linxos-moniteur; return 0 ;;
+moniteur() {
+  local mode=$1 choix effectif
+  choix=$(cat "$CONF/moniteur-preference" 2>/dev/null || true)
+  if [ -z "$choix" ]; then
+    # Anciennes installations, avant les préférences par profil.
+    [ -f "$CONF/sans-moniteur" ] && choix=off || choix=auto
+  fi
+  case "$mode" in
+    bascule) [ "$(moniteur etat)" = on ] && choix=off || choix=on ;;
+    on|off|auto) choix=$mode ;;
+    etat|relancer|session) ;;
+    *) return 2 ;;
   esac
-  [ -f "$CONF/sans-moniteur" ] || [ -z "${DISPLAY:-}" ] || ( setsid /usr/bin/linxos-moniteur >/dev/null 2>&1 & )
+  case "$choix" in
+    on|off) effectif=$choix ;;
+    *) choix=auto
+       case "$(actuelle)" in windows|macos) effectif=off ;; *) effectif=on ;; esac ;;
+  esac
+  if [ "$mode" = etat ]; then echo "$effectif"; return 0; fi
+  printf '%s\n' "$choix" > "$CONF/moniteur-preference"
+  # Seul un arrêt explicite persiste dans ce drapeau partagé avec Lite.
+  if [ "$choix" = off ]; then touch "$CONF/sans-moniteur"; else rm -f "$CONF/sans-moniteur"; fi
+  if [ "$effectif" = off ]; then
+    [ "$mode" = session ] || pkill -u "$(id -u)" -x linxos-moniteur || true
+    return 0
+  fi
+  [ -n "${DISPLAY:-}" ] || return 0
+  if [ "$mode" = session ]; then exec /usr/bin/linxos-moniteur; fi
+  ( setsid /usr/bin/linxos-moniteur >/dev/null 2>&1 & )
 }
 
-touche_super() { xq xfce4-keyboard-shortcuts /commands/custom/Super_L string "$1"; }
+touche_super() {
+  xq xfce4-keyboard-shortcuts /commands/custom/Super_L string "$1"
+  xq xfce4-keyboard-shortcuts /commands/custom/Super_R string "$1"
+}
 
 session_lite() { # session proposée par défaut à la prochaine connexion
   printf '[Desktop]\nSession=%s\n' "$1" > "$HOME/.dmrc"
@@ -347,6 +404,66 @@ XfdesktopIconView, XfdesktopIconView.view, XfdesktopIconView.label {
 }
 /* linxos-fin */
 CSS
+  return 0
+}
+
+# Finitions GTK3 de la barre des tâches (Windows 11), du dock verre (macOS Tahoe) et du dock Expert
+css_panneau() {
+  local iface="$1" var="${2:-clair}" f="$HOME/.config/gtk-3.0/gtk.css"
+  mkdir -p "${f%/*}"; touch "$f"
+  sed -i '/\/\* linxos-panel-debut \*\//,/\/\* linxos-panel-fin \*\//d' "$f"
+  case "$iface:$var" in
+    windows:sombre)
+      cat >> "$f" <<'CSS'
+/* linxos-panel-debut */
+.xfce4-panel.panel { border-top: 1px solid rgba(255,255,255,0.10); }
+.xfce4-panel button, #docklike-plugin button { border-radius: 6px; transition: background-color 120ms ease; }
+.xfce4-panel button:hover, #docklike-plugin button:hover { background-color: rgba(255,255,255,0.11); }
+/* linxos-panel-fin */
+CSS
+      ;;
+    windows:*)
+      cat >> "$f" <<'CSS'
+/* linxos-panel-debut */
+.xfce4-panel.panel { border-top: 1px solid rgba(0,0,0,0.08); }
+.xfce4-panel button, #docklike-plugin button { border-radius: 6px; transition: background-color 120ms ease; }
+.xfce4-panel button:hover, #docklike-plugin button:hover { background-color: rgba(0,0,0,0.06); }
+/* linxos-panel-fin */
+CSS
+      ;;
+    macos:sombre)
+      cat >> "$f" <<'CSS'
+/* linxos-panel-debut */
+#XfcePanelWindow.panel-1 label, #XfcePanelWindow.panel-2 label { text-shadow: 0 1px 2px rgba(0,0,0,0.55); }
+.xfce4-panel button { border-radius: 6px; transition: background-color 140ms ease; }
+#docklike-plugin { padding: 2px 6px; }
+#docklike-plugin button { border-radius: 12px; margin: 2px 2px; transition: background-color 140ms ease; }
+#docklike-plugin button:hover { background-color: rgba(255,255,255,0.16); }
+/* linxos-panel-fin */
+CSS
+      ;;
+    macos:*)
+      cat >> "$f" <<'CSS'
+/* linxos-panel-debut */
+#XfcePanelWindow.panel-1 label, #XfcePanelWindow.panel-2 label { text-shadow: 0 1px 2px rgba(0,0,0,0.45); }
+.xfce4-panel button { border-radius: 6px; transition: background-color 140ms ease; }
+#docklike-plugin { padding: 2px 6px; }
+#docklike-plugin button { border-radius: 12px; margin: 2px 2px; transition: background-color 140ms ease; }
+#docklike-plugin button:hover { background-color: rgba(255,255,255,0.34); }
+/* linxos-panel-fin */
+CSS
+      ;;
+    expert:*)
+      cat >> "$f" <<'CSS'
+/* linxos-panel-debut */
+.xfce4-panel button { border-radius: 8px; transition: background-color 120ms ease; }
+.xfce4-panel button:hover { background-color: rgba(255,255,255,0.10); }
+#docklike-plugin button { border-radius: 10px; margin: 2px; transition: background-color 120ms ease; }
+#docklike-plugin button:hover { background-color: rgba(255,255,255,0.14); }
+/* linxos-panel-fin */
+CSS
+      ;;
+  esac
   return 0
 }
 
@@ -403,6 +520,8 @@ explorateur() {
   xq thunar /last-location-bar string ThunarLocationButtons
   xq thunar /last-side-pane string ThunarShortcutsPane
   xq thunar /misc-thumbnail-mode string THUNAR_THUMBNAIL_MODE_ONLY_LOCAL
+  xq thunar /misc-open-new-window-as-tab bool true
+  xq thunar /misc-middle-click-in-tab bool true
   case "$1" in
     windows) xq thunar /last-view string ThunarDetailsView
              xq thunar /last-menubar-visible bool false
@@ -468,14 +587,27 @@ raccourcis_plus() {
     windows)
       raccourci "<Primary><Super>d" "/usr/bin/linxos-bureaux ajouter"
       raccourci "<Primary><Super>F4" "/usr/bin/linxos-bureaux fermer"
+      raccourci "<Super>n" /usr/bin/linxos-notifications
+      raccourci "<Super>period" /usr/bin/linxos-emojis
+      raccourci "<Super><Shift>w" /usr/bin/linxos-espaces
       raccourci_fenetre "<Primary><Super>Left" left_workspace_key
       raccourci_fenetre "<Primary><Super>Right" right_workspace_key ;;
     macos)
+      raccourci "<Super><Shift>v" /usr/bin/linxos-presse-papiers
+      raccourci "<Super>period" /usr/bin/linxos-emojis
       raccourci_fenetre "<Super>grave" switch_window_key
       raccourci_fenetre "<Super>twosuperior" switch_window_key ;;
     expert)
       raccourci "<Super><Shift>p" /usr/bin/linxos-palette
       raccourci "<Super>t" "/usr/bin/linxos-ancrage mosaique"
+      raccourci "<Super><Shift>g" "/usr/bin/linxos-ancrage grille"
+      raccourci "<Super><Shift>w" /usr/bin/linxos-espaces
+      raccourci "<Super><Shift>v" /usr/bin/linxos-presse-papiers
+      raccourci "<Super><Shift>a" "/usr/bin/linxos-actions --menu"
+      raccourci "<Super><Shift>k" /usr/bin/linxos-snippets
+      raccourci "<Super><Shift>s" /usr/bin/linxos-capture
+      raccourci "<Super>period" /usr/bin/linxos-emojis
+      raccourci "<Super><Alt>t" /usr/bin/linxos-terminal-profils
       raccourci "<Super>twosuperior" "xfce4-terminal --drop-down"
       raccourci "<Super>grave" "xfce4-terminal --drop-down"
       raccourci "<Super><Shift>Return" /usr/bin/linxos-centre-expert
@@ -510,7 +642,7 @@ reglages_windows() {
   reglages_communs
   icones_bureau corbeille
   css_bureau on
-  fond_ecran linxos-windows
+  fond_ecran "$( [ "$(variante)" = sombre ] && echo linxos-windows-sombre || echo linxos-windows )"
   xq xfwm4 /general/workspace_count int 1
   xq xfwm4 /general/title_font string "Inter 10"
   explorateur windows
@@ -527,13 +659,13 @@ reglages_windows() {
   raccourci_fenetre "<Super>m" show_desktop_key
   raccourci "<Super>r" "xfce4-appfinder --collapsed"
   raccourci "<Super>i" xfce4-settings-manager
-  raccourci "<Super>Tab" "/usr/bin/linxos-activites --fenetres"
+  raccourci "<Super>Tab" /usr/bin/linxos-vue-taches
   xfconf-query -c xfce4-keyboard-shortcuts -p "/xfwm4/custom/<Super>Tab" -r 2>/dev/null || true
   raccourci "<Super>l" "xflock4"
   raccourci_fenetre "<Super>d" show_desktop_key
   ancrage_windows
   raccourci_fenetre "<Alt>F4" close_window_key
-  raccourci "<Super><Shift>s" "xfce4-screenshooter -r -c"
+  raccourci "<Super><Shift>s" /usr/bin/linxos-capture
   raccourci "<Super>v" /usr/bin/linxos-presse-papiers
   raccourci "<Super>x" /usr/bin/linxos-menu-rapide
   raccourci "<Super>p" "xfce4-display-settings --minimal"
@@ -547,7 +679,7 @@ reglages_macos() {
   reglages_communs
   icones_bureau none
   css_bureau off
-  fond_ecran linxos-macos
+  fond_ecran "$( [ "$(variante)" = sombre ] && echo linxos-macos-sombre || echo linxos-macos )"
   xq xfwm4 /general/workspace_count int 2
   xq xfwm4 /general/title_font string "Inter Semi-Bold 10"
   explorateur macos
@@ -565,8 +697,8 @@ reglages_macos() {
   raccourci "<Primary><Super>q" xflock4                # Ctrl+Cmd+Q : verrouiller
   raccourci "<Super><Shift>q" "xfce4-session-logout --logout"
   raccourci "<Super><Alt>Escape" "/usr/bin/linxos-taches --forcer"
-  raccourci "<Super><Shift>5" xfce4-screenshooter
-  raccourci "<Primary>Up" "/usr/bin/linxos-activites --fenetres"
+  raccourci "<Super><Shift>5" /usr/bin/linxos-capture
+  raccourci "<Primary>Up" /usr/bin/linxos-mission-control
   raccourci_fenetre "<Super>h" hide_window_key
   raccourci_fenetre "<Primary>Left" left_workspace_key
   raccourci_fenetre "<Primary>Right" right_workspace_key
@@ -631,10 +763,12 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
   case "$1" in
     expert)
       panneau expert
-      apparence "$(theme_gtk Orchis-Dark)" "$(theme_xfwm Orchis-Dark)" "$(theme_icones Sevi-dark Conflux Colloid-Dark)" \
+      apparence "$(theme_gtk Orchis-Dark)" "$(theme_xfwm Orchis-Dark)" "$(theme_icones Qogir-Dark Qogir Colloid-Dark)" \
         "|HMC" ":minimize,maximize,close"
+      css_panneau expert sombre
       xq xfwm4 /general/title_alignment string center
       xq xsettings /Gtk/ApplicationPreferDarkTheme bool true
+      command -v gsettings >/dev/null 2>&1 && gsettings set org.xfce.mousepad.preferences.view color-scheme cobalt 2>/dev/null || true
       dock
       touche_super /usr/bin/linxos-activites
       menus_globaux off
@@ -642,7 +776,7 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
       noms_applis
       notifications 2
       pave_tactile false 1
-      presse_papiers off
+      [ -f "$CONF/historique-presse-papiers" ] && presse_papiers on || presse_papiers off
       reglages_expert
       [ -n "${DISPLAY:-}" ] && outils_expert auto ;;
     windows)
@@ -675,7 +809,7 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
         linxos-taches "Moniteur d'activité" "org.xfce.mousepad mousepad" "Éditeur de texte" \
         "org.xfce.ristretto ristretto" "Aperçu" "xfce4-screenshooter org.xfce.screenshooter" "Capture d'écran"
       pave_tactile true 0
-      presse_papiers off
+      [ -f "$CONF/historique-presse-papiers" ] && presse_papiers on || presse_papiers off
       notifications 2
       xq xfwm4 /general/cycle_preview bool false
       xq xfwm4 /general/cycle_tabwin_mode int 0
@@ -711,7 +845,7 @@ case "${1:-}" in
     terminal_couleurs "$(actuelle)"
     moniteur relancer ;;
   --fond) # image personnelle, pour toutes les interfaces Xfce (pas la session Lite)
-    [ -f "${2:-}" ] && [ "$(actuelle)" != lite ] && fond_ecran "$(readlink -f "$2")" ;;
+    [ -f "${2:-}" ] && [ "$(actuelle)" != lite ] && { touch "$CONF/fond-perso"; fond_ecran "$(readlink -f "$2")"; } ;;
   --ancrage) # comptes créés avant l'ancrage façon Windows 11 : raccourcis ajoutés sans rien changer d'autre
     case "$(actuelle)" in
       windows|expert)
@@ -724,7 +858,7 @@ case "${1:-}" in
   --en-attente) # appelé à l'ouverture de la session Xfce
     [ -f "$CONF/interface-a-appliquer" ] || exit 0
     c=$(cat "$CONF/interface-a-appliquer"); rm -f "$CONF/interface-a-appliquer"
-    sleep 2; appliquer "$c" ;;
+    appliquer "$c" ;;
   --premier-demarrage)
     [ -f "$CONF/interface-ok" ] && exit 0
     touch "$CONF/interface-ok"

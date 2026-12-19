@@ -8,5 +8,5 @@ Depends: gtk2-engines-murrine, librsvg2-common
 Homepage: https://github.com/Joss943/linxos
 Description: Lynx OS - thèmes des interfaces Lynx
  Thèmes de fenêtres et d'icônes des quatre interfaces de Lynx OS :
- Expert (Orchis, Sevi, Colloid ; Conflux pour Lite), Windows 11 (Fluent), macOS Tahoe (MacTahoe).
+ Expert (Orchis, Qogir ; Conflux et Colloid pour Lite), Windows 11 (Fluent, We10X), macOS Tahoe (MacTahoe).
  Seules les variantes utilisées sont incluses.

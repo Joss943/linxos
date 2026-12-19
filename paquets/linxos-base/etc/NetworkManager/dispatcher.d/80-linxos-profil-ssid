@@ -1,0 +1,36 @@
+#!/bin/sh
+# Lynx OS : bascule automatique du profil réseau (maison / bureau / public) selon le SSID Wi-Fi.
+# Déclenché par NetworkManager à la connexion : zéro démon en arrière-plan.
+# Lit /etc/linxos/reseau-profils.toml ou le premier /home/*/.config/linxos/reseau-profils.toml.
+[ "$2" = "up" ] || exit 0
+[ -x /usr/sbin/linxos-entretien ] || exit 0
+
+SSID="${CONNECTION_ID:-}"
+[ -n "$SSID" ] || exit 0
+
+FICHIER=""
+if [ -r /etc/linxos/reseau-profils.toml ]; then
+  FICHIER=/etc/linxos/reseau-profils.toml
+else
+  for f in /home/*/.config/linxos/reseau-profils.toml; do
+    [ -r "$f" ] && { FICHIER="$f"; break; }
+  done
+fi
+[ -n "$FICHIER" ] || exit 0
+
+CIBLE=$(python3 -c '
+import sys, tomllib
+try:
+    d = tomllib.load(open(sys.argv[1], "rb"))
+    print(d.get("ssids", {}).get(sys.argv[2], ""))
+except Exception:
+    pass
+' "$FICHIER" "$SSID" 2>/dev/null)
+
+case "$CIBLE" in
+  maison|bureau|public)
+    ACTUEL=$(cat /etc/linxos/profil-reseau 2>/dev/null || echo maison)
+    [ "$CIBLE" != "$ACTUEL" ] && /usr/sbin/linxos-entretien regler profil-reseau "$CIBLE" >/dev/null 2>&1 || true
+    ;;
+esac
+exit 0

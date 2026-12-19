@@ -1,0 +1,77 @@
+#!/bin/bash
+# Lynx OS : gestionnaire opt-in des coins chauds (Hot Corners, < 400 Ko PSS si actif, 0 Ko sinon).
+#   linxos-coins-chauds --activer       active les coins chauds et les démarre
+#   linxos-coins-chauds --desactiver    arrête le service et retire le lancement auto
+#   linxos-coins-chauds --etat          affiche « actif » ou « inactif »
+#   linxos-coins-chauds --init          crée ~/.config/linxos/coins-chauds.conf si absent
+#   linxos-coins-chauds --config        ouvre le fichier de configuration dans Mousepad
+set -u
+CONF="${XDG_CONFIG_HOME:-${HOME:-/root}/.config}/linxos"
+AUTO="${XDG_CONFIG_HOME:-${HOME:-/root}/.config}/autostart/linxos-coins-chauds.desktop"
+FICHIER="$CONF/coins-chauds.conf"
+BIN="/usr/libexec/linxos/linxos-coins"
+
+init_conf() {
+  mkdir -p "$CONF"
+  if [ ! -f "$FICHIER" ]; then
+    cat > "$FICHIER" <<'EOF'
+# Lynx OS : coins chauds (Hot Corners) — un angle de l'écran déclenche une action.
+# Laisse vide (ou écris « aucun ») pour désactiver un coin.
+haut-gauche=/usr/bin/linxos-activites
+haut-droite=/usr/bin/linxos-palette
+bas-gauche=
+bas-droite=
+EOF
+  fi
+}
+
+etat() {
+  if [ -f "$CONF/coins-chauds" ] || pgrep -u "$(id -u)" -x linxos-coins >/dev/null 2>&1; then
+    echo "actif"
+  else
+    echo "inactif"
+  fi
+}
+
+activer() {
+  init_conf
+  touch "$CONF/coins-chauds"
+  mkdir -p "${AUTO%/*}"
+  cat > "$AUTO" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Coins chauds Lynx OS
+Exec=/usr/libexec/linxos/linxos-coins
+NoDisplay=true
+EOF
+  if [ -n "${DISPLAY:-}" ] && [ -x "$BIN" ]; then
+    if pgrep -u "$(id -u)" -x linxos-coins >/dev/null 2>&1; then
+      pkill -HUP -u "$(id -u)" -x linxos-coins 2>/dev/null || true
+    else
+      setsid "$BIN" >/dev/null 2>&1 &
+    fi
+  fi
+  notify-send -a "Lynx OS" -t 3000 "Coins chauds activés" "Haut-gauche : Activités · Haut-droite : Palette (configurable dans Centre Expert)." 2>/dev/null || true
+}
+
+desactiver() {
+  rm -f "$CONF/coins-chauds" "$AUTO"
+  pkill -u "$(id -u)" -x linxos-coins 2>/dev/null || true
+  notify-send -a "Lynx OS" -t 2500 "Coins chauds désactivés" "Aucun processus en arrière-plan (0 Ko)." 2>/dev/null || true
+}
+
+case "${1:-}" in
+  --help|-h)
+    echo "Usage : linxos-coins-chauds [--activer | --desactiver | --etat | --init | --config]" ;;
+  --activer) activer ;;
+  --desactiver) desactiver ;;
+  --etat) etat ;;
+  --init) init_conf; echo "$FICHIER" ;;
+  --config)
+    init_conf
+    mousepad "$FICHIER" >/dev/null 2>&1 &
+    pkill -HUP -u "$(id -u)" -x linxos-coins 2>/dev/null || true ;;
+  "")
+    if [ "$(etat)" = actif ]; then desactiver; else activer; fi ;;
+  *) echo "Option inconnue : $1" >&2; exit 2 ;;
+esac

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Clé USB de secours
+Name[en]=Recovery USB Creator
+Comment=Créer une clé USB bootable Lynx OS avec vérification SHA-256
+Comment[en]=Create a verified bootable Lynx OS recovery USB stick
+Exec=/usr/bin/linxos-cle-secours
+Icon=drive-removable-media-usb
+Categories=System;Utility;
+Keywords=usb;secours;iso;cle;live;recuperation;

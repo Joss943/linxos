@@ -1,10 +1,35 @@
 #!/bin/bash
 # Lynx OS : dispositions d'ancrage (Win+Z, comme Windows 11), puis Assistant d'ancrage :
-# les autres fenêtres sont proposées pour remplir les places libres.
-pkill -x rofi 2>/dev/null && exit 0
+# Par défaut : interface visuelle native C/GTK3 (linxos-snap, 0 Kio au repos, zéro coin noir).
+# Repli Rofi conservé via --rofi.
+set -u
+FORCE_ROFI=0
+for arg in "$@"; do
+  case "$arg" in
+    --help|-h)
+      echo "linxos-dispositions [--rofi] : dispositions d'ancrage (Snap Layouts) + Assistant d'ancrage"
+      exit 0 ;;
+    --rofi) FORCE_ROFI=1 ;;
+  esac
+done
+
+if pkill -u "$(id -u)" -x linxos-snap 2>/dev/null || pkill -u "$(id -u)" -x rofi 2>/dev/null; then
+  exit 0
+fi
+
 A=/usr/bin/linxos-ancrage
 T=/usr/share/linxos/rofi/dispositions.rasi
 K=(-kb-cancel "Escape,Control+g,Super_L,Super_R")
+CONF="$HOME/.config/linxos"
+I=$(cat "$CONF/interface" 2>/dev/null || echo windows)
+VAR=$(cat "$CONF/variante-appliquee" 2>/dev/null || echo clair)
+SOMBRE_FLAG=0
+STYLE=()
+if [ "$I" = expert ] || [ "$VAR" = sombre ]; then
+  SOMBRE_FLAG=1
+  STYLE=(-theme-str '* { text-color: #f2f2f7; } mainbox { background-color: #202026f5; border-color: #ffffff24; } element selected { background-color: #4cc2ff2e; } message { text-color: #a8a8b5; }')
+fi
+
 W=$($A active) || exit 0
 [ "$($A zone-de "$W" 2>/dev/null)" ] || exit 0
 
@@ -14,20 +39,34 @@ declare -A NOM=(
   [bas-gauche]="Quart en bas à gauche" [bas-droite]="Quart en bas à droite"
   [tiers-gauche]="Tiers gauche" [tiers-centre]="Tiers central" [tiers-droite]="Tiers droit"
   [deux-tiers-gauche]="Deux tiers à gauche" [deux-tiers-droite]="Deux tiers à droite"
-  [plein]="Agrandir" [centre]="Au centre" [libre]="Taille d'origine")
+  [plein]="Agrandir" [focus]="Mode focus (74 %)" [centre]="Au centre" [libre]="Taille d'origine"
+  [grille]="Grille (toutes les fenêtres)" [colonnes]="Colonnes égales (toutes)")
 ORDRE=(gauche droite haut-gauche haut-droite bas-gauche bas-droite tiers-gauche tiers-centre tiers-droite
-       deux-tiers-gauche deux-tiers-droite haut bas plein centre libre)
+       deux-tiers-gauche deux-tiers-droite haut bas plein focus centre libre grille colonnes)
 declare -A DESSIN=(
   [gauche]="▌ " [droite]=" ▐" [haut]="▀▀" [bas]="▄▄" [haut-gauche]="▘ " [haut-droite]=" ▝"
   [bas-gauche]="▖ " [bas-droite]=" ▗" [tiers-gauche]="▍  " [tiers-centre]=" ▍ " [tiers-droite]="  ▍"
-  [deux-tiers-gauche]="█▏ " [deux-tiers-droite]=" ▕█" [plein]="██" [centre]="▫" [libre]="↺")
+  [deux-tiers-gauche]="█▏ " [deux-tiers-droite]=" ▕█" [plein]="██" [focus]="▣" [centre]="▫" [libre]="↺"
+  [grille]="⊞" [colonnes]="⦀")
 
-choix=$(for z in "${ORDRE[@]}"; do printf '%s\t%s\t%s\n' "$z" "${DESSIN[$z]}" "${NOM[$z]}"; done |
-  rofi "${K[@]}" -dmenu -i -p "Ancrer la fenêtre" -mesg "Choisis où placer la fenêtre" \
-       -display-columns 2,3 -display-column-separator '\t' -theme "$T") || exit 0
-Z=${choix%%$'\t'*}
+NATIF=0
+if [ "$FORCE_ROFI" = 0 ] && [ -x /usr/libexec/linxos/linxos-snap ]; then
+  NATIF=1
+  Z=$(LINXOS_SNAP_SOMBRE="$SOMBRE_FLAG" /usr/libexec/linxos/linxos-snap) || exit 0
+else
+  choix=$(for z in "${ORDRE[@]}"; do printf '%s\t%s\t%s\n' "$z" "${DESSIN[$z]}" "${NOM[$z]}"; done |
+    rofi "${K[@]}" -dmenu -i -p "Ancrer la fenêtre" -mesg "Choisis où placer la fenêtre" \
+         -display-columns 2,3 -display-column-separator '\t' -theme "$T" "${STYLE[@]}") || exit 0
+  Z=${choix%%$'\t'*}
+fi
+
 [ -n "${NOM[$Z]:-}" ] || exit 0
-$A zone "$Z" "$W"
+case "$Z" in
+  grille) exec $A grille ;;
+  colonnes) exec $A colonnes ;;
+  focus) exec $A focus "$W" ;;
+  *) $A zone "$Z" "$W" ;;
+esac
 
 # Assistant d'ancrage : places restantes de la disposition
 case "$Z" in
@@ -39,14 +78,19 @@ case "$Z" in
   deux-tiers-gauche) RESTE=(tiers-droite) ;; deux-tiers-droite) RESTE=(tiers-gauche) ;;
   *) exit 0 ;;
 esac
+
 PLACEES="$W"
 for R in "${RESTE[@]}"; do
   liste=$($A autres "$W" | grep -vE "^(${PLACEES// /|})"$'\t')
   [ -n "$liste" ] || break
   sleep 0.15
-  f=$(printf '%s\n' "$liste" | rofi "${K[@]}" -dmenu -i -p "${NOM[$R]}" \
-        -mesg "Choisis la fenêtre à placer ici (Échap : terminer)" \
-        -display-columns 2 -display-column-separator '\t' -theme "$T") || break
+  if [ "$NATIF" = 1 ]; then
+    f=$(printf '%s\n' "$liste" | LINXOS_SNAP_SOMBRE="$SOMBRE_FLAG" /usr/libexec/linxos/linxos-snap --choisir "${NOM[$R]}") || break
+  else
+    f=$(printf '%s\n' "$liste" | rofi "${K[@]}" -dmenu -i -p "${NOM[$R]}" \
+          -mesg "Choisis la fenêtre à placer ici (Échap : terminer)" \
+          -display-columns 2 -display-column-separator '\t' -theme "$T" "${STYLE[@]}") || break
+  fi
   id=${f%%$'\t'*}
   $A zone "$R" "$id" && PLACEES="$PLACEES $id"
 done

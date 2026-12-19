@@ -1,0 +1,60 @@
+#!/bin/bash
+# Lynx OS : gestion intelligente de l'énergie en 1 clic (performance, équilibré, économie).
+# Synchronise powerprofilesctl et, sur batterie en mode économie, le mode performances graphique.
+#   linxos-energie etat | performance | equilibre | economie | auto | menu | --help
+set -u
+CONF="${HOME:-/root}/.config/linxos"
+
+etat() {
+  local p
+  p=$(powerprofilesctl get 2>/dev/null || cat "$CONF/energie" 2>/dev/null || echo balanced)
+  case "$p" in
+    power-saver|economie) echo economie ;;
+    performance) echo performance ;;
+    *) echo equilibre ;;
+  esac
+}
+
+sur_batterie() {
+  grep -qsi Discharging /sys/class/power_supply/BAT*/status 2>/dev/null
+}
+
+appliquer() {
+  local mode="$1" pp=""
+  case "$mode" in
+    performance) pp=performance ;;
+    equilibre|balanced) mode=equilibre; pp=balanced ;;
+    economie|power-saver) mode=economie; pp=power-saver ;;
+    *) echo "Mode inconnu : $mode (performance, equilibre, economie)" >&2; exit 2 ;;
+  esac
+  mkdir -p "$CONF"
+  echo "$mode" > "$CONF/energie"
+  command -v powerprofilesctl >/dev/null 2>&1 && powerprofilesctl set "$pp" 2>/dev/null || true
+  if [ "$mode" = economie ] && sur_batterie; then
+    [ -f "$CONF/performances" ] || /usr/bin/linxos-interface --performances on >/dev/null 2>&1 || true
+  fi
+  notify-send -a "Lynx OS" -t 3000 "Mode d'alimentation" "Profil actif : $mode" 2>/dev/null || true
+}
+
+case "${1:-menu}" in
+  --help|-h)
+    echo "Usage : linxos-energie etat | performance | equilibre | economie | auto | menu" ;;
+  etat) etat ;;
+  auto)
+    if sur_batterie; then appliquer economie; else appliquer equilibre; fi ;;
+  performance|equilibre|balanced|economie|power-saver)
+    appliquer "$1" ;;
+  menu)
+    pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
+    cur=$(etat)
+    sel=$(printf '%s\n' \
+      "Performances $([ "$cur" = performance ] && echo '· actif') — puissance maximale" \
+      "Équilibré $([ "$cur" = equilibre ] && echo '· actif') — compromis silence / réactivité" \
+      "Économie $([ "$cur" = economie ] && echo '· actif') — autonomie maximale (réduit les effets sur batterie)" \
+      | rofi -dmenu -i -p "Énergie" -no-custom -format i \
+        -theme /usr/share/linxos/rofi/palette.rasi \
+        -kb-cancel "Escape,Control+g,Super_L,Super_R") || exit 0
+    case "$sel" in 0) appliquer performance ;; 1) appliquer equilibre ;; 2) appliquer economie ;; esac ;;
+  *) echo "Usage : linxos-energie etat | performance | equilibre | economie | auto | menu" >&2; exit 2 ;;
+esac
+exit 0

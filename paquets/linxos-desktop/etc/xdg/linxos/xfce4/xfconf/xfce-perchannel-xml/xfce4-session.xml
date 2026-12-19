@@ -7,6 +7,7 @@
     <property name="FailsafeSessionName" type="string" value="Failsafe"/>
     <property name="SaveOnExit" type="bool" value="false"/>
     <property name="AutoSave" type="bool" value="false"/>
+    <property name="LockCommand" type="string" value="dm-tool lock"/>
   </property>
   <property name="sessions" type="empty">
     <property name="Failsafe" type="empty">

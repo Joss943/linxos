@@ -1,17 +1,29 @@
-#!/bin/sh
-# Lynx OS (interface Windows 11) : menu rapide Win+X
+#!/bin/bash
+# Lynx OS (interface Windows 11) : menu rapide Win+X, adapté au thème clair/sombre.
+set -u
 pkill -x rofi 2>/dev/null && exit 0
+VAR=$(cat "$HOME/.config/linxos/variante-appliquee" 2>/dev/null || echo clair)
+STYLE=""
+[ "$VAR" = sombre ] && STYLE='* { text-color: #f3f3f7; } mainbox { background-color: #202026f5; border-color: #ffffff24; } element selected { background-color: #4cc2ff2e; }'
 choix=$(printf '%s\n' \
-  "Applications installées" "Gestionnaire des tâches" "Paramètres" "Explorateur de fichiers" \
-  "Terminal" "Rechercher" "Exécuter" "Écrans" "Réglages rapides" "Verrouiller" "Se déconnecter" "Redémarrer" "Arrêter" |
-  rofi -kb-cancel "Escape,Control+g,Super_L,Super_R" -dmenu -i -p "" -theme /usr/share/linxos/rofi/menu-rapide.rasi) || exit 0
+  "Applications installées" "Mises à jour Lynx OS" "Assistant Lynx OS" "Gestionnaire des tâches" \
+  "Gestionnaire de démarrage" "Paramètres" "Explorateur de fichiers" "Terminal" \
+  "Rechercher des fichiers" "Partage local (QR)" "Espaces de travail" "Centre de notifications" \
+  "Réglages rapides" "Exécuter" "Écrans" "Verrouiller" "Se déconnecter" "Redémarrer" "Arrêter" |
+  rofi -kb-cancel "Escape,Control+g,Super_L,Super_R" -dmenu -i -p "" -theme /usr/share/linxos/rofi/menu-rapide.rasi ${STYLE:+-theme-str "$STYLE"}) || exit 0
 case "$choix" in
   "Applications installées") exec /usr/bin/linxos-applis ;;
+  "Mises à jour Lynx OS") exec /usr/bin/linxos-maj ;;
+  "Assistant Lynx OS") exec /usr/bin/linxos-assistant ;;
   "Gestionnaire des tâches") exec /usr/bin/linxos-taches ;;
+  "Gestionnaire de démarrage") exec /usr/bin/linxos-demarrage ;;
   "Paramètres") exec xfce4-settings-manager ;;
   "Explorateur de fichiers") exec thunar ;;
   "Terminal") exec xfce4-terminal ;;
-  "Rechercher") exec /usr/bin/linxos-demarrer ;;
+  "Rechercher des fichiers") exec /usr/bin/linxos-spotlight --fichiers ;;
+  "Partage local (QR)") exec /usr/bin/linxos-partage-local ;;
+  "Espaces de travail") exec /usr/bin/linxos-espaces ;;
+  "Centre de notifications") exec /usr/bin/linxos-notifications ;;
   "Exécuter") exec xfce4-appfinder --collapsed ;;
   "Écrans") exec xfce4-display-settings --minimal ;;
   "Réglages rapides") exec /usr/bin/linxos-reglages-rapides ;;

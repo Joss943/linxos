@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<actions>
+<action>
+	<icon>quickview</icon>
+	<name>Aperçu rapide (Quick Look)</name>
+	<submenu></submenu>
+	<unique-id>1700000001-1</unique-id>
+	<command>/usr/bin/linxos-apercu %f</command>
+	<description>Afficher un aperçu instantané hors ligne</description>
+	<range>*</range>
+	<patterns>*</patterns>
+	<directories/>
+	<audio-files/>
+	<image-files/>
+	<other-files/>
+	<text-files/>
+	<video-files/>
+</action>
+<action>
+	<icon>utilities-terminal</icon>
+	<name>Ouvrir un terminal ici</name>
+	<submenu></submenu>
+	<unique-id>1700000001-2</unique-id>
+	<command>xfce4-terminal --working-directory=%f</command>
+	<description>Ouvrir le terminal dans ce dossier</description>
+	<range></range>
+	<patterns>*</patterns>
+	<startup-notify/>
+	<directories/>
+</action>
+<action>
+	<icon>edit-copy</icon>
+	<name>Copier le chemin</name>
+	<submenu></submenu>
+	<unique-id>1700000001-3</unique-id>
+	<command>sh -c 'printf "%s" "$1" | xclip -selection clipboard' _ %f</command>
+	<description>Copier le chemin complet dans le presse-papiers</description>
+	<range>*</range>
+	<patterns>*</patterns>
+	<directories/>
+	<audio-files/>
+	<image-files/>
+	<other-files/>
+	<text-files/>
+	<video-files/>
+</action>
+<action>
+	<icon>network-wireless-hotspot-symbolic</icon>
+	<name>Partager sur le réseau local (QR)</name>
+	<submenu></submenu>
+	<unique-id>1700000001-4</unique-id>
+	<command>/usr/bin/linxos-partage-local --envoyer %f</command>
+	<description>Partager ce fichier sur le réseau local par QR code, sans cloud</description>
+	<range>1</range>
+	<patterns>*</patterns>
+	<audio-files/>
+	<image-files/>
+	<other-files/>
+	<text-files/>
+	<video-files/>
+</action>
+</actions>

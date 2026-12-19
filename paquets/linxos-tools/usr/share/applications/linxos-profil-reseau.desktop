@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Profils réseau Lynx
+Name[en]=Lynx Network Profiles
+Comment=Basculer en 1 clic entre Maison, Bureau et Public (mode renforcé)
+Comment[en]=Switch between Home, Work and Public hardened network profiles
+Exec=/usr/bin/linxos-profil-reseau --menu
+Icon=network-wireless-encrypted
+Categories=Network;Settings;
+Keywords=reseau;wifi;dns;mac;securite;maison;bureau;public;

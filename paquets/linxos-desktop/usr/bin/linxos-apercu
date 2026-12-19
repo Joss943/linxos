@@ -1,0 +1,72 @@
+#!/bin/bash
+# Lynx OS : aperçu rapide de fichiers hors ligne (façon Quick Look / GNOME Sushi),
+# identique sur les quatre interfaces (Expert, Windows 11, macOS Tahoe, Lite).
+# Par défaut : visionneuse native C/GTK3 (linxos-apercu, 0 Kio au repos, zéro coin noir).
+# Repli externe conservé via --externe.
+set -u
+EXTERNE=0
+CIBLE=""
+for arg in "$@"; do
+  case "$arg" in
+    --help|-h)
+      echo "Usage : linxos-apercu [--externe] <fichier|dossier> — Aperçu rapide hors ligne (Quick Look)"
+      exit 0 ;;
+    --externe) EXTERNE=1 ;;
+    *) CIBLE="$arg" ;;
+  esac
+done
+
+[ -n "$CIBLE" ] && [ -e "$CIBLE" ] || exit 1
+
+if [ "$EXTERNE" = 0 ] && [ -x /usr/libexec/linxos/linxos-look ]; then
+  pkill -u "$(id -u)" -x linxos-look 2>/dev/null || true
+  exec /usr/libexec/linxos/linxos-look "$CIBLE"
+fi
+
+NOM=$(basename -- "$CIBLE")
+if [ -d "$CIBLE" ]; then
+  {
+    echo "Dossier : $CIBLE"
+    echo "────────────────────────────────────────"
+    ls -lh --group-directories-first -- "$CIBLE" | head -n 80
+  } | zenity --text-info --title="Aperçu — $NOM" --width=720 --height=480 --font="JetBrains Mono 10" 2>/dev/null
+  exit 0
+fi
+
+EXT="${NOM##*.}"
+EXT="${EXT,,}"
+case "$EXT" in
+  png|jpg|jpeg|webp|gif|svg|bmp|ico)
+    exec ristretto "$CIBLE" ;;
+  pdf)
+    exec atril "$CIBLE" ;;
+  mp4|mkv|webm|avi|mov|mp3|flac|ogg|wav|opus|m4a)
+    exec mpv --force-window=yes "$CIBLE" ;;
+  zip)
+    { echo "Archive ZIP : $NOM"; echo "────────────────────────────────────────"; unzip -l -- "$CIBLE" 2>&1 | head -n 120; } |
+      zenity --text-info --title="Aperçu — $NOM" --width=760 --height=500 --font="JetBrains Mono 10" 2>/dev/null
+    exit 0 ;;
+  tar|gz|tgz|xz|bz2|zst)
+    { echo "Archive : $NOM"; echo "────────────────────────────────────────"; tar -tvf "$CIBLE" 2>&1 | head -n 120; } |
+      zenity --text-info --title="Aperçu — $NOM" --width=760 --height=500 --font="JetBrains Mono 10" 2>/dev/null
+    exit 0 ;;
+  7z)
+    { echo "Archive 7z : $NOM"; echo "────────────────────────────────────────"; 7z l -- "$CIBLE" 2>&1 | head -n 120; } |
+      zenity --text-info --title="Aperçu — $NOM" --width=760 --height=500 --font="JetBrains Mono 10" 2>/dev/null
+    exit 0 ;;
+esac
+
+TAILLE=$(stat -c '%s' -- "$CIBLE" 2>/dev/null || echo 0)
+DATE=$(stat -c '%y' -- "$CIBLE" 2>/dev/null | cut -d. -f1)
+TYPE=$(file -b -- "$CIBLE" 2>/dev/null || echo "Fichier")
+{
+  printf 'Fichier : %s\nTaille  : %s octets  ·  Modifié : %s\nType    : %s\n' "$CIBLE" "$TAILLE" "$DATE" "$TYPE"
+  echo "────────────────────────────────────────────────────────────────────────"
+  if grep -qI '' -- "$CIBLE" 2>/dev/null || [ "$TAILLE" -eq 0 ]; then
+    head -c 65536 -- "$CIBLE"
+  else
+    echo "(Fichier binaire — aperçu hexadécimal des 512 premiers octets)"
+    od -tx1 -tc -N 512 -- "$CIBLE" 2>/dev/null || true
+  fi
+} | zenity --text-info --title="Aperçu — $NOM" --width=780 --height=540 --font="JetBrains Mono 10" 2>/dev/null
+exit 0

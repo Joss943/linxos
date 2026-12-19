@@ -8,32 +8,57 @@ on:
 jobs:
   apercu:
     runs-on: ubuntu-latest
-    container: debian:trixie
+    container: public.ecr.aws/docker/library/rust:1-trixie
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            /usr/local/cargo/registry
+            rust/linxos-verre/target
+          key: verre-trixie-v1-${{ hashFiles('rust/linxos-verre/Cargo.lock') }}
 
       - name: Installer le bureau Lynx (paquets construits depuis ce commit)
         run: |
           export DEBIAN_FRONTEND=noninteractive
           sed -i 's/Components: main/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources
           apt-get update --error-on=any
-          apt-get install -y --no-install-recommends ca-certificates cargo rustc dpkg-dev librsvg2-bin \
+          apt-get install -y --no-install-recommends ca-certificates dpkg-dev librsvg2-bin \
             git sassc libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache gcc pkg-config libgtk-3-dev libx11-dev libxext-dev libxrandr-dev
+          apt-get install -y --no-install-recommends mesa-vulkan-drivers
           # Les paquets Lynx de la branche testée, pas ceux déjà publiés
+          bash tests/moniteur.sh
+          python3 paquets/generer-torrent.py --test
           cargo test --offline --manifest-path rust/linxos-lanceur/Cargo.toml
           paquets/build-debs.sh "$(cat paquets/VERSION)~apercu"
+          bash paquets/applications.sh dist
           ls -lh dist
           grep -vE '^\s*(#|$)' config/package-lists/10-bureau.list.chroot \
             | grep -vE '^(lightdm|slick-greeter|plymouth|plymouth-themes|cups|bluez|blueman|light-locker)$' > /tmp/bureau.txt
           apt-get install -y --no-install-recommends $(cat /tmp/bureau.txt) $(ls dist/*.deb | grep -v linxos-expert | sed "s#^#./#") \
-            xvfb xauth imagemagick procps strace x11-utils xdotool
+            tini xvfb xauth imagemagick procps strace x11-utils xdotool
+          sh config/hooks/normal/0510-linxos-fonds.hook.chroot
           dpkg -l 'linxos-*' | tail -4
           sed -i 's/^# *fr_FR.UTF-8/fr_FR.UTF-8/' /etc/locale.gen && locale-gen
 
       - name: Lancer chaque interface, captures et RAM
         run: |
+          bash tests/diagnostic.sh
           useradd -m -s /bin/bash -G video,audio -c "Camille Martin" lynx
-          mkdir -p /home/lynx/.config/linxos
+          [ "$(/usr/libexec/linxos/linxos-calcul-mode --eval '2*(3+4)')" = 14 ]
+          [ "$(/usr/libexec/linxos/linxos-calcul-mode --eval 'sqrt(144)')" = 12 ]
+          [ "$(/usr/libexec/linxos/linxos-calcul-mode --eval '25 c in f')" = "77 °F" ]
+          [ "$(/usr/libexec/linxos/linxos-calcul-mode --eval '255 in hex')" = "0xff" ]
+          [ "$(/usr/libexec/linxos/linxos-calcul-mode --eval '15% de 240')" = 36 ]
+          [ "$(/usr/libexec/linxos/linxos-calcul-mode --eval '120 + 20%')" = 144 ]
+          [ "$(/usr/libexec/linxos/linxos-calcul-mode --eval '#38a3f0 in rgb')" = "rgb(56, 163, 240)" ]
+          [ "$(/usr/libexec/linxos/linxos-calcul-mode --eval 'rgb(56, 163, 240) in hex')" = "#38a3f0" ]
+          /usr/libexec/linxos/linxos-calcul-mode --eval 'heure tokyo' | grep -q 'Tokyo / Séoul (UTC+9)'
+          [ "$(/usr/libexec/linxos/linxos-calcul-mode --eval 'mdp 20' | wc -c)" -eq 21 ]
+          /usr/libexec/linxos/linxos-calcul-mode --eval 'uuid' | grep -Eq '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+          mkdir -p /home/lynx/.config/linxos /home/lynx/Documents
+          printf 'Lynx OS test recherche locale\n' > /home/lynx/Documents/note-lynx.txt
           touch /home/lynx/.config/linxos/bienvenue-ok /home/lynx/.config/linxos/interface-ok /home/lynx/.config/linxos/expert-propose
           chown -R lynx:lynx /home/lynx
           mkdir -p captures && chmod 777 captures
@@ -48,10 +73,13 @@ jobs:
               kb=$(awk '/^Pss:/{print $2}' $f); [ -n "$kb" ] || continue
               n=$(cat /proc/$p/comm)
               case $n in bash|sleep|awk|cat|pgrep|import|dbus-run-sessio|ram.sh|session.sh|sort|xdotool) continue;; esac
-              printf "%6d  %s\n" $((kb/1024)) "$n"
-            done | sort -rn > "/tmp/ram-$1.txt"
+              printf "%8d  %s\n" "$kb" "$n"
+            done | sort -rn > "captures/pss-$1-kio.txt"
+            # Conserver aussi la série historique (chaque processus tronqué au Mio).
+            awk '{printf "%6d  %s\n",int($1/1024),$2}' "captures/pss-$1-kio.txt" > "/tmp/ram-$1.txt"
+            awk '$2=="Xvfb"{x+=$1;next} {s+=$1} END{printf "PSS_SESSION_KIO %d\nPSS_AVEC_XVFB_KIO %d\n",s,s+x}' "captures/pss-$1-kio.txt"
             cat "/tmp/ram-$1.txt"
-            awk '{s+=$1} END{print "TOTAL " s " Mo (serveur graphique compris)"}' "/tmp/ram-$1.txt"
+            awk '$2=="Xvfb"{x+=$1; next} {s+=$1} END{printf "TOTAL_SESSION_HORS_XVFB %d Mo\nTOTAL_AVEC_XVFB %d Mo\n",s,s+x}' "/tmp/ram-$1.txt"
             echo "Processus : $(wc -l < "/tmp/ram-$1.txt")  |  greffons à part (wrapper) : $(grep -c wrapper "/tmp/ram-$1.txt")"
             echo
           } >> captures/ram.txt
@@ -67,7 +95,7 @@ jobs:
           # Tout arrêter sauf le serveur graphique entre deux sessions
           fin() {
             for sig in TERM KILL; do
-              for p in $(pgrep -u lynx); do [ $p = $XP ] || [ $p = $$ ] || kill -$sig $p 2>/dev/null; done; sleep 3
+              for p in $(pgrep -u lynx); do [ $p = $PPID ] || [ $p = $XP ] || [ $p = $$ ] || kill -$sig $p 2>/dev/null; done; sleep 3
             done
             echo "restes après fin : $(pgrep -u lynx | grep -vx "$XP" | grep -vx "$$" | wc -l)" >> captures/diagnostic.txt
           }
@@ -77,8 +105,11 @@ jobs:
             dbus-run-session -- bash -c "startxfce4 >/tmp/xfce-\$0.log 2>&1 & sleep 30; linxos-interface \$0 >/tmp/\$0.log 2>&1; sleep 10" $I
             fin
             # 2. Session neuve : ce que voit l'utilisateur à la connexion suivante
-            dbus-run-session -- bash -c '
-              I=$0
+            LINXOS_INTERFACE="$I" dbus-run-session -- bash -s <<'RUN'
+              set +e
+              I=${LINXOS_INTERFACE:?}
+              trap 'rc=$?; echo "RUN_EXIT I=${I:-?} rc=$rc line=$LINENO" >> captures/diagnostic.txt' EXIT
+              trap 'echo "RUN_SIGNAL I=${I:-?} SIGTERM line=$LINENO" >> captures/diagnostic.txt; exit 143' TERM
               cap() { import -window root "captures/$1.png"; }
               taches() { # taches <touches> <capture> [options] : ouvre par le raccourci, mesure, capture
                 xdotool key "$1"; sleep 4
@@ -92,17 +123,104 @@ jobs:
               startxfce4 >/tmp/xfce2-$I.log 2>&1 &
               sleep 45
               case $I in expert) cap 1-expert ;; windows) cap 4-windows ;; macos) cap 6-macos ;; esac
+              verifier_icones() {
+                local theme
+                theme=$(xfconf-query -c xsettings -p /Net/IconThemeName) || exit 1
+                echo "$theme" >> "captures/icones-$I.txt"
+                [ "$theme" = "$1" ] && [ -s "/usr/share/icons/$theme/index.theme" ] || exit 1
+                python3 -c 'import gi; gi.require_version("Gtk", "3.0"); from gi.repository import Gtk
+          t = Gtk.IconTheme.get_default()
+          for nom in ("folder", "utilities-terminal", "user-trash"):
+              ic = t.lookup_icon(nom, 48, 0)
+              print(nom, ic.get_filename())
+              ic.load_icon()' >> "captures/icones-$I.txt" || exit 1
+              }
+              verifier_rofi() {
+                local pid
+                pid=$(pgrep -n -x rofi) || exit 1
+                tr '\0\n' '  ' < "/proc/$pid/cmdline" | tee -a "captures/icones-$I.txt" | grep -q -- "-icon-theme $1 " || exit 1
+                echo >> "captures/icones-$I.txt"
+              }
               /tmp/ram.sh "$I"
+              bash tests/applications.sh "$I" > "captures/associations-$I.txt"
               case $I in
                 expert)
-                  linxos-activites & sleep 5; cap 2-expert-activites; pkill -x rofi; sleep 1
-                  # Mosaïque (Super+T), palette de commandes (Super+Maj+P), Centre Expert
+                  grep -q 'linxos-moniteur' "/tmp/ram-$I.txt" || { echo "Moniteur Expert absent"; exit 1; }
+                  echo "Moniteur Expert : visible par défaut OK" >> captures/ram.txt ;;
+                windows)
+                  [ "$(linxos-interface --actuelle)" = windows ] || exit 1
+                  echo "WIN_MONITOR_DEFAULT_CHECK" >> captures/diagnostic.txt
+                  grep -q 'linxos-moniteur' "/tmp/ram-$I.txt" && { echo "Moniteur Windows visible par défaut"; exit 1; }
+                  echo "WIN_MONITOR_ON_BEGIN" >> captures/diagnostic.txt
+                  linxos-interface --moniteur on; rc=$?
+                  echo "WIN_MONITOR_ON_DONE rc=$rc" >> captures/diagnostic.txt
+                  [ "$rc" -eq 0 ] || { echo "linxos-interface --moniteur on a échoué ($rc)"; exit 1; }
+                  sleep 1
+                  pgrep -u lynx -r R,S,D -x linxos-moniteur >/dev/null || { echo "Activation manuelle du moniteur échouée"; exit 1; }
+                  echo "WIN_MONITOR_RESTART_BEGIN" >> captures/diagnostic.txt
+                  linxos-interface --moniteur relancer; rc=$?
+                  echo "WIN_MONITOR_RESTART_DONE rc=$rc" >> captures/diagnostic.txt
+                  [ "$rc" -eq 0 ] || { echo "Relance du moniteur a échoué ($rc)"; exit 1; }
+                  sleep 1
+                  pgrep -u lynx -r R,S,D -x linxos-moniteur >/dev/null || { echo "La préférence manuelle on n'est pas persistante"; exit 1; }
+                  echo "WIN_MONITOR_AUTO_BEGIN" >> captures/diagnostic.txt
+                  linxos-interface --moniteur auto; rc=$?
+                  echo "WIN_MONITOR_AUTO_DONE rc=$rc" >> captures/diagnostic.txt
+                  [ "$rc" -eq 0 ] || { echo "Retour moniteur auto a échoué ($rc)"; exit 1; }
+                  sleep 1
+                  [ ! -f "$HOME/.config/linxos/sans-moniteur" ] || exit 1
+                  [ "$(linxos-interface --moniteur etat)" = off ] || exit 1
+                  pgrep -u lynx -r R,S,D -x linxos-moniteur >/dev/null && { echo "Le profil Windows n'a pas rétabli auto"; exit 1; }
+                  echo "Moniteur Windows : caché en auto, réactivation manuelle et retour auto OK" >> captures/ram.txt ;;
+                macos)
+                  grep -q 'linxos-moniteur' "/tmp/ram-$I.txt" && { echo "Moniteur macOS visible par défaut"; exit 1; }
+                  echo "Moniteur macOS : masqué par défaut OK" >> captures/ram.txt ;;
+              esac
+              case $I in
+                expert)
+                  verifier_icones Qogir-Dark
+                  linxos-activites & sleep 4
+                  P=$(pgrep -n -x linxos-grille); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Activités Expert native (linxos-grille) indisponible"; exit 1; }
+                  PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
+                  echo "Activités Expert native : ${PM} Mo PSS" >> captures/ram.txt
+                  cap 2-expert-activites; pkill -x linxos-grille; sleep 1
+                  linxos-activites --rofi & sleep 3; verifier_rofi Qogir-Dark; pkill -x rofi; sleep 1
+                  linxos-apercu /home/lynx/Documents/note-lynx.txt & sleep 3
+                  P=$(pgrep -n -x linxos-look); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Quick Look natif (linxos-look) indisponible"; exit 1; }
+                  PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
+                  echo "Aperçu rapide texte (Quick Look) : ${PM} Mo PSS" >> captures/ram.txt
+                  cap 2g-apercu-rapide; xdotool key Escape; sleep 2
+                  ! pgrep -u lynx -x linxos-look >/dev/null || { echo "Quick Look : Échap sans effet"; pkill -x linxos-look; exit 1; }
+                  # Mosaïque (Super+T), grille, espaces, presse-papiers C, palette (Super+Maj+P), Centre Expert
+                  linxos-lanceur fichiers note-lynx | grep -q "note-lynx.txt" || { echo "Recherche fichiers hors ligne KO"; exit 1; }
+                  echo "Recherche fichiers hors ligne : OK" >> captures/ram.txt
                   thunar /usr & sleep 3; thunar /etc & sleep 3; mousepad & sleep 4
                   xdotool key super+t; sleep 3; cap 2b-expert-mosaique
                   for w in $(linxos-ancrage autres 0); do case $w in 0x*) echo "mosaïque $w : $(linxos-ancrage zone-de $w)" >> captures/ram.txt ;; esac; done
+                  linxos-ancrage grille; sleep 2; cap 2f-expert-grille
+                  linxos-espaces enregistrer travail >/dev/null || { echo "Enregistrement espace KO"; exit 1; }
+                  linxos-espaces lister | grep -Fx travail || { echo "Liste espaces KO"; exit 1; }
+                  linxos-espaces supprimer travail
+                  echo "Espaces de travail : OK" >> captures/ram.txt
+                  /usr/libexec/linxos/linxos-clipd & sleep 2
+                  printf 'LynxClipTest42' | xclip -selection clipboard >/dev/null 2>&1; sleep 2
+                  P_CLIP=$(pgrep -n -x linxos-clipd)
+                  [ -n "$P_CLIP" ] && echo "linxos-clipd PSS : $(awk '/^Pss:/{print $2}' /proc/$P_CLIP/smaps_rollup) Kio" >> captures/ram.txt
+                  grep -q 'LynxClipTest42' "${XDG_RUNTIME_DIR:-/tmp}/linxos-clips-$(id -u)" || { echo "linxos-clipd capture KO"; cat "${XDG_RUNTIME_DIR:-/tmp}/linxos-clips-$(id -u)" 2>/dev/null; exit 1; }
+                  linxos-presse-papiers --effacer; sleep 1
+                  [ ! -s "${XDG_RUNTIME_DIR:-/tmp}/linxos-clips-$(id -u)" ] || { echo "linxos-clipd effacement KO"; cat "${XDG_RUNTIME_DIR:-/tmp}/linxos-clips-$(id -u)" 2>/dev/null; exit 1; }
+                  linxos-presse-papiers --desactiver; sleep 1
+                  echo "Presse-papiers linxos-clipd : OK" >> captures/ram.txt
+                  linxos-coins-chauds --activer; sleep 2
+                  P_COIN=$(pgrep -n -x linxos-coins)
+                  [ -n "$P_COIN" ] || { echo "linxos-coins absent après --activer"; exit 1; }
+                  echo "linxos-coins PSS : $(awk '/^Pss:/{print $2}' /proc/$P_COIN/smaps_rollup) Kio" >> captures/ram.txt
+                  linxos-coins-chauds --desactiver; sleep 1
+                  ! pgrep -u lynx -x linxos-coins >/dev/null || { echo "linxos-coins toujours actif après --desactiver"; exit 1; }
+                  echo "Coins chauds linxos-coins : OK" >> captures/ram.txt
                   xdotool key super+shift+p; sleep 3
                   pgrep -x rofi >/dev/null || { echo "!! Super+Maj+P sans effet : lancement direct" >> captures/ram.txt; linxos-palette & sleep 3; }
-                  cap 2c-expert-palette; pkill -x rofi; sleep 1
+                  verifier_rofi Qogir-Dark; cap 2c-expert-palette; pkill -x rofi; sleep 1
                   pkill -x thunar; pkill -x mousepad; sleep 1
                   linxos-centre-expert & sleep 6; cap 2d-centre-expert
                   P=$(pgrep -f "python3 /usr/bin/linxos-centre-expert" | head -1)
@@ -110,16 +228,46 @@ jobs:
                   pkill -f linxos-centre-expert; sleep 1
                   linxos-restauration & sleep 5; cap 2e-restauration; pkill -f linxos-restauration; sleep 1 ;;
                 windows)
-                  linxos-demarrer & sleep 4; cap 5-windows-demarrer
-                  xdotool key alt+2; sleep 4; cap 5b-windows-toutes; pkill -x rofi; sleep 1
-                  linxos-demarrer & sleep 3; xdotool key alt+1; sleep 3; cap 5c-windows-alimentation; pkill -x rofi; sleep 1
+                  verifier_icones We10X
+                  # Vérifier qu'aucun raccourci Windows 11 ne pointe vers le menu GNOME (Activités)
+                  /usr/libexec/linxos/session-init
+                  for k in Super_L Super_R; do
+                    SUP=$(xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/$k" 2>/dev/null || true)
+                    [ "$SUP" = "/usr/bin/linxos-demarrer" ] || { echo "Windows $k invalide : '${SUP}' (attendu /usr/bin/linxos-demarrer)"; exit 1; }
+                  done
+                  TAB=$(xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/<Super>Tab" 2>/dev/null || true)
+                  [ "$TAB" = "/usr/bin/linxos-vue-taches" ] || { echo "Windows <Super>Tab invalide : '${TAB}' (attendu /usr/bin/linxos-vue-taches)"; exit 1; }
+                  # Garde-fou linxos-activites : sur Windows 11, redirige vers le menu Démarrer natif (656px), jamais plein écran GNOME (1280px)
+                  linxos-activites & sleep 3
+                  P=$(pgrep -n -x linxos-menu)
+                  [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Menu Démarrer natif (linxos-menu) absent sur linxos-activites"; exit 1; }
+                  W=$(xdotool search --onlyvisible --pid "$P" | tail -1)
+                  WIDTH=$(xdotool getwindowgeometry --shell "$W" | awk -F= "/^WIDTH=/{print \$2}")
+                  [ "${WIDTH:-0}" -ge 600 ] && [ "${WIDTH:-9999}" -le 760 ] || { echo "linxos-activites sur Windows 11 n'a pas redirigé vers Démarrer (largeur ${WIDTH:-0}px)"; exit 1; }
+                  pkill -x linxos-menu; pkill -x rofi; sleep 1
+                  echo "Windows 11 sans menu GNOME : Super_L/Super_R=linxos-demarrer, Win+Tab=linxos-vue-taches, garde-fou=${WIDTH}px OK" >> captures/ram.txt
+                  linxos-demarrer & sleep 4
+                  P=$(pgrep -n -x linxos-menu); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "PSS Menu Démarrer natif indisponible"; exit 1; }
+                  W=$(xdotool search --onlyvisible --pid "$P" | tail -1); WIDTH=$(xdotool getwindowgeometry --shell "$W" | awk -F= "/^WIDTH=/{print \$2}")
+                  PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
+                  echo "Menu Démarrer Windows natif : ${WIDTH}px, ${PM} Mo PSS" >> captures/ram.txt
+                  cap 5-windows-demarrer
+                  xdotool key alt+2; sleep 3; cap 5b-windows-toutes; pkill -x linxos-menu; pkill -x rofi; sleep 1
+                  linxos-demarrer & sleep 3; xdotool key alt+1; sleep 3; cap 5c-windows-alimentation; pkill -x linxos-menu; pkill -x rofi; sleep 1
                   # Recherche puis Entrée : lancement par linxos-lanceur
                   linxos-demarrer & sleep 3; xdotool type --delay 80 "terminal"; sleep 1; cap 5j-windows-recherche
                   xdotool key Return; sleep 4
                   if pgrep -x xfce4-terminal >/dev/null; then echo "Menu Démarrer : lancement OK" >> captures/ram.txt
                   else echo "!! Menu Démarrer : lancement KO" >> captures/ram.txt; fi
-                  pkill -x xfce4-terminal; pkill -x rofi; sleep 1
-                  linxos-reglages-rapides & sleep 3; cap 5d-windows-reglages-rapides; pkill -x rofi; sleep 1
+                  pkill -x xfce4-terminal; pkill -x linxos-menu; pkill -x rofi; sleep 1
+                  linxos-reglages-rapides & sleep 3; cap 5d-windows-reglages-rapides; pkill -x linxos-rapide; pkill -x rofi; sleep 1
+                  linxos-reglages-rapides & sleep 3
+                  P=$(pgrep -n -x linxos-rapide); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "PSS réglages rapides Windows indisponible"; exit 1; }
+                  W=$(xdotool search --onlyvisible --pid "$P" | tail -1); WIDTH=$(xdotool getwindowgeometry --shell "$W" | awk -F= "/^WIDTH=/{print \$2}")
+                  [ "${WIDTH:-0}" -ge 420 ] || { echo "Réglages rapides Windows : largeur ${WIDTH:-0}px"; exit 1; }
+                  PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
+                  echo "Réglages rapides Windows : grille ${WIDTH}px, ${PM} Mo PSS" >> captures/ram.txt
+                  pkill -x linxos-rapide; pkill -x rofi; sleep 1
                   linxos-menu-rapide & sleep 3; cap 5e-windows-menu-rapide; pkill -x rofi; sleep 1
                   linxos-demarrer --securite & sleep 3; cap 5g-windows-ctrl-alt-suppr; pkill -x rofi; sleep 1
                   thunar /home/lynx & sleep 4; cap 5f-windows-explorateur; pkill -x thunar; sleep 1
@@ -129,12 +277,16 @@ jobs:
                   xdotool key super+Up; sleep 2; echo "ancrage Win+Haut : $(linxos-ancrage zone-de)" >> captures/ram.txt
                   xdotool key super+Down; sleep 2; echo "ancrage Win+Bas : $(linxos-ancrage zone-de)" >> captures/ram.txt
                   linxos-ancrage zone libre; sleep 1
-                  xdotool key super+z; sleep 3; cap 5l-windows-dispositions
-                  pgrep -x rofi >/dev/null || { echo "!! Win+Z sans effet : lancement direct" >> captures/ram.txt; linxos-dispositions & sleep 3; }
+                  xdotool key super+z; sleep 3
+                  pgrep -x linxos-snap >/dev/null || { echo "!! Win+Z sans effet : lancement direct" >> captures/ram.txt; linxos-dispositions & sleep 3; }
+                  P=$(pgrep -n -x linxos-snap); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Snap Layouts natif (linxos-snap) indisponible"; exit 1; }
+                  PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
+                  echo "Snap Layouts Windows natif : ${PM} Mo PSS" >> captures/ram.txt
+                  cap 5l-windows-dispositions
                   xdotool type --delay 60 "droite"; xdotool key Return; sleep 3; cap 5m-windows-assistant-ancrage
                   xdotool key Return; sleep 3; cap 5n-windows-ancrage-fini
                   for w in $(linxos-ancrage autres 0); do case $w in 0x*) echo "fenêtre $w : $(linxos-ancrage zone-de $w)" >> captures/ram.txt ;; esac; done
-                  pkill -x thunar; pkill -x mousepad; pkill -x rofi; sleep 1
+                  pkill -x thunar; pkill -x mousepad; pkill -x linxos-snap; pkill -x rofi; sleep 1
                   taches ctrl+shift+Escape 5h-windows-gestionnaire-taches; pkill -x linxos-taches; sleep 1
                   linxos-taches --performances & sleep 6; cap 5i-windows-performances; pkill -x linxos-taches; sleep 1
                   # Bureaux virtuels (Win+Ctrl+D, Win+Ctrl+F4), thème sombre
@@ -142,18 +294,112 @@ jobs:
                   echo "bureaux après Win+Ctrl+D : $(xfconf-query -c xfwm4 -p /general/workspace_count), affiché $(linxos-ancrage bureau-courant)" >> captures/ram.txt
                   xdotool key ctrl+super+F4; sleep 2
                   echo "bureaux après Win+Ctrl+F4 : $(xfconf-query -c xfwm4 -p /general/workspace_count)" >> captures/ram.txt
-                  linxos-interface --variante sombre; sleep 5; thunar /home/lynx & sleep 4; cap 5p-windows-sombre; pkill -x thunar
+                  notify-send -a "Lynx OS" -t 2000 "Système prêt" "Aucune mise à jour en attente"
+                  sleep 1
+                  P_NOTIF=$(pgrep -n -x linxos-notifyd)
+                  [ -n "$P_NOTIF" ] && echo "linxos-notifyd actif (PSS) : $(awk '/^Pss:/{print $2}' /proc/$P_NOTIF/smaps_rollup) Kio" >> captures/ram.txt
+                  grep -q "Système prêt" "$HOME/.cache/xfce4/notifyd/log" || { echo "Journal linxos-notifyd KO"; exit 1; }
+                  echo "Notifications linxos-notifyd : OK" >> captures/ram.txt
+                  sleep 2
+                  linxos-notifications & sleep 3
+                  P=$(pgrep -n -x linxos-rapide); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Centre de notifications Windows natif indisponible"; exit 1; }
+                  W=$(xdotool search --onlyvisible --pid "$P" | tail -1); WIDTH=$(xdotool getwindowgeometry --shell "$W" | awk -F= "/^WIDTH=/{print \$2}")
+                  [ "${WIDTH:-0}" -ge 380 ] || { echo "Notifications Windows : largeur ${WIDTH:-0}px"; exit 1; }
+                  PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
+                  echo "Centre de notifications + calendrier Windows : ${WIDTH}px, ${PM} Mo PSS" >> captures/ram.txt
+                  cap 5s-windows-notifications; pkill -x linxos-rapide; pkill -x rofi; sleep 1
+                  thunar /home/lynx & sleep 3; mousepad & sleep 3
+                  linxos-ancrage toutes-fenetres | grep -qi 'thunar' || { echo "linxos-ancrage toutes-fenetres KO"; exit 1; }
+                  linxos-vue-taches & sleep 3
+                  P=$(pgrep -n -x linxos-vue); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Vue des tâches native (linxos-vue) indisponible"; exit 1; }
+                  PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
+                  echo "Vue des tâches Windows native : ${PM} Mo PSS" >> captures/ram.txt
+                  cap 5t-windows-vue-taches; pkill -x linxos-vue; pkill -x rofi; pkill -x thunar; pkill -x mousepad; sleep 1
+                  echo "linxos-ancrage toutes-fenetres + Vue des tâches : OK" >> captures/ram.txt
+                  linxos-interface --variante sombre; sleep 5; thunar /home/lynx & sleep 4; verifier_icones We10X-dark; cap 5p-windows-sombre
+                  linxos-dispositions & sleep 3; cap 5v-windows-dispositions-sombre; pkill -x linxos-snap; pkill -x rofi; sleep 1
+                  pkill -x thunar; sleep 1
+                  linxos-demarrer & sleep 3; cap 5q-windows-demarrer-sombre; pkill -x linxos-menu; pkill -x rofi; sleep 1
+                  linxos-reglages-rapides & sleep 3; cap 5r-windows-reglages-sombre; pkill -x linxos-rapide; pkill -x rofi; sleep 1
+                  linxos-notifications & sleep 3; cap 5u-windows-notifications-sombre; pkill -x linxos-rapide; pkill -x rofi; sleep 1
                   linxos-interface --variante clair; sleep 3 ;;
                 macos)
+                  verifier_icones MacTahoe
                   thunar /home/lynx & sleep 5; cap 6a-macos-fichiers
+                  linxos-mission-control & sleep 3
+                  P=$(pgrep -n -x linxos-vue); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Mission Control natif (linxos-vue) indisponible"; exit 1; }
+                  PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
+                  echo "Mission Control macOS natif : ${PM} Mo PSS" >> captures/ram.txt
+                  cap 6k-macos-mission-control; pkill -x linxos-vue; pkill -x rofi; sleep 1
+                  linxos-activites & sleep 4
+                  P=$(pgrep -n -x linxos-grille); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Launchpad macOS natif (linxos-grille) indisponible"; exit 1; }
+                  PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
+                  echo "Launchpad / Applications macOS natif : ${PM} Mo PSS" >> captures/ram.txt
+                  cap 6m-macos-launchpad; pkill -x linxos-grille; sleep 1
+                  linxos-apercu /usr/share/linxos/logo-texte.png & sleep 3
+                  P=$(pgrep -n -x linxos-look); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Quick Look image macOS indisponible"; exit 1; }
+                  PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
+                  echo "Aperçu rapide image macOS (Quick Look) : ${PM} Mo PSS" >> captures/ram.txt
+                  cap 6o-macos-apercu-image; xdotool key space; sleep 2
+                  ! pgrep -u lynx -x linxos-look >/dev/null || { echo "Quick Look macOS : Espace sans effet"; pkill -x linxos-look; exit 1; }
                   xwininfo -root -tree | grep -iE "xfce4-panel|wrapper" | grep -v "10x10" > /tmp/barre-macos.txt 2>&1
-                  linxos-spotlight & sleep 3; cap 6b-macos-spotlight; pkill -x rofi; sleep 1
-                  linxos-reglages-rapides & sleep 3; cap 6d-macos-centre-controle; pkill -x rofi; sleep 1
+                  linxos-spotlight & sleep 3; xdotool type --delay 80 "2*(3+4)"; sleep 2
+                  cap 6b-macos-spotlight
+                  P=$(pgrep -n -x linxos-spot); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "PSS Spotlight natif indisponible"; exit 1; }
+                  W=$(xdotool search --onlyvisible --pid "$P" | tail -1); WIDTH=$(xdotool getwindowgeometry --shell "$W" | awk -F= "/^WIDTH=/{print \$2}")
+                  [ "${WIDTH:-0}" -ge 660 ] || { echo "Spotlight largeur ${WIDTH:-0}px"; exit 1; }
+                  PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
+                  echo "Spotlight calculatrice : ${PM} Mo PSS (natif ${WIDTH}px avec aperçu)" >> captures/ram.txt
+                  xdotool key Return; sleep 2
+                  pkill -x linxos-spot; pkill -x rofi; sleep 1
+                  CALC=$(xclip -o -selection clipboard 2>/dev/null || true)
+                  [ "$CALC" = 14 ] || { echo "Spotlight calcul/copie : attendu 14, obtenu '${CALC}'"; exit 1; }
+                  echo "Spotlight calcul/copie : 2*(3+4) = $CALC" >> captures/ram.txt
+                  linxos-reglages-rapides & sleep 3
+                  W=$(xdotool search --onlyvisible --class "^Rofi$" | tail -1); WIDTH=$(xdotool getwindowgeometry --shell "$W" | awk -F= "/^WIDTH=/{print \$2}")
+                  [ "${WIDTH:-0}" -ge 420 ] || { echo "Centre de contrôle macOS : largeur ${WIDTH:-0}px"; exit 1; }
+                  P=$(pgrep -n -x rofi); [ -r "/proc/$P/smaps_rollup" ] || { echo "PSS centre de contrôle macOS indisponible"; exit 1; }
+                  PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
+                  echo "Centre de contrôle macOS : grille ${WIDTH}px, ${PM} Mo PSS" >> captures/ram.txt
+                  cap 6d-macos-centre-controle; pkill -x rofi; sleep 1
+                  LINXOS_VERRE=test linxos-reglages-rapides & panel=$!
+                  sleep 8
+                  P=$(pgrep -n -x linxos-verre) || { echo "Panneau Vulkan absent"; exit 1; }
+                  cap 6i-macos-verre
+                  xwininfo -root -tree > captures/fenetres-verre.txt
+                  W=$(xdotool search --onlyvisible --pid "$P" | tail -1)
+                  [ -n "$W" ] || W=$(xdotool search --onlyvisible --name "Centre de contr|Control Center" | tail -1)
+                  [ -n "$W" ] || { echo "Fenêtre rust-glass absente"; exit 1; }
+                  xdotool windowactivate --sync "$W"
+                  xdotool getwindowgeometry --shell "$W" > captures/geometrie-verre.txt
+                  H=$(awk -F= '/^HEIGHT=/{print $2}' captures/geometrie-verre.txt)
+                  [ "${H:-0}" -ge 450 ] || { echo "Dernière ligne du panneau tronquée"; exit 1; }
+                  awk '/^Pss:/{print "rust-glass (Vulkan logiciel) " int($2/1024) " Mo PSS"}' "/proc/$P/smaps_rollup" >> captures/ram.txt
+                  xdotool key Escape; sleep 2
+                  kill -0 "$panel" 2>/dev/null && { echo "Échap sans effet"; exit 1; }
+                  # Cliquer sur la dernière tuile du sélecteur isolé, sans appliquer de réglage.
+                  /usr/libexec/linxos/linxos-verre {0..11} > captures/verre-action.txt &
+                  pid=$!
+                  sleep 6
+                  W=$(xdotool search --onlyvisible --pid "$pid" | tail -1)
+                  [ -n "$W" ] || W=$(xdotool search --onlyvisible --name "Centre de contr|Control Center" | tail -1)
+                  [ -n "$W" ] || exit 1
+                  xdotool mousemove --window "$W" 365 395
+                  sleep 1
+                  xdotool click --delay 160 1
+                  sleep 2
+                  grep -Fx 11 captures/verre-action.txt || { echo "Dernière tuile sans effet"; exit 1; }
+                  xdotool mousemove 900 600
                   xfce4-popup-applicationsmenu & sleep 3; cap 6c-macos-menu-logo; xdotool key Escape; sleep 1
                   pkill -x thunar; sleep 1
                   taches super+alt+Escape 6e-macos-forcer-quitter --forcer; pkill -x linxos-taches; sleep 1
                   linxos-taches & sleep 6; cap 6f-macos-moniteur-activite; pkill -x linxos-taches; sleep 1
-                  linxos-interface --variante sombre; sleep 5; thunar /home/lynx & sleep 4; cap 6g-macos-sombre; pkill -x thunar
+                  linxos-interface --variante sombre; sleep 5; thunar /home/lynx & sleep 4; verifier_icones MacTahoe-dark; cap 6g-macos-sombre
+                  linxos-spotlight & sleep 3; xdotool type --delay 80 "#38a3f0 in rgb"; sleep 2; cap 6l-macos-spotlight-sombre; pkill -x linxos-spot; pkill -x rofi; sleep 1
+                  linxos-activites & sleep 4; cap 6n-macos-launchpad-sombre; pkill -x linxos-grille; sleep 1
+                  LINXOS_VERRE=test linxos-reglages-rapides & panel_d=$!
+                  sleep 8; cap 6j-macos-verre-sombre; xdotool key Escape; sleep 2; kill "$panel_d" 2>/dev/null || true
+                  pkill -x thunar
                   linxos-interface --variante clair; sleep 3
                   linxos-partage-connexion & sleep 5; cap 6h-partage-connexion; pkill -f linxos-partage-connexion; sleep 1 ;;
               esac
@@ -166,20 +412,33 @@ jobs:
                 echo "== $n ($I) : $(pgrep -u lynx -xc $n) processus ; plus grosses zones (PSS Ko)"
                 awk "/^[0-9a-f]+-/{z=\$6} /^Pss:/{t[z]+=\$2} END{for(k in t) print t[k], k}" /proc/$p/smaps 2>&1 | sort -rn | head -6
               done >> captures/diagnostic.txt 2>&1
-            ' $I
+          RUN
             fin
           done
           { echo "== Greffons de la barre (X-XFCE-Internal)"; grep -Hi "X-XFCE-Internal" /usr/share/xfce4/panel/plugins/*.desktop; dpkg-divert --list | grep linxos; cat /tmp/barre-macos.txt; } >> captures/diagnostic.txt 2>&1
+          # Une nouvelle connexion LightDM démarre sur un écran neuf.
+          # Ne pas réutiliser le serveur des essais Vulkan et du compositeur Xfce.
+          kill "$XP"
+          wait "$XP" || true
+          export DISPLAY=:2
+          Xvfb :2 -screen 0 1920x1080x24 -s 0 >/tmp/xvfb-lite.log 2>&1 &
+          XP=$!
+          sleep 3
           # Interface Lite (Enlightenment) : session à part
           dbus-run-session -- bash -c '
             /usr/bin/linxos-lite-session >/tmp/lite.log 2>&1 &
-            sleep 35
+            sleep 30
+            xdotool mousemove 250 250
+            sleep 5
+            xwininfo -root -tree > captures/fenetres-lite.txt
             import -window root captures/7-lite.png
             /tmp/ram.sh lite
-            thunar /usr/share & sleep 4
+            bash tests/applications.sh lite > captures/associations-lite.txt
+            thunar /usr/share & sleep 6
             import -window root captures/8-lite-fenetre.png
           '
           fin
+          grep -q linxos-moniteur /tmp/ram-lite.txt || { echo "Profil automatique hérité de macOS dans Lite"; exit 1; }
           # Écran de connexion, dans les trois styles (mode aperçu, sans LightDM)
           for s in windows macos expert; do
             LINXOS_GREETER_APERCU=$s /usr/libexec/linxos/greeter 2>>captures/diagnostic.txt & G=$!
@@ -195,18 +454,26 @@ jobs:
             kill $G 2>/dev/null; sleep 1
           done
           { echo "== bibliothèques chargées seulement par l écran de connexion Windows"; comm -23 /tmp/so-windows.txt /tmp/so-macos.txt; } >> captures/ram.txt 2>&1
-          echo "Serveur graphique de test (Xvfb, compté ci-dessus) : $(( $(awk '/^Pss:/{print $2}' /proc/$XP/smaps_rollup)/1024 )) Mo" >> captures/ram.txt
+          echo "Serveur graphique de test Xvfb (référence séparée) : $(( $(awk '/^Pss:/{print $2}' /proc/$XP/smaps_rollup)/1024 )) Mo" >> captures/ram.txt
+          dbus-run-session -- bash tests/applications.sh ouvrir
           SESSION
           chmod +x /tmp/session.sh
-          su lynx -c /tmp/session.sh
+          tini -s -- su lynx -c /tmp/session.sh
           cat captures/ram.txt
+          cat captures/associations-*.txt
+          for i in expert windows macos lite; do grep -Fx "$i OK" "captures/associations-$i.txt" || exit 1; done
           echo "--- diagnostic"; cat captures/diagnostic.txt || true
           echo "--- lite"; cat /tmp/lite.log || true
           ls -l captures
           # Le contrôle échoue s'il manque une capture ou une mesure
-          for c in 1-expert 2-expert-activites 2b-expert-mosaique 2c-expert-palette 2d-centre-expert 4-windows 5-windows-demarrer 5h-windows-gestionnaire-taches 5i-windows-performances 5k-windows-ancrage-gauche 5l-windows-dispositions 5m-windows-assistant-ancrage 6-macos 6b-macos-spotlight 6e-macos-forcer-quitter 6f-macos-moniteur-activite 7-lite 9-connexion-windows 9b-connexion-windows 9-connexion-macos 9-connexion-expert; do
+          for c in 1-expert 2-expert-activites 2b-expert-mosaique 2c-expert-palette 2d-centre-expert 2f-expert-grille 2g-apercu-rapide 4-windows 5-windows-demarrer 5h-windows-gestionnaire-taches 5i-windows-performances 5k-windows-ancrage-gauche 5l-windows-dispositions 5m-windows-assistant-ancrage 5q-windows-demarrer-sombre 5r-windows-reglages-sombre 5s-windows-notifications 5u-windows-notifications-sombre 6-macos 6b-macos-spotlight 6l-macos-spotlight-sombre 6m-macos-launchpad 6n-macos-launchpad-sombre 6o-macos-apercu-image 6i-macos-verre 6j-macos-verre-sombre 6e-macos-forcer-quitter 6f-macos-moniteur-activite 7-lite 9-connexion-windows 9b-connexion-windows 9-connexion-macos 9-connexion-expert; do
             [ -s "captures/$c.png" ] || { echo "Capture manquante : $c"; exit 1; }
           done
+          for c in 7-lite 8-lite-fenetre; do
+            couleurs=$(identify -format "%k" "captures/$c.png")
+            [ "$couleurs" -ge 128 ] || { echo "Capture $c vide ($couleurs couleurs)"; exit 1; }
+          done
+          cmp -s captures/7-lite.png captures/8-lite-fenetre.png && { echo "Thunar invisible dans Lite"; exit 1; }
           cmp -s captures/5-windows-demarrer.png captures/5b-windows-toutes.png && { echo "Alt+2 sans effet dans le menu Démarrer"; exit 1; }
           grep -q "lancement OK" captures/ram.txt || { echo "Le menu Démarrer ne lance pas les applications"; exit 1; }
           grep -q "ancrage Win+Gauche : gauche" captures/ram.txt || { echo "Win+Gauche n ancre pas la fenêtre"; exit 1; }
@@ -214,8 +481,26 @@ jobs:
           grep -q "mosaïque 0x[0-9a-f]* : gauche" captures/ram.txt || { echo "Super+T : pas de mosaïque"; exit 1; }
           grep -q "bureaux après Win+Ctrl+D : 2, affiché 1" captures/ram.txt || { echo "Win+Ctrl+D : pas de nouveau bureau"; exit 1; }
           for i in expert windows macos lite; do grep -q "== $i :" captures/ram.txt || { echo "Mesure manquante : $i"; exit 1; }; done
+          [ "$(grep -c 'TOTAL_SESSION_HORS_XVFB' captures/ram.txt)" -ge 4 ] || { echo "Total hors Xvfb manquant"; exit 1; }
+          [ "$(grep -c -- '-icon-theme Qogir-Dark ' captures/icones-expert.txt)" -eq 2 ] || exit 1
+          grep -Fx We10X-dark captures/icones-windows.txt || exit 1
+          grep -Fx MacTahoe-dark captures/icones-macos.txt || exit 1
+          grep -q "Spotlight calcul/copie : 2\*(3+4) = 14" captures/ram.txt || { echo "La calculatrice Spotlight échoue"; exit 1; }
+          grep -Eq "Spotlight calculatrice : [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Spotlight manquante"; exit 1; }
+          grep -Eq "Réglages rapides Windows : grille [0-9]+px, [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS réglages rapides Windows manquante"; exit 1; }
+          grep -Eq "Centre de contrôle macOS : grille [0-9]+px, [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS centre de contrôle macOS manquante"; exit 1; }
+          for p in Expert Windows macOS; do grep -q "Moniteur $p :" captures/ram.txt || { echo "Test du moniteur manquant : $p"; exit 1; }; done
+          grep -q "Recherche fichiers hors ligne : OK" captures/ram.txt || { echo "Test recherche fichiers manquant"; exit 1; }
+          grep -q "Espaces de travail : OK" captures/ram.txt || { echo "Test espaces manquant"; exit 1; }
+          grep -q "Presse-papiers linxos-clipd : OK" captures/ram.txt || { echo "Test linxos-clipd manquant"; exit 1; }
+          grep -q "Notifications linxos-notifyd : OK" captures/ram.txt || { echo "Test linxos-notifyd manquant"; exit 1; }
+          grep -Eq "Activités Expert native : [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Activités native manquante"; exit 1; }
+          grep -Eq "Launchpad / Applications macOS natif : [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Launchpad macOS manquante"; exit 1; }
+          grep -Eq "Aperçu rapide texte \(Quick Look\) : [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Quick Look texte manquante"; exit 1; }
+          grep -Eq "Aperçu rapide image macOS \(Quick Look\) : [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Quick Look image manquante"; exit 1; }
 
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: apercu-linxos
           path: captures/

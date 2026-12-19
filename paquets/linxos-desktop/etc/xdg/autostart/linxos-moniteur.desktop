@@ -2,7 +2,7 @@
 Type=Application
 Name=Moniteur sur le bureau
 Comment=Processeur, mémoire, disque et réseau sur le fond d'écran
-Exec=/usr/bin/linxos-moniteur
+Exec=/usr/libexec/linxos/lance-moniteur-session
 Icon=utilities-system-monitor
 NoDisplay=true
 X-GNOME-Autostart-Phase=Applications

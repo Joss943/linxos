@@ -33,3 +33,7 @@ path-include /usr/share/help/C/*
 path-include /usr/share/help/fr/*
 path-exclude /usr/share/gnome/help/*
 path-exclude /usr/share/omf/*
+# L'image de bureau conserve les trois applications graphiques ArtCraft.
+path-exclude /usr/bin/wordcraft-cli
+path-exclude /usr/bin/gridcraft-cli
+path-exclude /usr/bin/deckcraft-cli

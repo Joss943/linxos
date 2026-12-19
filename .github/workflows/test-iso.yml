@@ -5,6 +5,11 @@
 name: Tester l'ISO (QEMU)
 
 on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
   workflow_dispatch:
     inputs:
       version:
@@ -21,18 +26,20 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils ovmf \
-            xorriso squashfs-tools socat imagemagick parted dosfstools cryptsetup
+            xorriso squashfs-tools socat imagemagick parted dosfstools cryptsetup btrfs-progs
           ls -l /dev/kvm || true
           sudo chmod 666 /dev/kvm || true
       - name: Récupérer l'ISO
         env:
           GH_TOKEN: ${{ github.token }}
+          V: ${{ inputs.version }}
         run: |
-          V="${{ github.event.inputs.version }}"; [ -n "$V" ] || V=latest
+          [ -n "$V" ] || V=latest
           if [ "${V#run:}" != "$V" ]; then gh run download "${V#run:}" -R "$GITHUB_REPOSITORY" -n linxos-iso -D iso
           elif [ "$V" = latest ]; then gh release download -R "$GITHUB_REPOSITORY" -p '*.iso' -D iso
           else gh release download "$V" -R "$GITHUB_REPOSITORY" -p '*.iso' -D iso; fi
           ls -lh iso
+          if [ -f iso/SHA256SUMS ]; then (cd iso && sha256sum -c SHA256SUMS); fi
       - name: Lire la configuration de l'image
         run: |
           ISO=$(ls iso/*.iso)
@@ -78,9 +85,11 @@ jobs:
           sleep 2;   cap gui-07-compte
           k alt-s;   sleep 4; cap gui-08-options
           k alt-s;   sleep 4; cap gui-09-resume
+          debut=$SECONDS
           k alt-i;   sleep 90; cap gui-10-installation
           # Fin de l'installation : l'installateur l'écrit dans le journal du noyau
           for i in $(seq 60); do grep -aq "linxos-installateur: installation terminee" captures/serie.log && break; sleep 15; done
+          echo "Installation graphique, détection à 15 s près $((SECONDS-debut)) s" | tee captures/temps.txt
           sleep 5; cap gui-11-fin
           grep -a "linxos-installateur" captures/serie.log || echo "Installation non terminée"
           echo quit | socat - UNIX-CONNECT:/tmp/qemu.sock >/dev/null || true
@@ -110,16 +119,47 @@ jobs:
           cat captures/disque-gui.txt
           grep -q "raison=installation" captures/disque-gui.txt || { echo "Instantané d'installation absent"; exit 1; }
           grep -q "menuentry 'Instantané 1" captures/disque-gui.txt || { echo "Instantané absent du menu de démarrage"; exit 1; }
+          # Vérifier que l'installateur et son hook d'éjection sont bien purgés du système installé
+          ! sudo test -e /mnt/g/etc/systemd/system/linxos-installation.service || { echo "linxos-installation.service encore présent sur le disque installé"; exit 1; }
+          ! sudo test -e /mnt/g/etc/systemd/system/graphical.target.wants/linxos-installation.service || { echo "Lien graphical.target linxos-installation encore présent"; exit 1; }
+          ! sudo test -e /mnt/g/usr/lib/systemd/system-shutdown/linxos-eject-live || { echo "Hook linxos-eject-live encore présent sur le disque installé"; exit 1; }
+          # Vérifier que l'interface choisie (Windows 11) et sa barre sont pré-appliquées avant le 1er démarrage
+          sudo grep -Fx windows /mnt/g/home/test/.config/linxos/interface || { echo "Interface Windows non pré-enregistrée"; exit 1; }
+          sudo grep -q 'reglages-rapides.desktop' /mnt/g/home/test/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml || { echo "Bouton Réglages rapides absent de la barre Windows"; exit 1; }
+          sudo grep -q 'notifications.desktop' /mnt/g/home/test/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml || { echo "Bouton Notifications absent de la barre Windows"; exit 1; }
+          CALC=$(sudo chroot /mnt/g /usr/libexec/linxos/linxos-calcul-mode --eval '2*(3+4)')
+          [ "$(sudo chroot /mnt/g /usr/libexec/linxos/linxos-calcul-mode --eval 'π × 2 ÷ π')" = 2 ] || exit 1
+          echo "QEMU installée : 2*(3+4) = $CALC" | tee captures/calcul-qemu.txt
+          [ "$CALC" = 14 ] || { echo "Calculatrice Rust absente ou incorrecte dans le système installé"; exit 1; }
+          sudo chroot /mnt/g dpkg-query -W -f='${Status}\n' xclip | grep -q 'install ok installed' || { echo "xclip absent du système installé"; exit 1; }
+          set -e
+          sudo mount -o subvol=@log "${L}p3" /mnt/g/var/log
+          sudo bash tests/journal-prive.sh /mnt/g/var/log/linxos-installation.log
+          sudo grep -E '^LYNX_ETAPE |^Copie (SquashFS|depuis)' /mnt/g/var/log/linxos-installation.log > captures/etapes-installation.txt || true
+          if sudo test -x /mnt/g/usr/libexec/linxos/linxos-diagnostic; then
+            # Le lien Brave pointe vers /opt dans la racine de la VM.
+            sudo chroot /mnt/g /usr/bin/test -x /usr/bin/brave-origin-stable
+            echo "Brave Origin installé dans la racine cible"
+            for app in wordcraft gridcraft deckcraft; do
+              sudo chroot /mnt/g /usr/bin/test -x "/usr/bin/$app"
+              sudo chroot /mnt/g /usr/bin/test ! -f "/usr/bin/$app-cli"
+              echo "$app installé sans son outil CLI"
+            done
+          fi
           sudo sh tests/injecter-sonde.sh /mnt/g   # sonde de mémoire (test seulement)
           sudo umount -R /mnt/g; sudo losetup -d "$L"
-      - name: Démarrer le disque installé, écran de connexion puis session (UEFI sur 4 Go, BIOS sur 384 Mo)
+      - name: Démarrer le disque installé, écran de connexion puis session (UEFI sur 4 Gio, BIOS sur 1 Gio et 384 Mio)
         run: |
           KVM=""; [ -w /dev/kvm ] && KVM="-enable-kvm -cpu host"
           cap() { echo "screendump /tmp/$1.ppm" | socat - UNIX-CONNECT:/tmp/q.sock >/dev/null; sleep 1; convert "/tmp/$1.ppm" "captures/$1.png"; }
           k() { for t in "$@"; do echo "sendkey $t" | socat - UNIX-CONNECT:/tmp/q.sock >/dev/null; sleep 0.4; done; }
-          for mode in uefi bios; do
+          for mode in uefi bios1g bios; do
             FW=""; [ "$mode" = uefi ] && { cp /usr/share/OVMF/OVMF_VARS_4M.fd /tmp/vars.fd; FW="-drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=/tmp/vars.fd"; }
-            MEM=4096; [ "$mode" = bios ] && MEM=384   # petit PC : moins de 512 Mo
+            case "$mode" in
+              uefi) MEM=4096 ;;
+              bios1g) MEM=1024 ;;
+              bios) MEM=384 ;;  # essai sous le seuil de prise en charge
+            esac
             qemu-system-x86_64 $KVM -m $MEM -smp 2 -vga std $FW -drive file=gui.img,format=raw,if=virtio,snapshot=on \
               -display none -serial file:captures/gui-$mode.log -monitor unix:/tmp/q.sock,server,nowait &
             sleep 100; cap "gui-$mode-connexion"
@@ -129,6 +169,8 @@ jobs:
             echo quit | socat - UNIX-CONNECT:/tmp/q.sock >/dev/null || true
             sleep 3
           done
+      - name: Restauration réelle en démarrant sur l’entrée GRUB de l’état initial
+        run: bash tests/retour-qemu.sh
       - name: Installation chiffrée (moteur de la branche) et démarrage
         run: |
           set +e
@@ -136,13 +178,17 @@ jobs:
           sudo mount -o loop,ro ext/live/filesystem.squashfs /mnt/source
           truncate -s 16G chiffre.img
           L=$(sudo losetup -fP --show chiffre.img)
+          install -m 600 /dev/null /tmp/mdp
           printf 'lynxtest\n' > /tmp/mdp
+          debut=$SECONDS
           sudo bash config/includes.chroot_after_packages/usr/libexec/linxos/installer-systeme --source /mnt/source --disque "$L" \
             --mode effacer --chiffrement --langue fr_FR.UTF-8 --clavier fr --fuseau Europe/Paris --interface macos \
             --nom "Camille Martin" --identifiant camille --machine lynx-chiffre --mdp-fichier /tmp/mdp \
             --auto-connexion 0 --maj-auto 0 --performances 1 --sans-nvram --sans-os-prober | tee captures/installation-chiffree.txt
           R=${PIPESTATUS[0]}
-          sudo cp /var/log/linxos-installation.log captures/linxos-installation-chiffree.log; sudo chmod 644 captures/*.log
+          echo "Installation chiffrée $((SECONDS-debut)) s" | tee -a captures/temps.txt
+          sudo bash tests/journal-prive.sh /var/log/linxos-installation.log || exit 1
+          sudo grep -E '^LYNX_ETAPE |^Copie (SquashFS|depuis)' /var/log/linxos-installation.log > captures/etapes-chiffrees.txt || exit 1
           printf 'lynxtest' | sudo cryptsetup open --key-file=- "${L}p4" verif && {
             sudo mkdir -p /mnt/c; sudo mount -o subvol=@ /dev/mapper/verif /mnt/c; sudo mount -o subvol=@home /dev/mapper/verif /mnt/c/home
             { echo "== fstab"; cat /mnt/c/etc/fstab; echo "== crypttab"; cat /mnt/c/etc/crypttab
@@ -164,10 +210,20 @@ jobs:
           k l y n x t e s t ret
           sleep 80; cap chiffre-3-session-macos
           echo quit | socat - UNIX-CONNECT:/tmp/q.sock >/dev/null || true
-      - name: "Consommation globale de la mémoire (système installé : Windows sur 4 Go puis 384 Mo, macOS chiffré sur 3 Go)"
+      - name: Contrôler les sessions et les instantanés
+        run: |
+          if ! grep -aq "=== MESURE session ouverte" captures/gui-bios.log; then
+            echo "::warning::BIOS à 384 Mio : aucune ouverture de session confirmée"
+          fi
+          for f in captures/gui-uefi.log captures/gui-bios1g.log captures/chiffre.log; do
+            grep -aq "=== MESURE session ouverte" "$f"
+            grep -aEq "entrées du menu de démarrage : [2-9][0-9]*" "$f"
+            grep -aq "Bilan :" "$f"
+          done
+      - name: "Consommation globale de la mémoire (système installé : Windows sur 4 Gio, 1 Gio et 384 Mio, macOS chiffré sur 3 Gio)"
         if: always()
         run: |
-          for f in captures/gui-uefi.log captures/gui-bios.log captures/chiffre.log; do
+          for f in captures/gui-uefi.log captures/gui-bios1g.log captures/gui-bios.log captures/chiffre.log; do
             [ -f "$f" ] || continue
             echo "##### $f"; grep -aiE "out of memory|oom-kill|killed process" "$f" | head -5; sed -n '/=== \(MESURE\|EFFETS\|INSTANTANES\)/,/=== FIN/p' "$f" | tr -d '\r'
           done | tee captures/memoire-globale.txt

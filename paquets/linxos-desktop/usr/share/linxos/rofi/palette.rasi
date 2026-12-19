@@ -3,10 +3,13 @@
 window {
     transparency: "real";
     location: north; anchor: north; y-offset: 90px;
-    width: 620px; background-color: #1c1c24f2; border: 1px; border-color: #ffffff1f;
-    border-radius: 12px; padding: 10px;
+    width: 620px; background-color: transparent; border: 0; padding: 0;
 }
-mainbox { children: [ inputbar, listview ]; spacing: 8px; }
+mainbox {
+    background-color: #1c1c24f2; border: 1px; border-color: #ffffff1f;
+    border-radius: 12px; padding: 10px;
+    children: [ inputbar, listview ]; spacing: 8px;
+}
 inputbar { children: [ prompt, entry ]; spacing: 8px; padding: 8px 12px; background-color: #ffffff0d; border-radius: 8px; }
 prompt { font: "JetBrains Mono Bold 12"; text-color: #8fb3ff; }
 entry { placeholder: "Commande… (fenêtres, système, réseau, affichage, session)"; placeholder-color: #8a8a99; }

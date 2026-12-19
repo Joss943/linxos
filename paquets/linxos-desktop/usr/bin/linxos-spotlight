@@ -1,8 +1,138 @@
-#!/bin/sh
-# Lynx OS (interface macOS) : recherche façon Spotlight. Un second appui la ferme.
-pkill -x rofi 2>/dev/null && exit 0
-ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo MacTahoe-dark)
-exec rofi -kb-cancel "Escape,Control+g,Super_L,Super_R" -show drun -modi drun \
-  -theme /usr/share/linxos/rofi/spotlight.rasi \
-  -show-icons -icon-theme "$ICONES" \
-  -drun-display-format "{name}"
+#!/bin/bash
+# Lynx OS : lanceur universel hors ligne façon Spotlight Tahoe / Raycast.
+# Par défaut : interface native C/GTK3 avec résultats groupés et panneau d'aperçu en direct
+# (linxos-spot, 0 Kio au repos, zéro coin noir). Repli Rofi conservé via --rofi.
+#   linxos-spotlight                      applications + calcul/conversions en direct + fichiers + préfixes
+#   linxos-spotlight --fichiers [filtre]  recherche instantanée de fichiers (Alt+1 : aperçu rapide)
+#   linxos-spotlight --recents            fichiers récemment modifiés
+#   linxos-spotlight --calcul             calculatrice et convertisseur hors ligne
+#   linxos-spotlight --rofi               forcer le repli Rofi
+set -u
+
+FORCE_ROFI=0
+ARGS=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --help|-h)
+      echo "linxos-spotlight [--fichiers [filtre] | --recents | --calcul | --rofi]"
+      exit 0 ;;
+    --rofi) FORCE_ROFI=1 ;;
+    *) ARGS+=("$1") ;;
+  esac
+  shift
+done
+
+if [ "${#ARGS[@]}" -eq 0 ]; then
+  if pkill -u "$(id -u)" -x linxos-spot 2>/dev/null || pkill -u "$(id -u)" -x rofi 2>/dev/null; then
+    exit 0
+  fi
+else
+  pkill -u "$(id -u)" -x linxos-spot 2>/dev/null || true
+  pkill -u "$(id -u)" -x rofi 2>/dev/null || true
+fi
+
+CONF="$HOME/.config/linxos"
+icones=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo Adwaita)
+I=$(cat "$CONF/interface" 2>/dev/null || echo expert)
+VAR=$(cat "$CONF/variante-appliquee" 2>/dev/null || echo clair)
+
+# Mode natif C/GTK3 avec panneau d'aperçu en direct (clair sur macOS clair, sombre sinon)
+if [ "$FORCE_ROFI" = 0 ] && [ -x /usr/libexec/linxos/linxos-spot ]; then
+  SOMBRE_FLAG=1
+  if [ "$I" = macos ] && [ "$VAR" = clair ]; then SOMBRE_FLAG=0; fi
+  if [ "$I" = windows ] && [ "$VAR" = clair ]; then SOMBRE_FLAG=0; fi
+  exec env LINXOS_SPOT_SOMBRE="$SOMBRE_FLAG" /usr/libexec/linxos/linxos-spot "${ARGS[@]}"
+fi
+
+# Repli Rofi
+STYLE=""
+if [ "$I" = macos ] && [ "$VAR" = clair ]; then
+  STYLE='* { fond: #f5f5f7f2; texte: #1d1d1f; discret: #6e6e73; accent: #007affd9; } mainbox { border-color: #00000022; } listview { border-color: #00000014; } element selected { text-color: #ffffff; }'
+fi
+
+chercher_fichiers() {
+  local filtre="${1:-}"
+  mapfile -t LIGNES < <(linxos-lanceur fichiers "$filtre")
+  if [ "${#LIGNES[@]}" -eq 0 ]; then
+    notify-send "Lynx" "Aucun fichier correspondant." 2>/dev/null || true
+    exit 0
+  fi
+  local out rc
+  out=$(printf '%s\n' "${LIGNES[@]}" | rofi -dmenu -i -format i -p "" -show-icons -icon-theme "$icones" \
+    -mesg "Entrée : ouvrir  ·  Alt+1 : aperçu rapide (Quick Look)" \
+    -kb-custom-1 "Alt+1" \
+    -theme /usr/share/linxos/rofi/spotlight.rasi ${STYLE:+-theme-str "$STYLE"} \
+    -kb-cancel "Escape,Control+g,Super_L,Super_R")
+  rc=$?
+  [[ "$out" =~ ^[0-9]+$ ]] || exit 0
+  local ligne="${LIGNES[$out]}"
+  local chemin="${ligne#*$'\x1f'info$'\x1f'}"
+  chemin="${chemin%%$'\x1f'*}"
+  [ -n "$chemin" ] || exit 0
+  if [ "$rc" -eq 10 ]; then
+    exec /usr/bin/linxos-apercu "$chemin"
+  elif [ "$rc" -eq 0 ]; then
+    exec linxos-lanceur ouvrir "$chemin"
+  fi
+  exit 0
+}
+
+ARG1="${ARGS[0]:-}"
+ARG2="${ARGS[1]:-}"
+
+if [ "$ARG1" = --fichiers ]; then
+  chercher_fichiers "$ARG2"
+elif [ "$ARG1" = --recents ]; then
+  mapfile -t LIGNES < <(linxos-lanceur recents 15)
+  if [ "${#LIGNES[@]}" -eq 0 ]; then
+    notify-send "Lynx" "Aucun fichier récent." 2>/dev/null || true
+    exit 0
+  fi
+  out=$(printf '%s\n' "${LIGNES[@]}" | rofi -dmenu -i -format i -p "" -show-icons -icon-theme "$icones" \
+    -mesg "Fichiers récents · Entrée : ouvrir · Alt+1 : aperçu rapide (Quick Look)" \
+    -kb-custom-1 "Alt+1" \
+    -theme /usr/share/linxos/rofi/spotlight.rasi ${STYLE:+-theme-str "$STYLE"} \
+    -kb-cancel "Escape,Control+g,Super_L,Super_R")
+  rc=$?
+  [[ "$out" =~ ^[0-9]+$ ]] || exit 0
+  ligne="${LIGNES[$out]}"
+  chemin="${ligne#*$'\x1f'info$'\x1f'}"; chemin="${chemin%%$'\x1f'*}"
+  [ -n "$chemin" ] || exit 0
+  [ "$rc" -eq 10 ] && exec /usr/bin/linxos-apercu "$chemin"
+  exec linxos-lanceur ouvrir "$chemin"
+fi
+
+liste() { [ "${1:-}" = --calcul ] || linxos-lanceur liste intelligents; }
+aide="Calcul, %, couleurs (#hex), heure tokyo, mdp, uuid · Alt+1 fichiers · Alt+2 commandes · Alt+3 récents"
+[ "$ARG1" = --calcul ] && aide="Calculatrice, conversions, horloges, couleurs, mdp et UUID hors ligne (Entrée copie)"
+
+choix=$(liste "$ARG1" | rofi -dmenu -i -format 'i f' -p "" -show-icons -icon-theme "$icones" \
+  -mesg "$aide" -kb-custom-1 "Alt+1" -kb-custom-2 "Alt+2" -kb-custom-3 "Alt+3" \
+  -theme /usr/share/linxos/rofi/spotlight.rasi ${STYLE:+-theme-str "$STYLE"} \
+  -kb-cancel "Escape,Control+g,Super_L,Super_R")
+rc=$?
+case "$rc" in
+  10) chercher_fichiers "" ;;
+  11) exec /usr/bin/linxos-palette ;;
+  12) exec "$0" --rofi --recents ;;
+  0) ;;
+  *) exit 0 ;;
+esac
+
+index=${choix%% *}
+expression=${choix#* }
+if [[ "$ARG1" != --calcul && "$index" =~ ^[0-9]+$ ]]; then
+  exec linxos-lanceur lancer intelligents "$index"
+fi
+
+case "$expression" in
+  "f "*|"F "*) chercher_fichiers "${expression:2}" ;;
+  "~/"*|/*) chercher_fichiers "${expression#\~/}" ;;
+  "s "*|"S "*) exec /usr/bin/linxos-snippets "${expression:2}" ;;
+  "e "*|"E "*) exec /usr/bin/linxos-emojis "${expression:2}" ;;
+  "a "*|"A "*) exec /usr/bin/linxos-actions --menu ;;
+  ">"*) exec /usr/bin/linxos-palette ;;
+  cb|CB|"clip"*) exec /usr/bin/linxos-presse-papiers ;;
+esac
+
+exec /usr/libexec/linxos/linxos-calcul-mode --copy "$expression"

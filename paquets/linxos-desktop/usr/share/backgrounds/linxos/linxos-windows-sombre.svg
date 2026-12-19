@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080">
+  <!-- Lynx OS, interface Windows 11 sombre : fleur bleue lumineuse sur fond nuit (création originale) -->
+  <defs>
+    <linearGradient id="ciel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#060b18"/><stop offset="0.55" stop-color="#0a142a"/><stop offset="1" stop-color="#0d1e40"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="0.54" cy="0.52" r="0.48">
+      <stop offset="0" stop-color="#2c84ff" stop-opacity="0.34"/><stop offset="0.55" stop-color="#0f3c96" stop-opacity="0.14"/><stop offset="1" stop-color="#060b18" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="p0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0a3ea8" stop-opacity="0.12"/><stop offset="0.5" stop-color="#1d6ff2"/><stop offset="1" stop-color="#07286e" stop-opacity="0.18"/>
+    </linearGradient>
+    <linearGradient id="p1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2e8cff" stop-opacity="0.12"/><stop offset="0.5" stop-color="#3fa3ff"/><stop offset="1" stop-color="#134cb8" stop-opacity="0.16"/>
+    </linearGradient>
+    <linearGradient id="p2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5cc8ff" stop-opacity="0.12"/><stop offset="0.5" stop-color="#60b6ff"/><stop offset="1" stop-color="#1c5cd4" stop-opacity="0.18"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#ciel)"/>
+  <rect width="1920" height="1080" fill="url(#halo)"/>
+  <g transform="translate(1040 560)">
+    <path d="M0 0 C 120 -230 470 -250 640 -40 C 520 90 200 110 0 0 Z" transform="rotate(0) scale(1.0)" fill="url(#p0)" opacity="0.72"/>
+    <path d="M0 0 C 120 -230 470 -250 640 -40 C 520 90 200 110 0 0 Z" transform="rotate(55) scale(0.92)" fill="url(#p1)" opacity="0.72"/>
+    <path d="M0 0 C 120 -230 470 -250 640 -40 C 520 90 200 110 0 0 Z" transform="rotate(112) scale(1.05)" fill="url(#p2)" opacity="0.72"/>
+    <path d="M0 0 C 120 -230 470 -250 640 -40 C 520 90 200 110 0 0 Z" transform="rotate(168) scale(0.88)" fill="url(#p0)" opacity="0.72"/>
+    <path d="M0 0 C 120 -230 470 -250 640 -40 C 520 90 200 110 0 0 Z" transform="rotate(222) scale(1.0)" fill="url(#p1)" opacity="0.72"/>
+    <path d="M0 0 C 120 -230 470 -250 640 -40 C 520 90 200 110 0 0 Z" transform="rotate(276) scale(0.95)" fill="url(#p2)" opacity="0.72"/>
+    <path d="M0 0 C 120 -230 470 -250 640 -40 C 520 90 200 110 0 0 Z" transform="rotate(330) scale(0.9)" fill="url(#p1)" opacity="0.72"/>
+  </g>
+</svg>

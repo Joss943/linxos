@@ -1,47 +1,184 @@
 #!/bin/bash
 # Lynx OS : réglages rapides (Win+A sous Windows 11, centre de contrôle sous macOS).
-# Wi-Fi, Bluetooth, mode avion, éclairage nocturne, ne pas déranger, performances, moniteur, son.
+# Wi-Fi, Bluetooth, mode avion, éclairage nocturne, ne pas déranger, performances,
+# moniteur, son (curseur + muet), luminosité auto (si rétroéclairage), thème clair/sombre.
 # Ne tourne que lorsqu'il est ouvert. Un second appui le ferme.
 set -u
-pkill -x rofi 2>/dev/null && exit 0
-CONF="$HOME/.config/linxos"; mkdir -p "$CONF"
+pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
+pkill -u "$(id -u)" -x linxos-rapide 2>/dev/null && exit 0
+CONF="${HOME:-/root}/.config/linxos"; mkdir -p "$CONF"
 I=$(cat "$CONF/interface" 2>/dev/null || echo expert)
-etat() { [ "$1" = 1 ] && echo "activé" || echo "désactivé"; }
+VAR_APP=$(cat "$CONF/variante-appliquee" 2>/dev/null || echo clair)
+# Le lanceur du premier appui doit distinguer une fermeture d'un échec Vulkan.
+pkill -u "$(id -u)" -x linxos-verre 2>/dev/null && exit 0
+FORCE_ROFI=0
+[ "${1:-}" = --rofi ] && FORCE_ROFI=1
+etat() { [ "$1" = 1 ] && echo "oui" || echo "non"; }
 
-wifi=0;  [ "$(nmcli radio wifi 2>/dev/null)" = enabled ] && wifi=1
+wifi=0;  [ "$(LC_ALL=C nmcli radio wifi 2>/dev/null)" = enabled ] && wifi=1
+wifi_ssid=$(LC_ALL=C nmcli -t -f active,ssid dev wifi 2>/dev/null | awk -F: '$1=="yes" && $2!=""{print $2; exit}')
 bt=0;    bluetoothctl show 2>/dev/null | grep -q "Powered: yes" && bt=1
 avion=0; [ -f "$CONF/mode-avion" ] && avion=1
 nuit=0;  [ -f "$CONF/eclairage-nocturne" ] && nuit=1; [ -f "$CONF/eclairage-auto" ] && nuit=2
 var=$(cat "$CONF/variante" 2>/dev/null || echo clair)
-dnd=0;   [ "$(xfconf-query -c xfce4-notifyd -p /do-not-disturb 2>/dev/null)" = true ] && dnd=1
+dnd=0;   { [ -f "$CONF/ne-pas-deranger" ] || [ "$(xfconf-query -c xfce4-notifyd -p /do-not-disturb 2>/dev/null)" = true ]; } && dnd=1
 perf=0;  [ -f "$CONF/performances" ] && perf=1
-mon=1;   [ -f "$CONF/sans-moniteur" ] && mon=0
+mon=0;   [ "$(linxos-interface --moniteur etat)" = on ] && mon=1
 v=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null)   # « Volume: 0.40 [MUTED] »
-son=$(awk '{printf "%d%%", $2*100}' <<<"$v")
+vol_num=$(awk '$1 == "Volume:" {printf "%.2f", $2}' <<<"$v")
+son=$(awk '$1 == "Volume:" {printf "%d%%", $2*100}' <<<"$v")
 muet=$(grep -q MUTED <<<"$v" && echo " (coupé)")
+son_actif=0; [ -n "$son" ] && [ -z "$muet" ] && son_actif=1
 
-lignes=(
-  "Wi-Fi : $(etat $wifi)\0icon\x1fnetwork-wireless-symbolic"
-  "Bluetooth : $(etat $bt)\0icon\x1fbluetooth-symbolic"
-  "Mode avion : $(etat $avion)\0icon\x1fairplane-mode-symbolic"
-  "Éclairage nocturne : $(case $nuit in 1) echo activé ;; 2) echo "automatique (la nuit)" ;; *) echo désactivé ;; esac)\0icon\x1fweather-clear-night-symbolic"
-  "Ne pas déranger : $(etat $dnd)\0icon\x1fnotifications-disabled-symbolic"
-  "Mode performances : $(etat $perf)\0icon\x1fpower-profile-performance-symbolic"
-  "Moniteur sur le bureau : $(etat $mon)\0icon\x1futilities-system-monitor-symbolic"
-  "Son : ${son:-?}${muet}  (cliquer pour couper ou rétablir)\0icon\x1faudio-volume-high-symbolic"
-  "Thème : $(case $var in sombre) echo sombre ;; auto) echo "automatique (sombre la nuit)" ;; *) echo clair ;; esac)\0icon\x1fweather-clear-symbolic"
-  "Partage de connexion…\0icon\x1fnetwork-wireless-hotspot-symbolic"
-  "Paramètres réseau…\0icon\x1fpreferences-system-network-symbolic"
-  "Tous les paramètres…\0icon\x1fpreferences-system-symbolic"
-)
-case "$I" in
-  macos) pos='window { location: north east; anchor: north east; x-offset: -8px; y-offset: 32px; }' ;;
-  windows) pos='window { location: south east; anchor: south east; x-offset: -12px; y-offset: -60px; }' ;;
-  *) pos='window { location: north east; anchor: north east; x-offset: -8px; y-offset: 40px; }' ;;
+# Détection automatique du rétroéclairage matériel (portables uniquement)
+lum_num=""
+for bl in /sys/class/backlight/*; do
+  if [ -r "$bl/brightness" ] && [ -r "$bl/max_brightness" ]; then
+    cur=$(cat "$bl/brightness" 2>/dev/null || echo 0)
+    max=$(cat "$bl/max_brightness" 2>/dev/null || echo 0)
+    if [ "$max" -gt 0 ] 2>/dev/null; then
+      lum_num=$(awk -v c="$cur" -v m="$max" 'BEGIN{printf "%.2f", c/m}')
+      break
+    fi
+  fi
+done
+
+# Profil d'alimentation actif et batterie (si portable)
+pprof=$(powerprofilesctl get 2>/dev/null || /usr/bin/linxos-energie etat 2>/dev/null || echo "")
+bat_info=""
+for bp in /sys/class/power_supply/BAT*; do
+  if [ -r "$bp/capacity" ]; then
+    bcap=$(cat "$bp/capacity" 2>/dev/null || echo "")
+    bst=$(cat "$bp/status" 2>/dev/null || echo "")
+    [ -n "$bcap" ] && bat_info="${bcap} %$([ "$bst" = Charging ] && echo ' · charge')"
+    break
+  fi
+done
+pprof_fr=""
+case "$pprof" in
+  performance) pprof_fr="Performances" ;;
+  power-saver|economie) pprof_fr="Économie" ;;
+  balanced|equilibre) pprof_fr="Équilibré" ;;
+  *) pprof_fr="$pprof" ;;
 esac
-ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo Adwaita)
-c=$(printf '%b\n' "${lignes[@]}" | rofi -kb-cancel "Escape,Control+g,Super_L,Super_R" -dmenu -i -p "" -no-custom -show-icons -icon-theme "$ICONES" \
-    -format i -theme /usr/share/linxos/rofi/reglages-rapides.rasi -theme-str "$pos") || exit 0
+
+libelles=(
+  "Wi-Fi · $(etat $wifi)"
+  "Bluetooth · $(etat $bt)"
+  "Avion · $(etat $avion)"
+  "Mode nuit · $([ "$nuit" = 2 ] && echo auto || etat "$nuit")"
+  "Ne pas déranger · $(etat $dnd)"
+  "Performances · $(etat $perf)"
+  "Moniteur · $(etat $mon)"
+  "Son · ${son:-50%}${muet}"
+  "Thème · $(case $var in sombre) echo sombre ;; auto) echo auto ;; *) echo clair ;; esac)"
+  "Point d’accès…"
+  "Réseau…"
+  "Paramètres…"
+)
+if [[ "${LANG:-}" != fr* ]]; then
+  state() { [ "$1" = 1 ] && echo on || echo off; }
+  libelles=(
+    "Wi-Fi · $(state "$wifi")" "Bluetooth · $(state "$bt")"
+    "Airplane mode · $(state "$avion")" "Night light · $([ "$nuit" = 2 ] && echo auto || state "$nuit")"
+    "Do not disturb · $(state "$dnd")" "Performance · $(state "$perf")"
+    "Monitor · $(state "$mon")" "Sound · ${son:-50%}${muet:+ (muted)}"
+    "Theme · $(case "$var" in sombre) echo dark ;; auto) echo auto ;; *) echo light ;; esac)"
+    "Hotspot…" "Network settings…" "All settings…"
+  )
+fi
+icones=(
+  network-wireless-symbolic
+  bluetooth-symbolic
+  airplane-mode-symbolic
+  weather-clear-night-symbolic
+  notifications-disabled-symbolic
+  power-profile-performance-symbolic
+  utilities-system-monitor-symbolic
+  audio-volume-high-symbolic
+  weather-clear-symbolic
+  network-wireless-hotspot-symbolic
+  preferences-system-network-symbolic
+  preferences-system-symbolic
+)
+
+nuit_actif=0; [ "$nuit" != 0 ] && nuit_actif=1
+sombre_actif=0; [ "$VAR_APP" = sombre ] && sombre_actif=1
+actifs="${wifi}${bt}${avion}${nuit_actif}${dnd}${perf}${mon}${son_actif}${sombre_actif}000"
+
+verre() {
+  [[ "$I" = macos && ! -e "$CONF/sans-effets" && ! -e "$CONF/performances" ]] || return 1
+  [[ -x /usr/libexec/linxos/linxos-verre ]] || return 1
+  if [[ "${LINXOS_VERRE:-auto}" != test ]]; then
+    awk '/^MemTotal:/{exit ($2 < 2000000)}' /proc/meminfo || return 1
+    local device
+    for device in /dev/dri/renderD*; do
+      [[ -r "$device" && -w "$device" ]] && break
+    done
+    [[ -r "$device" && -w "$device" ]] || return 1
+    # Ne pas utiliser le moteur Vulkan logiciel sur les anciens GPU.
+    LC_ALL=C timeout 3 vulkaninfo --summary 2>/dev/null | grep -Eq 'deviceType.*(INTEGRATED|DISCRETE)_GPU' || return 1
+  fi
+  LINXOS_VERRE_ACTIFS="$actifs" \
+  LINXOS_VERRE_SOMBRE="$sombre_actif" \
+  LINXOS_VERRE_VOL="${vol_num:-0.50}" \
+  LINXOS_VERRE_LUM="$lum_num" \
+  LINXOS_VERRE_INFO="${bat_info:+Batterie ${bat_info}${pprof_fr:+  ·  }}${pprof_fr:+Énergie : ${pprof_fr}}" \
+    /usr/libexec/linxos/linxos-verre "${libelles[@]}"
+  local rc=$?
+  [[ $rc = 0 || $rc = 143 ]]
+}
+
+rapide_win() {
+  [[ "$FORCE_ROFI" = 0 && "$I" = windows && -x /usr/libexec/linxos/linxos-rapide ]] || return 1
+  local theme_lbl="Thème : $(case $var in sombre) echo sombre ;; auto) echo auto ;; *) echo clair ;; esac)"
+  LINXOS_RAPIDE_ACTIFS="$actifs" \
+  LINXOS_RAPIDE_SOMBRE="$sombre_actif" \
+  LINXOS_RAPIDE_VOL="${vol_num:-0.50}" \
+  LINXOS_RAPIDE_LUM="$lum_num" \
+  LINXOS_RAPIDE_MUET="$( [ -n "$muet" ] && echo 1 || echo 0 )" \
+  LINXOS_RAPIDE_BAT="$bat_info" \
+  LINXOS_RAPIDE_PROFIL="$pprof_fr" \
+  LINXOS_RAPIDE_THEME="$theme_lbl" \
+  LINXOS_RAPIDE_WIFI="${wifi_ssid:-Wi-Fi}" \
+    /usr/libexec/linxos/linxos-rapide
+  local rc=$?
+  [[ $rc = 0 || $rc = 143 ]]
+}
+
+if c=$(verre); then
+  [[ "$c" =~ ^([0-9]|1[0-2])$ ]] || exit 0
+elif c=$(rapide_win); then
+  [[ "$c" =~ ^([0-9]|1[0-2])$ ]] || exit 0
+else
+  lignes=()
+  for n in "${!libelles[@]}"; do lignes+=("${libelles[n]}\0icon\x1f${icones[n]}"); done
+  case "$I" in
+    macos) pos='window { location: north east; anchor: north east; x-offset: -8px; y-offset: 32px; }' ;;
+    windows) pos='window { location: south east; anchor: south east; x-offset: -12px; y-offset: -60px; }' ;;
+    *) pos='window { location: north east; anchor: north east; x-offset: -8px; y-offset: 40px; }' ;;
+  esac
+  # Adaptation sombre pour Windows 11 sombre, macOS sombre et Expert
+  if [ "$I" = expert ] || [ "$VAR_APP" = sombre ]; then
+    pos="$pos * { text-color: #f2f2f7; } mainbox { background-color: #202026f5; border-color: #ffffff24; } element selected { background-color: #4cc2ff2e; } message { text-color: #a8a8b5; }"
+  fi
+  aide="Alt+↑/↓ : volume ±10 %"
+  [ -n "$pprof" ] && aide="$aide  ·  Énergie : $pprof"
+  ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo Adwaita)
+  c=$(printf '%b\n' "${lignes[@]}" | rofi -kb-cancel "Escape,Control+g,Super_L,Super_R" -dmenu -i -p "" -no-custom -show-icons -icon-theme "$ICONES" \
+      -mesg "$aide" -kb-custom-1 "Alt+Up" -kb-custom-2 "Alt+Down" \
+      -format i -theme /usr/share/linxos/rofi/reglages-rapides.rasi -theme-str "$pos")
+  rc=$?
+  if [ "$rc" -eq 10 ]; then
+    wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 10%+ 2>/dev/null || true
+    exec "$0"
+  elif [ "$rc" -eq 11 ]; then
+    wpctl set-volume @DEFAULT_AUDIO_SINK@ 10%- 2>/dev/null || true
+    exec "$0"
+  elif [ "$rc" -ne 0 ]; then
+    exit 0
+  fi
+fi
 
 case "$c" in
   0) nmcli radio wifi "$([ $wifi = 1 ] && echo off || echo on)" ;;
@@ -51,7 +188,8 @@ case "$c" in
   3) # Éclairage nocturne (teinte chaude) : désactivé → activé → automatique (la nuit)
      case $nuit in 0) e=oui ;; 1) e=auto ;; *) e=non ;; esac
      exec /usr/bin/linxos-jour-nuit eclairage "$e" ;;
-  4) xfconf-query -c xfce4-notifyd -p /do-not-disturb -n -t bool -s "$([ $dnd = 1 ] && echo false || echo true)" ;;
+  4) if [ $dnd = 1 ]; then rm -f "$CONF/ne-pas-deranger"; xfconf-query -c xfce4-notifyd -p /do-not-disturb -n -t bool -s false
+     else touch "$CONF/ne-pas-deranger"; xfconf-query -c xfce4-notifyd -p /do-not-disturb -n -t bool -s true; fi ;;
   5) exec /usr/bin/linxos-interface --performances ;;
   6) exec /usr/bin/linxos-interface --moniteur "$([ $mon = 1 ] && echo off || echo on)" ;;
   7) wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle ;;
@@ -61,5 +199,6 @@ case "$c" in
   9) exec /usr/bin/linxos-partage-connexion ;;
   10) exec nm-connection-editor ;;
   11) exec xfce4-settings-manager ;;
+  12) exec /usr/bin/linxos-energie menu ;;
 esac
 exit 0

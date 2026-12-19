@@ -1,0 +1,95 @@
+#!/bin/bash
+# Lynx OS : créateur de clé USB de secours hors ligne.
+# Filtre strictement les clés USB amovibles (n'affiche jamais le disque système interne).
+#   linxos-cle-secours --lister-usb
+#   linxos-cle-secours --verifier FICHIER.iso
+#   linxos-cle-secours --creer FICHIER.iso /dev/sdX
+#   linxos-cle-secours                  assistant graphique (Zenity)
+set -u
+
+lister_usb() {
+  local root_src root_disk
+  root_src=$(findmnt -no SOURCE / 2>/dev/null || true)
+  root_disk=$(lsblk -npo PKNAME "$root_src" 2>/dev/null | head -1)
+  lsblk -dnpo NAME,SIZE,TRAN,RM,RO,MODEL 2>/dev/null | awk -v rd="$root_disk" '
+    $3=="usb" && $4=="1" && $5=="0" && $1!=rd {
+      model=""
+      for (i=6; i<=NF; i++) model = model (i>6 ? " " : "") $i
+      if (model == "") model = "Clé USB"
+      printf "%s\t%s\t%s\n", $1, $2, model
+    }'
+}
+
+verifier_iso() {
+  local iso="${1:-}"
+  [ -f "$iso" ] && [ -s "$iso" ] || { echo "Fichier ISO introuvable : $iso" >&2; return 1; }
+  local sig
+  sig=$(dd if="$iso" bs=1 skip=32769 count=5 2>/dev/null || true)
+  [ "$sig" = "CD001" ] || { echo "Ce fichier ne contient pas de signature ISO 9660 valide." >&2; return 1; }
+  local taille sha
+  taille=$(stat -c '%s' "$iso")
+  sha=$(sha256sum "$iso" | awk '{print $1}')
+  printf 'ISO valide : %s (%s octets)\nSHA-256 : %s\n' "$(basename "$iso")" "$taille" "$sha"
+}
+
+est_usb_sure() {
+  local dev="$1"
+  lister_usb | awk -F'\t' '{print $1}' | grep -Fxq "$dev"
+}
+
+creer_cle() {
+  local iso="${1:-}" dev="${2:-}"
+  verifier_iso "$iso" || exit 1
+  est_usb_sure "$dev" || { echo "Périphérique refusé (non USB amovible ou disque système) : $dev" >&2; exit 1; }
+  if [ "$(id -u)" -ne 0 ]; then
+    exec xfce4-terminal --title="Création clé USB de secours" --geometry=96x24 -x sh -c \
+      'pkexec /usr/bin/linxos-cle-secours --creer "$1" "$2"; echo; read -r -p "Appuie sur Entrée pour fermer " _' _ "$iso" "$dev"
+  fi
+  echo "==> Démontage des partitions de $dev…"
+  for p in $(lsblk -lnpo NAME "$dev" | tail -n +2); do umount "$p" 2>/dev/null || true; done
+  echo "==> Écriture de $(basename "$iso") sur $dev (ne retire pas la clé)…"
+  dd if="$iso" of="$dev" bs=4M status=progress conv=fsync oflag=direct 2>/dev/null || \
+    dd if="$iso" of="$dev" bs=4M status=progress conv=fsync
+  sync
+  echo "==> Clé USB de secours prête ! Tu peux la retirer en toute sécurité."
+}
+
+assistant_gui() {
+  local usbs=()
+  while IFS=$'\t' read -r dev taille mod; do
+    [ -n "$dev" ] && usbs+=("$dev" "$taille" "$mod")
+  done < <(lister_usb)
+  if [ "${#usbs[@]}" -eq 0 ]; then
+    zenity --info --width=460 --title="Clé USB de secours Lynx OS" \
+      --text="Aucune clé USB amovible détectée.\n\nBranche une clé USB d'au moins 4 Go puis relance « Clé USB de secours »."
+    exit 0
+  fi
+  local iso
+  iso=$(zenity --file-selection --title="Choisir l'image ISO de Lynx OS (ou de secours)" \
+    --file-filter="Images ISO (*.iso) | *.iso *.ISO" \
+    --filename="${HOME:-/root}/Téléchargements/") || exit 0
+  local info
+  if ! info=$(verifier_iso "$iso" 2>&1); then
+    zenity --error --width=440 --title="Image ISO invalide" --text="$info"
+    exit 1
+  fi
+  local dev
+  dev=$(zenity --list --width=560 --height=300 --title="Choisir la clé USB de secours" \
+    --text="$info\n\nSélectionne la clé USB cible (toutes ses données seront effacées) :" \
+    --column="Périphérique" --column="Taille" --column="Modèle" "${usbs[@]}") || exit 0
+  [ -n "$dev" ] || exit 0
+  zenity --question --width=480 --title="Confirmer l'effacement de $dev" \
+    --ok-label="Effacer et créer la clé" --cancel-label="Annuler" \
+    --text="ATTENTION : toutes les données présentes sur <b>$dev</b> seront définitivement effacées et remplacées par :\n\n$(basename "$iso")\n\nContinuer ?" || exit 0
+  creer_cle "$iso" "$dev"
+}
+
+case "${1:-}" in
+  --help|-h)
+    echo "Usage : linxos-cle-secours [--lister-usb | --verifier FICHIER.iso | --creer FICHIER.iso /dev/sdX]" ;;
+  --lister-usb) lister_usb ;;
+  --verifier) verifier_iso "${2:-}" ;;
+  --creer) creer_cle "${2:-}" "${3:-}" ;;
+  "") assistant_gui ;;
+  *) echo "Option inconnue : $1" >&2; exit 2 ;;
+esac

@@ -1,0 +1,9 @@
+#!/bin/sh
+if [ "${1:-}" = --help ]; then
+  case "${LANG:-}" in
+    fr*) echo "Calcul hors ligne. Entrée copie le résultat. Échap annule." ;;
+    *) echo "Offline calculator. Enter copies the result. Escape cancels." ;;
+  esac
+  exec /usr/libexec/linxos/linxos-calcul-mode --help
+fi
+exec /usr/bin/linxos-spotlight --calcul

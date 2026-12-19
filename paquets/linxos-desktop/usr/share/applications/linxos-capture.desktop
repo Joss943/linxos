@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Capture d'écran Lynx
+Name[en]=Lynx Screenshot
+Comment=Capturer une zone, une fenêtre ou l'écran entier (enregistré et copié)
+Comment[en]=Capture region, window or full screen (saved and copied)
+Exec=/usr/bin/linxos-capture
+Icon=applets-screenshooter
+Categories=Utility;Graphics;
+Keywords=capture;screenshot;ecran;photo;zone;

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Mises à jour logicielles…
+Name[en]=Software Update…
+Comment=Vérifier et installer les mises à jour avec instantané Btrfs automatique
+Exec=/usr/bin/linxos-maj
+Icon=system-software-update
+Terminal=false
+Categories=X-Lynx-Pomme;

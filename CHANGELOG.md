@@ -1,0 +1,98 @@
+# Notes de version
+
+## [0.5.0 bêta 4](https://github.com/Joss943/linxos/releases/tag/0.5.0-beta.4) · 19 décembre 2026 (Vague 7, `81c116a`)
+
+### Launchpad / Applications, Activités Expert, Quick Look unifié et passe RAM — Vague 7 (0 Kio repos, +0 octet ISO)
+
+- **Launchpad / Applications macOS Tahoe & Vue Activités Expert natifs C/GTK3 (`linxos-grille`, 14–16 Mo PSS ouvert, 0 Kio repos, zéro coin noir)** : carte givrée Tahoe clair/sombre (`6m`, `6n`, barre globale **`Applications`** via `linxos-grille.desktop`) ou Qogir-Dark Expert (`2-expert-activites` avec bandeau interactif des 4 bureaux virtuels `Alt+1..4`), recherche + calcul live, filtres par catégories (`Toutes`, `Internet`, `Bureautique`, `Multimédia`, `Système`, `Outils`, touche `Tab`), 3 rangées pleines sans troncature, repli `--rofi` conservé ; Windows 11 conserve son garde-fou strict redirigeant `linxos-activites` vers `linxos-demarrer`.
+- **Quick Look unifié natif C/GTK3 sur les 4 interfaces (`linxos-look` / `linxos-apercu`, 13–14 Mo PSS ouvert, 0 Kio repos, zéro coin noir)** : aperçu instantané hors ligne adapté au thème actif (Windows 11, macOS Tahoe, Expert, Lite) — images `GdkPixbuf` avec dimensions px (`6o`, barre globale **`Aperçu rapide`**), texte/code monospace (`2g`), dossiers, archives (`zip`/`tar`/`7z`), PDF, médias MPV et hexadécimal ; `Espace`/`Échap`/`q` ferme instantanément, `Entrée` ouvre, bouton *Copier chemin*, repli `--externe`.
+- **Passe RAM profonde sans perte fonctionnelle (Lite visuellement intact)** : seuils glibc `MALLOC_MMAP_THRESHOLD_=65536` / `MALLOC_TRIM_THRESHOLD_=32768` (`60linxos-xdg`, `linxos-lite-session`, `greeter`), détournement réversible de `gphoto2.monitor` sans `gphoto2` (`udisks2` et `mtp` Android préservés, −1,5 Mio sur Windows 11), `show-thumbnails=false` par défaut dans `xfce4-desktop.xml`, et `malloc_trim(0)` différé dans `linxos-moniteur`.
+- **Validations Vague 7 (`50536920752`, `50536942550`, `50539547663` & `50536642916`)** : **records Xvfb** Expert **98,3 Mio** (−5,1 %), Windows 11 **103,4 Mio** (103,2 sur `50534063623`, −18,7 %), macOS Tahoe **120,3–121,2 Mio** (−8,3 à −9,0 %), Lite **74,1 Mio** (−4,6 %) ; **record QEMU macOS chiffré 3 Gio `515 Mio / 0 swap`** (−34 Mio vs bêta 1), BIOS 1 Gio **433 Mio / 0 swap**, UEFI 4 Gio **629–640 Mio / 0 swap** (boot **4,973 s** sur `50536642916`), BIOS 384 Mio session ouverte **193 Mio / 36 swap** ; ISO inchangée à **`2 059 567 104` octets** (**1,918 Gio**).
+
+## [0.5.0 bêta 3](https://github.com/Joss943/linxos/releases/tag/0.5.0-beta.3) · 19 décembre 2026 (Vagues 3 à 6, `602cb6e`)
+
+Publication officielle de l’ISO validée Vague 6 (`1,918 Gio` + `.torrent` WebSeed BEP-19) et déploiement du nouveau site interactif + dépôt APT signé (`0.1.21`) sur [joss943.github.io/linxos/](https://joss943.github.io/linxos/).
+
+### Snap Layouts visuels, Vue des tâches et Mission Control natifs C/GTK3 — Vague 6 (0 Kio repos, +0 octet ISO)
+
+- **Snap Layouts visuels Windows 11 & Assistant d’ancrage natifs C/GTK3 (`linxos-snap`, 8 Mo PSS ouvert, 0 Kio repos, zéro coin noir)** : 6 schémas géométriques Fluent proportionnels cliquables (50/50, 66/33, 33/33/33, 50+quarts, 4 quarts, haut/bas) clair et sombre + pilules rapides (Focus 74 %, Agrandir, Centrer, Grille, Colonnes, Origine) + filtre clavier en direct + Assistant d’ancrage natif (`--choisir`), repli `--rofi`.
+- **Vue des tâches Windows 11 (`Win+Tab`) & Mission Control macOS Tahoe (`Ctrl+Haut`) natifs C/GTK3 (`linxos-vue`, 10–11 Mo PSS ouvert, 0 Kio repos, zéro coin noir)** : cartes visuelles des fenêtres ouvertes avec vraies icônes d’applications We10X / MacTahoe, bande interactive des bureaux virtuels (en bas sous Windows 11) ou **Espaces / Spaces** (en haut sous macOS, barre globale affichant **`Mission Control`** via `linxos-vue.desktop`), suppression définitive du faux champ « Recherche Spotlight », repli `--rofi`.
+- **Centre Expert agrandi (`880×690`)** : affichage complet des réglages sans troncature en bas de fenêtre.
+- **Validations Vague 6 (`50520076122`, `50520095184`, `50522705243`)** : Expert **99,6 Mio**, Windows 11 **104,6 Mio** (−17,8 %), macOS Tahoe **121,1 Mio** (−8,4 %), Lite **74,4 Mio** ; QEMU UEFI 4 Gio **632 Mio / 0 swap** (`picom` actif), BIOS 1 Gio **442 Mio / 0 swap**, macOS chiffré **530 Mio / 0 swap**, restauration Btrfs + pare-feu + AppArmor 100 % verts ; ISO inchangée à **`2 059 567 104` octets** (**1,918 Gio**).
+
+### Menus natifs C/GTK3 et refonte site — Vague 5 (0 Kio au repos, +0 octet ISO)
+
+- **Menu Démarrer Windows 11 natif C/GTK3 (`linxos-menu`, 14 Mo PSS ouvert, 0 Kio repos, zéro coin noir)** : barre de recherche Fluent avec filtrage et calcul/conversions en direct, grille **Épinglé 6×3** (libellés propres sur 2 lignes), section **Récents · 100 % local** (zéro pub), bascule interne *Toutes les applications* (`Alt+2`), menu *Alimentation* Fluent (`Alt+1`), pied compte + Paramètres + Alimentation, repli `--rofi` préservé.
+- **Spotlight macOS Tahoe natif C/GTK3 avec panneau d’aperçu en direct (`linxos-spot`, 14 Mo PSS ouvert, 0 Kio repos, zéro coin noir)** : résultats groupés (`CALCUL & CONVERSION`, `APPLICATIONS`, `FICHIERS LOCAUX`, préfixes Raycast), **panneau d’aperçu latéral en direct** (résultat géant + pastille couleur CSS `#hex` live, icône 64 px d’application, miniatures images & extraits texte + taille/date pour les fichiers), titre **`Spotlight`** dans la barre globale macOS (`StartupWMClass=linxos-spot`), repli `--rofi` préservé.
+- **Site vitrine interactif (`web/index.html`) et fiabilisation workflows** : refonte complète du site (sélecteur interactif de vues clair/sombre par interface, lightbox plein écran, tableau de performances Xvfb + QEMU mesurées, carte dépôt APT), migration de `depot.yml` sur miroir ECR avec cache Rust et ouverture d’`iso.yml` aux branches `sprint-*`.
+- **Validations Vague 5 (`50513303336`, `50513327160`, `50515887773`)** : Expert **99,0 Mio**, Windows 11 **104,7 Mio** (−17,7 %), macOS Tahoe **120,8 Mio** (−8,6 %), Lite **74,7 Mio** ; QEMU UEFI 4 Gio **633 Mio / 0 swap** (`picom` actif), **record BIOS 1 Gio `413 Mio / 0 swap`**, **BIOS 384 Mio session ouverte `196 Mio` (`35 Mio` swap vs `82 Mio`)**, macOS chiffré **529 Mio**, installation graphique **92 s** / chiffrée **60 s**, ISO inchangée à **`2 059 567 104` octets** (**1,918 Gio**).
+
+### Nouveautés et finitions Vague 4 (0 Mio au repos)
+
+- **Centre de notifications et Calendrier Fluent natif C/GTK3 sur Windows 11 (`linxos-rapide --notifications`, `Win+N`)** : deux cartes Fluent flottantes arrondies clair/sombre (**Notifications** avec bascule *Ne pas déranger*, *Tout effacer* et historique défilable + **Calendrier** `GtkCalendar` interactif avec date du jour accentuée `#0067c0` / `#4cc2ff`), **0 Kio au repos**, **12 Mo PSS** ouvert, **zéro coin noir** (repli Rofi préservé via `--rofi`).
+- **Finitions visuelles Windows 11, macOS Tahoe et Thunar** : affichage du **SSID Wi-Fi connecté** dans les réglages rapides Windows 11, remplacement de `Son · ?` par `Son · 50%` dans `rust-glass`, injection CSS ciblée `css_panneau()` (filet supérieur 1 px + pilules de survol Windows 11, ombre de lisibilité sur la barre transparente macOS + pilules sur les docks macOS/Expert), **onglets natifs Thunar** activés par défaut et `.desktop` `linxos-verre.desktop` (`StartupWMClass=linxos-verre`) affichant **`Centre de contrôle`** dans la barre globale macOS.
+- **Productivité Expert opt-in** : **coins chauds configurables en C/Xlib pur** (`/usr/libexec/linxos/linxos-coins`, **0 Kio** désactivé par défaut, **341 Kio PSS** activé, ignore automatiquement le plein écran, piloté depuis le Centre Expert et la palette) et **profils de terminal déroulant enrichis** (`linxos-terminal-profils` : `dev`, `cyber`, `--historique` et `--help`).
+- **Records de performances mesurés (`50500246286`, `50500268043`, `50502334704`)** : **démarrage UEFI sous les 5 secondes en `4,853 s`** (−17,8 % vs bêta 1, dépassant la cible −15 %), installation graphique **91 s**, installation chiffrée **65 s**, Windows UEFI 4 Gio à **`625 Mio` utilisés / `226,7 Mio` PSS** (`picom` actif, −54 Mio vs bêta 1), macOS chiffré 3 Gio à **`529 Mio` utilisés / `229,0 Mio` PSS**, sessions Xvfb à **99,1 Mio** (Expert), **103,4 Mio** (Windows 11, **−18,7 %**), **121,2 Mio** (macOS Tahoe) et **74,5 Mio** (Lite) ; ISO mono-fichier inchangée à **`2 059 567 104` octets** (**1,918 Gio**, `< 2 Gio`).
+
+### Correctifs critiques terrain (P0) — Vague 3
+
+- **Windows 11 100 % sans menu GNOME** : `session-init` respecte désormais le profil choisi (`Super_L` et `Super_R` → `linxos-demarrer`), garde-fou dans `linxos-activites` empêchant toute ouverture de la vue Activités GNOME sur Windows 11, nouvelle **Vue des tâches Windows 11** dédiée (`linxos-vue-taches`, `Win+Tab`) et pré-application complète de la barre Windows 11 dès l’installation (zéro flash GNOME au premier démarrage).
+- **Installateur : fin de la relance en boucle après installation** : drapeau `/run/linxos-installe-ok` arrêtant la boucle `session-installation`, éjection automatique du média ISO `/dev/sr*` au redémarrage + hook systemd `linxos-eject-live` (purgé du système installé), et nouvelle entrée de démarrage live « Démarrer Lynx OS déjà installé (disque dur) » dans GRUB et Syslinux.
+- **Zéro dépendance `xdotool` (Xlib natif en C)** : commandes `toutes-fenetres`, `activer` (bascule automatique sur le bureau de la fenêtre cible) et `envoyer-bureau` intégrées dans `linxos-ancrage.c` pour `linxos-vue-taches`, `linxos-mission-control` (index bureau corrigé `1 / N` + liste des fenêtres ouvertes) et `linxos-regles-fenetres` (doté d’un menu interactif).
+
+### Fidélité visuelle, outils complétés et compatibilité (0 Mio RAM au repos) — Vague 3
+
+- **Fonds d’écran sombres dédiés automatiques** : `linxos-windows-sombre` (Windows 11 Dark Bloom) et `linxos-macos-sombre` (macOS Tahoe Night) basculent automatiquement avec le mode clair/sombre dans `linxos-interface`, tout en respectant un fond personnel défini via `--fond`.
+- **Barre des tâches et menu Démarrer Windows 11** : ajout des boutons cliquables **Réglages rapides** (`Win+A`) et **Notifications** (`Win+N`) directement dans la barre des tâches, menu Démarrer élargi (`676 px`), icône distincte pour Mises à jour Lynx OS et épingles enrichies.
+- **Nouveaux outils hors ligne et visibilité complète dans les menus** : créateur de **clé USB de secours** (`linxos-cle-secours`), **partage local de fichiers par QR code** sans cloud (`linxos-partage-local`, intégré au clic droit Thunar), **gestionnaire de démarrage** graphique (`linxos-demarrage`), bascule automatique de profil réseau par **SSID Wi-Fi** (`80-linxos-profil-ssid`), assistant graphique **`linxos-profil-sync --gui`**, guide de réparation **`linxos-docteur --reparer-chroot`**, et **15 nouveaux lanceurs `.desktop`** rendant l’ensemble des outils Lynx visibles dans les 4 interfaces.
+- **Compatibilité matérielle et bureautique prête à l’emploi** : ajout de `exfatprogs`, `ntfs-3g` (clés USB/disques Windows & macOS), `mtp-tools` (téléphones Android), `gparted`, `file` (aperçu Quick Look), `sound-theme-freedesktop` et polices compatibles Windows Office (`fonts-liberation`, `fonts-crosextra-carlito`, `fonts-crosextra-caladea`) pour ArtCraft et Wine — pour seulement +4 Mio sur l’ISO (`2 059 567 104` octets / **1,918 Gio**, toujours < 2 Gio).
+
+## [0.5.0 bêta 2](https://github.com/Joss943/linxos/releases/tag/0.5.0-beta.2) · 16 décembre 2026
+
+### Intelligence locale hors ligne (Vague 2)
+
+- **Lanceur et calculateur Rust intelligents (`linxos-lanceur`, `linxos-calcul-mode`)** : classement adaptatif par fréquence d’utilisation (`liste intelligents`), fichiers récents locaux (`recents`), pourcentages naturels (`15% de 240`, `120 + 20%`), conversions de couleurs CSS (`#38a3f0 in rgb` / `hsl` / `hex`), horloges mondiales hors ligne sur 24 villes (`heure tokyo`), générateur cryptographique de mots de passe (`mdp 20`) et d’`uuid` v4 via `/dev/urandom`, décalages de dates (`+30 jours`, `semaine`).
+- **Assistant et automatisation à 0 Mo au repos** : assistant système proactif (`linxos-assistant`, bilan RAM/disque/batterie/sécurité/mises à jour + correctifs 1 clic), règles TOML de placement de fenêtres (`linxos-regles-fenetres`), bascule d’alimentation automatique secteur/batterie sur événement `udev` (`85-linxos-alimentation.rules`, opt-in), action Thunar « Copier le chemin ».
+
+### Fidélité visuelle Windows 11 et macOS Tahoe
+
+- **Panneau de réglages rapides Windows 11 natif C/GTK3 (`linxos-rapide`, `Win+A`)** : grille Fluent 3×3 clair/sombre (tuiles actives `#0067c0` / `#4cc2ff`), curseurs temps réel volume (`wpctl`) et luminosité, barre de pied batterie/énergie/réseau/paramètres, coins arrondis 12 px adaptatifs (**0 Kio au repos**, **12 Mo PSS** ouvert ; repli Rofi `--rofi`).
+- **Menu Démarrer, Snap Layouts et notifications Windows 11** : vue **Récents ›** 100 % locale (`Alt+3`), calculs/outils inline dans la barre de recherche, Snap Layouts `Win+Z` en grille 2 colonnes Fluent, Centre de notifications (`Win+N`) et mode sombre intégral.
+- **macOS Tahoe Liquid Glass et bureau** : panneau `rust-glass` 0.4.0 clair lumineux & sombre avec curseurs volume/luminosité et état énergie, barre supérieure transparente fidèle Tahoe + dock Liquid Glass clair/sombre, Spotlight adaptatif avec fichiers récents (`Alt+3`), **Mission Control** léger (`Ctrl+Haut`), entrée *Mises à jour logicielles…* dans le menu logo.
+
+### Optimisation mémoire et système
+
+- **Notifications et presse-papiers C natifs** : `linxos-notifyd` (C/Cairo, 0 Kio au repos, remplace `xfce4-notifyd` ~16 Mio) et `linxos-clipd` (C/Xlib, ~339 Kio, opt-in en RAM `tmpfs`, remplace `xfce4-clipman` ~12 Mio).
+- **Sessions allégées** : remplacement de `light-locker` par `dm-tool lock` (−9 à −11 Mio en session installée), désactivation de PipeWire/WirePlumber pour le compte `lightdm` (−15 à −23 Mio à la connexion), `greeter` à tampon unique (−6 Mio), pré-rendu PNG 48×48 de la Corbeille We10X (retire `librsvg-2.so` de `xfdesktop`), détournement des greffons `tumblerd` désactivés et d’`afc.monitor`, `lxpolkit` isolé, réglages `malloc` / `journald` / `vm.vfs_cache_pressure` et caches Enlightenment Lite.
+- **Mesures validées Vague 2 (`55665df` / `4a24e5f`)** : sessions Xvfb à **99,0 Mio** (Expert), **104,4 Mio** (Windows 11, −17,9 %), **120,1 Mio** (macOS Tahoe, −9,2 %), **74,4 Mio** (Lite) ; démarrage UEFI à **5,451 s** (−7,7 %) ; QEMU UEFI 4 Gio à **640 Mio utilisés / 231,6 Mio PSS** avec `picom` actif ; macOS chiffré 3 Gio à **528 Mio utilisés / 234,6 Mio PSS** ; BIOS 1 Gio à **0 Mio swap**.
+- **ISO `zstd-19` et BitTorrent** : installation graphique en **92 s** (vs 121 s) et chiffrée en **64 s** (vs 93 s) ; ISO mono-fichier **2 055 536 640 octets** (1,914 Gio) + génération automatique de `.torrent` et `MAGNET.txt` (`paquets/generer-torrent.py`, plafond mono-fichier 4 Gio).
+
+### Nouveautés bureau, Cockpit Expert et outils hors ligne
+
+- **Productivité et système** : snippets TOML (`Super+Maj+K`), 96 emojis (`Win+.`), routines TOML (`linxos-actions`, `Super+Maj+A`), espaces de travail (`linxos-espaces`), mosaïque/grille avec marges (`linxos-ancrage`), capture unifiée (`linxos-capture`, `Super+Maj+S`), Cockpit Expert (sécurité en direct, profils réseau `linxos-profil-reseau`, onglet Conteneurs & VM), gestionnaire de mises à jour avec instantané auto (`linxos-maj`), restauration fichier par fichier Btrfs (`linxos-restaurer-fichier`), modes d’alimentation (`linxos-energie`), migration de profil chiffrable AES-256 (`linxos-profil-sync`), diagnostic `--securite` / `--disque` / `--batterie` / `--materiel`, températures et batterie dans `linxos-taches`.
+- **Correctifs installateur et CI** : seuil RAM 4 Go corrigé à `< 2,5 Go` (garde `picom` actif dès 3 Go), garde `< 750 Mo` dans `linxos-compositeur`, icônes de bienvenue, contraste disque sélectionné, vignettes d’interfaces actualisées et miroir `public.ecr.aws` en CI.
+
+## [0.5.0 bêta 1](https://github.com/Joss943/linxos/releases/tag/0.5.0-beta.1) · 15 décembre 2026
+
+### Installation et récupération
+
+- Une seule ISO pour PC 64 bits. Quinze fonds d’écran facultatifs de plus de 8 Mio sont exclus de la construction. Le fond Lynx de Lite et les applications sont conservés.
+- Le journal d’installation reste accessible à l’administrateur et ne trace plus les commandes contenant le mot de passe. [Précautions pour les versions antérieures](docs/journal-installation.md).
+- L’installateur peut extraire directement le volume SquashFS avec deux travailleurs. La copie classique reste disponible pour les machines disposant de moins de 512 Mio libres et les sources ordinaires.
+- Le scénario de restauration QEMU sélectionne l’instantané initial, restaure, redémarre et vérifie le fichier personnel témoin et le pare-feu.
+
+### Applications et bureau
+
+- Windows adopte We10X, macOS conserve MacTahoe et Expert utilise Qogir Dark dans le dock, la grille Activités et la palette de commandes. Les profils qui conservent les anciens réglages par défaut sont migrés à la connexion.
+- Brave Origin remplace GNOME Web sur les quatre profils de l’ISO.
+- WordCraft, GridCraft et DeckCraft remplacent AbiWord et Gnumeric et ajoutent les présentations. Les variantes en ligne de commande supplémentaires sont exclues de l’image.
+- Spotlight et la palette Expert partagent une calculatrice Rust locale. Entrée copie le résultat.
+- Les réglages rapides ont douze tuiles. Le profil macOS propose le panneau rust-glass avec repli Rofi.
+- La préférence du moniteur de bureau peut suivre le profil ou rester explicite. Le processus de connexion GTK utilise Cairo sans initialiser le rendu GL.
+
+### Diagnostic
+
+- Le Docteur affiche l’état du PC hors ligne, l’historique des paquets et les ports en écoute.
+- Le rapport exporté exclut les identifiants réseau et les journaux. Il refuse de remplacer un fichier existant.
+
+Les méthodes et les limites des tests figurent dans [AUDIT.md](AUDIT.md) et [ECARTS.md](ECARTS.md). La version 0.5.0 bêta 1 est une préversion pour PC 64 bits.

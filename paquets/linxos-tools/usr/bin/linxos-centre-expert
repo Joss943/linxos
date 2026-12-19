@@ -52,7 +52,7 @@ def lancer(*cmd):
 class Centre(Gtk.Window):
     def __init__(self):
         super().__init__(title="Centre Expert")
-        self.set_default_size(820, 600)
+        self.set_default_size(880, 690)
         self.set_position(Gtk.WindowPosition.CENTER)
         self.set_icon_name("preferences-system")
         self.connect("destroy", Gtk.main_quit)
@@ -179,16 +179,46 @@ class Centre(Gtk.Window):
                           xfconf("xfwm4", "/general/snap_to_windows", "true") == "true",
                           lambda v: (xfconf_ecrire("xfwm4", "/general/snap_to_windows", "bool", str(v).lower()),
                                      xfconf_ecrire("xfwm4", "/general/tile_on_move", "bool", str(v).lower())))
+        marge_f = os.path.join(CONF, "mosaique-marge")
+        try:
+            marge_val = int(open(marge_f).read().strip())
+        except (OSError, ValueError):
+            marge_val = 0
+        spin_marge = Gtk.SpinButton.new_with_range(0, 24, 2)
+        spin_marge.set_value(marge_val)
+        def ecrire_marge(w):
+            os.makedirs(CONF, exist_ok=True)
+            with open(marge_f, "w", encoding="utf-8") as f:
+                f.write(f"{int(w.get_value())}\n")
+        spin_marge.connect("value-changed", ecrire_marge)
+        self.ligne(lb, "Marge de mosaïque (pixels)", "Espace entre les fenêtres en mosaïque, grille ou colonnes (0 = bord à bord).", spin_marge)
+        self.bouton(lb, "Espaces de travail enregistrés", "Enregistrer et restaurer la disposition de tes applications.", "Gérer",
+                    lambda: lancer("/usr/bin/linxos-espaces"))
+        self.bouton(lb, "Règles de fenêtres (TOML)", "Placer automatiquement chaque application sur son bureau et sa zone.", "Appliquer",
+                    lambda: lancer("/usr/bin/linxos-regles-fenetres", "--appliquer"))
+        self.bouton(lb, "Routines enchaînables (TOML)", "Exécuter un enchaînement d'actions (~/.config/linxos/actions.toml).", "Ouvrir",
+                    lambda: lancer("/usr/bin/linxos-actions", "--menu"))
+        self.bouton(lb, "Extraits de texte (snippets TOML)", "Copier des modèles et commandes (~/.config/linxos/snippets.toml).", "Ouvrir",
+                    lambda: lancer("/usr/bin/linxos-snippets"))
+        lb = self.section(p, "Presse-papiers (en RAM uniquement)")
+        self.interrupteur(lb, "Historique du presse-papiers", "Démon ultra-léger (< 1 Mo), effacé automatiquement à l'arrêt.",
+                          os.path.exists(os.path.join(CONF, "historique-presse-papiers")),
+                          lambda v: lancer("/usr/bin/linxos-presse-papiers") if v else lancer("/usr/bin/linxos-presse-papiers", "--desactiver"))
+        self.bouton(lb, "Effacer l'historique", "Vide immédiatement le presse-papiers et sa mémoire temporaire.", "Effacer",
+                    lambda: lancer("/usr/bin/linxos-presse-papiers", "--effacer"))
         lb = self.section(p, "Touche Super seule")
         actuel = xfconf("xfce4-keyboard-shortcuts", "/commands/custom/Super_L", "/usr/bin/linxos-activites")
-        opts = [("/usr/bin/linxos-activites", "Vue d'ensemble (Activités)"),
+        opts = [("/usr/bin/linxos-demarrer", "Menu Démarrer (Windows 11)"),
+                ("/usr/bin/linxos-activites", "Vue d'ensemble (Activités Expert)"),
                 ("/usr/bin/linxos-palette", "Palette de commandes"),
-                ("/usr/bin/linxos-spotlight", "Recherche")]
+                ("/usr/bin/linxos-spotlight", "Recherche universelle (Spotlight)")]
         self.choix(lb, "Action", None, opts, actuel if actuel in dict(opts) else opts[0][0],
-                   lambda v: raccourci("Super_L", v))
+                   lambda v: (raccourci("Super_L", v), raccourci("Super_R", v)))
         lb = self.section(p, "Raccourcis Expert")
-        for touches, quoi in [("Super+Maj+P", "palette de commandes"), ("Super+T", "mosaïque des fenêtres"),
-                              ("Super+²", "terminal déroulant"), ("Super+Entrée", "terminal"),
+        for touches, quoi in [("Super+Maj+P", "palette de commandes"), ("Super+T / Super+Maj+G", "mosaïque / grille des fenêtres"),
+                              ("Super+Maj+W", "espaces de travail enregistrés"), ("Super+Maj+A / Super+Maj+K", "routines TOML / snippets"),
+                              ("Super+Maj+V / Super+.", "presse-papiers / émojis hors ligne"), ("Super+Maj+S", "capture d'écran unifiée"),
+                              ("Super+² / Super+Alt+T", "terminal déroulant / profils"), ("Super+Entrée", "terminal"),
                               ("Super+flèches", "moitiés, quarts, agrandir"), ("Super+Maj+←/→", "vers l'autre écran"),
                               ("Super+Origine", "réduire les autres fenêtres"), ("Super+Z", "dispositions"),
                               ("Super+1…4", "aller au bureau 1 à 4"), ("Super+Maj+1…4", "envoyer la fenêtre au bureau")]:
@@ -196,6 +226,12 @@ class Centre(Gtk.Window):
 
     def page_reseau(self):
         p = self.page("reseau", "Réseau et vie privée")
+        lb = self.section(p, "Profils réseau en 1 clic")
+        self.choix(lb, "Profil actif",
+                   "Maison : équilibré · Bureau : DNS strict + MAC stable · Public : mode renforcé (MAC aléatoire, SSH fermé).",
+                   [("maison", "Maison"), ("bureau", "Bureau"), ("public", "Public (mode renforcé)")],
+                   self.etat.get("profil_reseau", "maison"),
+                   lambda v: self.systeme("profil-reseau", v))
         lb = self.section(p, "Noms de domaine (DNS)")
         self.choix(lb, "Serveur DNS", "Quad9 (Suisse) bloque aussi les domaines malveillants connus.",
                    [("quad9", "Quad9 (par défaut)"), ("cloudflare", "Cloudflare"), ("mullvad", "Mullvad"),
@@ -219,6 +255,8 @@ class Centre(Gtk.Window):
                               self.etat.get("ssh") == "oui", lambda v: self.systeme("ssh", "oui" if v else "non"))
         self.bouton(lb, "Partage de connexion", "Point d'accès Wi-Fi avec QR code.", "Ouvrir",
                     lambda: lancer("/usr/bin/linxos-partage-connexion"))
+        self.bouton(lb, "Partage local de fichiers (LAN + QR)", "Envoyer un fichier à un téléphone ou un PC proche sans cloud.", "Partager",
+                    lambda: lancer("/usr/bin/linxos-partage-local"))
 
     def page_systeme(self):
         p = self.page("systeme", "Mémoire et performances")
@@ -239,14 +277,35 @@ class Centre(Gtk.Window):
                           os.path.exists(os.path.join(CONF, "performances")),
                           lambda v: lancer("/usr/bin/linxos-interface", "--performances", "on" if v else "off"))
         self.interrupteur(lb, "Moniteur sur le bureau", "Processeur, mémoire, réseau sur le fond d'écran.",
-                          not os.path.exists(os.path.join(CONF, "sans-moniteur")),
+                          sortie("/usr/bin/linxos-interface", "--moniteur", "etat") == "on",
                           lambda v: lancer("/usr/bin/linxos-interface", "--moniteur", "on" if v else "off"))
+        self.interrupteur(lb, "Coins chauds (Hot Corners)",
+                          "Activer des actions en plaçant la souris dans un coin de l'écran (< 400 Ko, opt-in).",
+                          sortie("/usr/bin/linxos-coins-chauds", "--etat") == "actif",
+                          lambda v: lancer("/usr/bin/linxos-coins-chauds", "--activer" if v else "--desactiver"))
+        self.bouton(lb, "Configurer les coins chauds", "Éditer ~/.config/linxos/coins-chauds.conf (haut-gauche, haut-droite, bas…).",
+                    "Configurer", lambda: lancer("/usr/bin/linxos-coins-chauds", "--config"))
         nuit = "auto" if os.path.exists(os.path.join(CONF, "eclairage-auto")) else \
             "oui" if os.path.exists(os.path.join(CONF, "eclairage-nocturne")) else "non"
         self.choix(lb, "Éclairage nocturne", "Teinte chaude le soir.",
                    [("non", "Désactivé"), ("oui", "Activé"), ("auto", "Automatique (coucher du soleil)")], nuit,
                    lambda v: lancer("/usr/bin/linxos-jour-nuit", "eclairage", v))
-        lb = self.section(p, "Analyse")
+        pprof = sortie("powerprofilesctl", "get")
+        if pprof in ("power-saver", "balanced", "performance"):
+            self.choix(lb, "Profil d'alimentation", "Équilibre entre autonomie, silence et performances.",
+                       [("power-saver", "Économie d'énergie"), ("balanced", "Équilibré"), ("performance", "Performances")],
+                       pprof, lambda v: lancer("powerprofilesctl", "set", v))
+        lb = self.section(p, "Analyse et optimisation")
+        self.bouton(lb, "Assistant intelligent Lynx OS", "Analyse RAM, disque, batterie, pare-feu et correctifs en 1 clic.", "Ouvrir",
+                    lambda: lancer("/usr/bin/linxos-assistant"))
+        self.bouton(lb, "Gestionnaire de démarrage", "Activer ou désactiver les applications lancées à l'ouverture de session.", "Gérer",
+                    lambda: lancer("/usr/bin/linxos-demarrage"))
+        self.bouton(lb, "Diagnostic matériel hors ligne", "Processeur, GPU, Vulkan, zram, batterie et stockage.", "Afficher",
+                    lambda: lancer("xfce4-terminal", "--title=Matériel", "--geometry=100x36", "-x", "sh", "-c",
+                                   "/usr/bin/linxos-docteur --materiel; echo; /usr/bin/linxos-docteur --batterie; echo; read -r -p 'Entrée pour fermer ' _"))
+        self.bouton(lb, "Espace disque prédictif et caches", "Taux d'occupation Btrfs, instantanés, caches APT/journal et marge estimée.", "Afficher",
+                    lambda: lancer("xfce4-terminal", "--title=Disque", "--geometry=96x24", "-x", "sh", "-c",
+                                   "/usr/bin/linxos-docteur --disque; echo; read -r -p 'Entrée pour fermer ' _"))
         self.bouton(lb, "Temps de démarrage", "Détail service par service.", "Afficher",
                     lambda: lancer("xfce4-terminal", "--title=Démarrage", "--geometry=110x40", "-x", "sh", "-c",
                                    "systemd-analyze; echo; systemd-analyze blame | head -40; echo; "
@@ -255,27 +314,57 @@ class Centre(Gtk.Window):
 
     def page_securite(self):
         p = self.page("securite", "Sécurité et restauration")
-        lb = self.section(p, "Instantanés du système")
+        lb = self.section(p, "Indicateur de sécurité en direct")
+        sec_lignes = sortie("/usr/bin/linxos-docteur", "--securite").splitlines()
+        for sl in sec_lignes[:8]:
+            ok = sl.startswith("[OK")
+            ic = "emblem-ok-symbolic" if ok else "dialog-warning-symbolic"
+            self.ligne(lb, sl, None, Gtk.Image.new_from_icon_name(ic, Gtk.IconSize.BUTTON))
+        self.bouton(lb, "Audit ports réseau en écoute", "Liste les processus et sockets locaux TCP/UDP.", "Inspecter",
+                    lambda: lancer("xfce4-terminal", "--title=Ports locaux", "--geometry=110x32", "-x", "sh", "-c",
+                                   "/usr/bin/linxos-docteur --ports; echo; read -r -p 'Entrée pour fermer ' _"))
+        lb = self.section(p, "Instantanés et migration")
         dispo = subprocess.run(["/usr/sbin/linxos-instantane", "disponible"]).returncode == 0
         if dispo:
             self.interrupteur(lb, "Instantané quotidien", "En plus de ceux pris avant chaque mise à jour.",
                               self.etat.get("instantanes") == "oui",
                               lambda v: self.systeme("instantanes", "oui" if v else "non"))
-        self.bouton(lb, "Restauration du système", None if dispo else "Indisponible : système installé sans btrfs.",
+        self.bouton(lb, "Restauration complète du système", None if dispo else "Indisponible : système installé sans btrfs.",
                     "Ouvrir", lambda: lancer("/usr/bin/linxos-restauration"))
-        lb = self.section(p, "Santé")
-        self.bouton(lb, "Diagnostic", "Une vingtaine de vérifications, avec correctifs sûrs.", "Lancer",
+        self.bouton(lb, "Restauration fichier par fichier", "Explorer un instantané Btrfs et récupérer un seul fichier (façon Time Machine).",
+                    "Explorer", lambda: lancer("/usr/bin/linxos-restaurer-fichier"))
+        self.bouton(lb, "Synchroniser / exporter mon profil Lynx", "Exporte ou importe tes réglages, snippets et routines (.tar.zst, AES-256 optionnel).",
+                    "Ouvrir", lambda: lancer("/usr/bin/linxos-profil-sync", "--gui"))
+        self.bouton(lb, "Créer une clé USB de secours", "Écrire une ISO Lynx OS sur une clé USB amovible avec vérification.",
+                    "Ouvrir", lambda: lancer("/usr/bin/linxos-cle-secours"))
+        self.bouton(lb, "Guide de réparation chroot Btrfs / GRUB", "Étapes complètes pour réparer le démarrage ou les paquets sans réinstaller.",
+                    "Afficher", lambda: lancer("xfce4-terminal", "--title=Réparation chroot", "--geometry=102x30", "-x", "sh", "-c",
+                                               "/usr/bin/linxos-docteur --reparer-chroot; echo; read -r -p 'Entrée pour fermer ' _"))
+        lb = self.section(p, "Santé et mises à jour")
+        self.bouton(lb, "Diagnostic complet (Docteur)", "Une vingtaine de vérifications, avec correctifs sûrs.", "Lancer",
                     lambda: lancer("xfce4-terminal", "--title=Diagnostic", "--geometry=100x40", "-x",
                                    "/usr/libexec/linxos/docteur-fenetre"))
-        self.bouton(lb, "Nettoyage", "Caches, anciens noyaux, journal.", "Lancer", lambda: lancer("/usr/bin/linxos-nettoyage"))
-        lb = self.section(p, "Protections actives")
-        for texte in ["Pare-feu : connexions entrantes refusées", "AppArmor : programmes confinés",
-                      "Noyau durci (pointeurs, ptrace, BPF, kexec)", "Correctifs de sécurité automatiques",
-                      "Snap bloqué ; applications Flathub isolées"]:
-            self.ligne(lb, texte, None, Gtk.Image.new_from_icon_name("emblem-ok-symbolic", Gtk.IconSize.BUTTON))
+        self.bouton(lb, "Mises à jour du système (instantané auto)", "Affiche les paquets, crée un instantané Btrfs avant-maj puis met à jour.", "Ouvrir",
+                    lambda: lancer("/usr/bin/linxos-maj"))
+        self.bouton(lb, "Contrôle des anciens journaux", "Vérifie localement les droits du journal d'installation sans afficher de secret.", "Vérifier",
+                    lambda: lancer("xfce4-terminal", "--title=Journaux", "--geometry=95x24", "-x", "sh", "-c",
+                                   "/usr/bin/linxos-docteur --journaux-anciens; echo; read -r -p 'Entrée pour fermer ' _"))
+        self.bouton(lb, "Nettoyage intelligent", "Caches, anciens noyaux, journal, anciens instantanés.", "Lancer",
+                    lambda: lancer("/usr/bin/linxos-nettoyage"))
 
     def page_outils(self):
-        p = self.page("outils", "Outils Expert")
+        p = self.page("outils", "Outils, Conteneurs & VM")
+        lb = self.section(p, "Conteneurs et machines virtuelles")
+        for nom, binaire, aide, cmd in [
+            ("Podman (conteneurs sans root)", "podman", "Conteneurs OCI légers et isolés.", ["xfce4-terminal", "--title=Podman", "-x", "sh", "-c", "podman ps -a; echo; exec bash"]),
+            ("Distrobox", "distrobox", "Exécuter n'importe quelle distribution Linux intégrée à la session.", ["xfce4-terminal", "--title=Distrobox", "-x", "sh", "-c", "distrobox list; echo; exec bash"]),
+            ("Quickemu / QEMU", "quickemu", "Machines virtuelles rapides avec accélération KVM.", ["xfce4-terminal", "--title=Quickemu", "-x", "sh", "-c", "quickemu --version; echo; exec bash"]),
+            ("Kali Linux en conteneur", "linxos-kali", "Outils de cybersécurité Kali isolés du système hôte.", ["/usr/bin/linxos-kali"]),
+        ]:
+            ok = shutil.which(binaire) is not None
+            self.bouton(lb, nom, aide if ok else f"{aide} (disponible dans le pack Outils Expert)",
+                        "Ouvrir" if ok else "Installer pack",
+                        (lambda c=cmd: lancer(*c)) if ok else (lambda: lancer("/usr/bin/linxos-interface", "--outils-expert")))
         lb = self.section(p, "Paquets")
         installe = shutil.which("nmap") is not None
         self.bouton(lb, "Outils Expert", "Cybersécurité, développement, bases de données, virtualisation (~600 Mo).",
@@ -287,6 +376,8 @@ class Centre(Gtk.Window):
         lb = self.section(p, "Terminal")
         self.bouton(lb, "Terminal déroulant", "Super+² l'ouvre et le referme.", "Ouvrir",
                     lambda: lancer("xfce4-terminal", "--drop-down"))
+        self.bouton(lb, "Profils de terminal déroulant", "Standard, btop, journal, réseau, diagnostic matériel, root.", "Choisir",
+                    lambda: lancer("/usr/bin/linxos-terminal-profils"))
         self.bouton(lb, "Session administrateur", "Terminal root (mot de passe demandé).", "Ouvrir",
                     lambda: lancer("xfce4-terminal", "-x", "pkexec", "bash", "-l"))
         self.bouton(lb, "Journal du système", "En direct.", "Ouvrir",

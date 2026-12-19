@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Centre de contrôle
+Name[en]=Control Center
+Exec=/usr/bin/linxos-reglages-rapides
+Icon=preferences-system
+StartupWMClass=linxos-verre
+NoDisplay=true

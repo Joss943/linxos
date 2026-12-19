@@ -1,26 +1,74 @@
 #!/bin/bash
 # Lynx OS (interface Windows 11) : menu Démarrer. Un second appui le ferme.
-# Ne tourne que lorsqu'il est ouvert (aucune mémoire utilisée le reste du temps).
-#   linxos-demarrer           applications épinglées + recherche
-#   linxos-demarrer --toutes  toutes les applications, par ordre alphabétique
-#   linxos-demarrer --alim    menu d'alimentation
+# Par défaut : interface native C/GTK3 Fluent (linxos-menu, 0 Kio au repos, zéro coin noir).
+# Repli Rofi conservé via --rofi.
+#   linxos-demarrer             applications épinglées + Récents locaux + recherche & calcul en direct
+#   linxos-demarrer --toutes    toutes les applications, par ordre alphabétique
+#   linxos-demarrer --recents   fichiers récemment modifiés (100 % hors ligne, zéro pub)
+#   linxos-demarrer --alim      menu d'alimentation Fluent
 #   linxos-demarrer --securite  Ctrl+Alt+Suppr
+#   linxos-demarrer --rofi      forcer le repli Rofi
 set -u
-pkill -x rofi 2>/dev/null && exit 0
+
+FORCE_ROFI=0
+MODE=""
+for arg in "$@"; do
+  case "$arg" in
+    --help|-h)
+      echo "linxos-demarrer [--toutes | --recents | --alim | --securite | --rofi]"
+      exit 0 ;;
+    --rofi) FORCE_ROFI=1 ;;
+    --toutes|--recents|--alim|--securite) MODE="$arg" ;;
+  esac
+done
+
+# Un second appui sans sous-mode referme simplement le menu ouvert.
+if [ -z "$MODE" ]; then
+  if pkill -u "$(id -u)" -x linxos-menu 2>/dev/null || pkill -u "$(id -u)" -x rofi 2>/dev/null; then
+    exit 0
+  fi
+else
+  pkill -u "$(id -u)" -x linxos-menu 2>/dev/null || true
+  pkill -u "$(id -u)" -x rofi 2>/dev/null || true
+fi
+
 T=/usr/share/linxos/rofi
-ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo Win11)
+CONF="${HOME:-/root}/.config/linxos"
+VAR=$(cat "$CONF/variante-appliquee" 2>/dev/null || echo clair)
+ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo We10X)
 NOM=$(getent passwd "$USER" | cut -d: -f5 | cut -d, -f1); NOM=${NOM:-$USER}
 NOM=${NOM//\"/}
-AVATAR=avatar-default
+AVATAR=""
 for f in "/var/lib/AccountsService/icons/$USER" "$HOME/.face"; do [ -r "$f" ] && { AVATAR=$f; break; }; done
 
-# Applications : listées et lancées par linxos-lanceur (Rust, sans shell).
-# Épinglées : /usr/share/linxos/epingles (ou ~/.config/linxos/epingles), puis les plus utilisées.
+# Mode natif C/GTK3 Fluent (zéro coin noir, calcul en direct, Récents locaux)
+if [ "$FORCE_ROFI" = 0 ] && [ "$MODE" != --securite ] && [ -x /usr/libexec/linxos/linxos-menu ]; then
+  SOMBRE_FLAG=0
+  [ "$VAR" = sombre ] && SOMBRE_FLAG=1
+  if [ -n "$MODE" ]; then
+    exec env LINXOS_MENU_SOMBRE="$SOMBRE_FLAG" LINXOS_MENU_NOM="$NOM" LINXOS_MENU_AVATAR="$AVATAR" \
+      /usr/libexec/linxos/linxos-menu "$MODE"
+  else
+    exec env LINXOS_MENU_SOMBRE="$SOMBRE_FLAG" LINXOS_MENU_NOM="$NOM" LINXOS_MENU_AVATAR="$AVATAR" \
+      /usr/libexec/linxos/linxos-menu
+  fi
+fi
+
+# Repli Rofi (et écran Ctrl+Alt+Suppr --securite)
+AVATAR_ROFI=${AVATAR:-avatar-default}
+SOMBRE=""
+if [ "$VAR" = sombre ]; then
+  SOMBRE='* { fond: #202026f7; bas: #18181ef5; texte: #f3f3f7; discret: #a8a8b5; accent: #4cc2ff; } mainbox { border-color: #ffffff24; } inputbar { background-color: #2b2b33; } button-toutes { background-color: #ffffff14; border-color: #ffffff1f; } button-recents { border-color: #ffffff1f; } element selected { background-color: #ffffff1c; } bas { border-color: #ffffff14; }'
+fi
+SOMBRE_LISTE=""
+if [ "$VAR" = sombre ]; then
+  SOMBRE_LISTE='* { text-color: #f3f3f7; } mainbox { background-color: #202026f5; border-color: #ffffff24; } element selected { background-color: #4cc2ff2e; }'
+fi
 
 alim() {
   local c
   c=$(printf '%s\n' "Verrouiller" "Mettre en veille" "Se déconnecter" "Redémarrer" "Arrêter" |
-    rofi -dmenu -i -p "" -no-custom -theme "$T/alimentation.rasi") || return 0
+    rofi -dmenu -i -p "" -no-custom -theme "$T/alimentation.rasi" ${SOMBRE_LISTE:+-theme-str "$SOMBRE_LISTE"}) || return 0
   case "$c" in
     "Verrouiller") exec xflock4 ;;
     "Mettre en veille") exec systemctl suspend ;;
@@ -30,7 +78,6 @@ alim() {
   esac
 }
 
-# Ctrl+Alt+Suppr : écran de sécurité de Windows (verrouiller, changer d'utilisateur…)
 securite() {
   local c
   c=$(printf '%s\n' "Verrouiller" "Changer d'utilisateur" "Se déconnecter" "Gestionnaire des tâches" \
@@ -46,27 +93,59 @@ securite() {
   esac
 }
 
-# Une seule valeur entre guillemets par ligne (sinon rofi les lit mal)
 compte="textbox-compte {
   content: \"$NOM\";
 }
 icon-compte {
-  filename: \"$AVATAR\";
-}"
-case "${1:-}" in
+  filename: \"$AVATAR_ROFI\";
+}
+$SOMBRE"
+
+recents() {
+  mapfile -t LIGNES < <(linxos-lanceur recents 15)
+  if [ "${#LIGNES[@]}" -eq 0 ]; then
+    notify-send -a "Lynx OS" "Récents" "Aucun fichier récent trouvé dans le dossier personnel." 2>/dev/null || true
+    exit 0
+  fi
+  local out rc
+  out=$(printf '%s\n' "${LIGNES[@]}" | rofi -dmenu -i -p "" -format i -show-icons -icon-theme "$ICONES" \
+    -mesg "Fichiers récents (100 % locaux) · Entrée : ouvrir · Alt+1 : aperçu rapide · Alt+3 : retour" \
+    -kb-custom-1 "Alt+1" -kb-custom-3 "Alt+3" \
+    -theme "$T/demarrer-toutes.rasi" -theme-str "textbox-epingle { content: \"Fichiers récents\"; } $compte" -kb-cancel "Escape,Control+g,Super_L,Super_R")
+  rc=$?
+  [ "$rc" -eq 12 ] && exec "$0" --rofi
+  [[ "$out" =~ ^[0-9]+$ ]] || exit 0
+  local ligne="${LIGNES[$out]}"
+  local chemin="${ligne#*$'\x1f'info$'\x1f'}"
+  chemin="${chemin%%$'\x1f'*}"
+  [ -n "$chemin" ] || exit 0
+  [ "$rc" -eq 10 ] && exec /usr/bin/linxos-apercu "$chemin"
+  exec linxos-lanceur ouvrir "$chemin"
+}
+
+case "$MODE" in
   --alim) alim; exit 0 ;;
   --securite) securite; exit 0 ;;
+  --recents) recents; exit 0 ;;
   --toutes) vue=toutes; theme=demarrer-toutes ;;
   *) vue=epingles; theme=demarrer ;;
 esac
-# Mode dmenu : les boutons et Alt+1/2/3 renvoient 10/11/12 (impossible en mode drun)
-n=$(linxos-lanceur liste "$vue" |
-  rofi -dmenu -i -p "" -no-custom -format i -show-icons -icon-theme "$ICONES" \
+
+choix=$(linxos-lanceur liste "$vue" |
+  rofi -dmenu -i -p "" -format 'i f' -show-icons -icon-theme "$ICONES" \
     -theme "$T/$theme.rasi" -theme-str "$compte" -kb-cancel "Escape,Control+g,Super_L,Super_R")
-case $? in
-  0) [[ "$n" =~ ^[0-9]+$ ]] && exec linxos-lanceur lancer "$vue" "$n" ;;
-  10) alim ;;                               # bouton d'alimentation (ou Alt+1)
-  11) exec "$0" --toutes ;;                 # « Toutes les applications » (Alt+2)
-  12) exec "$0" ;;                          # « Retour » (Alt+3)
+rc=$?
+case "$rc" in
+  0)
+    n=${choix%% *}
+    expr=${choix#* }
+    if [[ "$n" =~ ^[0-9]+$ ]]; then
+      exec linxos-lanceur lancer "$vue" "$n"
+    elif [ -n "$expr" ]; then
+      exec /usr/libexec/linxos/linxos-calcul-mode --copy "$expr"
+    fi ;;
+  10) alim ;;
+  11) exec "$0" --rofi --toutes ;;
+  12) [ "$vue" = toutes ] && exec "$0" --rofi || exec "$0" --rofi --recents ;;
 esac
 exit 0

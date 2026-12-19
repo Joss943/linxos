@@ -6,4 +6,7 @@ if command -v loginctl >/dev/null 2>&1 &&
    ! loginctl show-session "${XDG_SESSION_ID:-auto}" >/dev/null 2>&1; then
   exit 0
 fi
+export GTK_THEME=Default
+export GTK_MODULES=""
+export UBUNTU_MENUPROXY=0
 exec /usr/bin/lxpolkit

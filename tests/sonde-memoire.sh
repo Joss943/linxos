@@ -8,11 +8,29 @@ mesure() {
     for p in /proc/[0-9]*; do
       n=$(cat "$p/comm" 2>/dev/null) || continue
       s=$(awk '/^Pss:/{print $2}' "$p/smaps_rollup" 2>/dev/null)
-      [ -n "$s" ] && echo "$s $n"
+      [ -n "$s" ] || continue
+      # Chaque groupe de services est distingué des sessions et du gestionnaire graphique.
+      groupe=$(awk -F: '$1=="0"{print $3}' "$p/cgroup" 2>/dev/null)
+      case "$groupe" in
+        /system.slice/lightdm.service*|/system.slice/display-manager.service*|/user.slice/*) classe=session ;;
+        /system.slice/*|/init.scope) classe=socle ;;
+        *) classe=autre ;;
+      esac
+      echo "$s $n $classe"
     done > /run/sonde.txt
     echo "--- programmes (PSS, Mo)"
+    awk '{t[$3]+=$1} END{for(k in t) printf "PSS_KIO %s %d\n", k,t[k]}' /run/sonde.txt
     awk '{t[$2]+=$1} END{for(k in t) printf "%6d %s\n", t[k]/1024, k}' /run/sonde.txt | sort -rn | head -30
     awk '{T+=$1} END{printf "TOTAL programmes : %d Mo\n", T/1024}' /run/sonde.txt
+    if [ "$1" = "ecran de connexion" ]; then
+      systemd-analyze time
+      systemd-analyze critical-chain --no-pager
+      systemd-analyze blame --no-pager | head -25
+      zramctl
+      findmnt -no FSTYPE,OPTIONS /
+      cat /sys/kernel/mm/lru_gen/enabled
+      systemctl list-units --type=service --state=running --no-legend --no-pager
+    fi
     echo "=== FIN"
   } > /dev/ttyS0 2>&1
 }

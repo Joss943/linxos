@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Applications
+Name[en]=Applications
+Comment=Grille d'applications Lynx OS
+Exec=/usr/bin/linxos-activites
+Icon=view-app-grid-symbolic
+NoDisplay=true
+StartupWMClass=linxos-grille

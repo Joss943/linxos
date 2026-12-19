@@ -1,0 +1,33 @@
+#!/bin/bash
+# Lynx OS : sélecteur d'émojis hors ligne (Win+. / Super+.).
+# Utilise le catalogue intégré dans linxos-lanceur (Rust, 0 Mo au repos).
+set -u
+case "${1:-}" in
+  --help|-h)
+    echo "Usage : linxos-emojis [FILTRE] — sélecteur d'émojis hors ligne (copie dans le presse-papiers)"
+    exit 0 ;;
+esac
+pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
+CONF="$HOME/.config/linxos"
+I=$(cat "$CONF/interface" 2>/dev/null || echo expert)
+VAR=$(cat "$CONF/variante-appliquee" 2>/dev/null || echo clair)
+STYLE='window { width: 460px; } listview { columns: 2; lines: 8; }'
+if [ "$I" = expert ] || [ "$VAR" = sombre ]; then
+  STYLE="$STYLE * { text-color: #f2f2f7; } mainbox { background-color: #1e1e26f4; border-color: #ffffff22; } element selected { background-color: #4c8dff38; }"
+else
+  STYLE="$STYLE * { text-color: #1b1b1f; } mainbox { background-color: #f5f5f7f5; border-color: #0000001f; } element selected { background-color: #0067c022; }"
+fi
+
+mapfile -t LIGNES < <(linxos-lanceur emojis "${1:-}")
+[ "${#LIGNES[@]}" -gt 0 ] || exit 0
+idx=$(printf '%s\n' "${LIGNES[@]}" | rofi -dmenu -i -p "Émojis" -no-custom -format i \
+  -theme /usr/share/linxos/rofi/palette.rasi -theme-str "$STYLE" \
+  -kb-cancel "Escape,Control+g,Super_L,Super_R") || exit 0
+[[ "$idx" =~ ^[0-9]+$ ]] || exit 0
+ligne="${LIGNES[$idx]}"
+em="${ligne#*$'\x1f'info$'\x1f'}"
+em="${em%%$'\x1f'*}"
+[ -n "$em" ] || exit 0
+printf '%s' "$em" | xclip -selection clipboard >/dev/null 2>&1 || true
+notify-send -a "Lynx OS" -t 2000 "Émoji copié" "$em" 2>/dev/null || true
+exit 0

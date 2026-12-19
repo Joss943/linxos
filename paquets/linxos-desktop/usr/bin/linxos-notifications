@@ -1,0 +1,123 @@
+#!/bin/bash
+# Lynx OS : Centre de notifications et calendrier à la demande (Win+N sous Windows 11).
+# Sous Windows 11 : panneau natif C/GTK3 Fluent (linxos-rapide --notifications, 0 Kio au repos)
+# avec cartes de notifications, Ne pas déranger, Tout effacer et calendrier mensuel interactif.
+# Repli Rofi (--rofi ou autres interfaces). Zéro processus permanent.
+set -u
+pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
+pkill -u "$(id -u)" -x linxos-rapide 2>/dev/null && exit 0
+CONF="$HOME/.config/linxos"
+I=$(cat "$CONF/interface" 2>/dev/null || echo windows)
+VAR=$(cat "$CONF/variante-appliquee" 2>/dev/null || echo clair)
+FORCE_ROFI=0
+[ "${1:-}" = --rofi ] && FORCE_ROFI=1
+dnd=0
+if [ -f "$CONF/ne-pas-deranger" ] || [ "$(xfconf-query -c xfce4-notifyd -p /do-not-disturb 2>/dev/null)" = true ]; then
+  dnd=1
+fi
+
+LOG_DB="$HOME/.cache/xfce4/notifyd/log.sqlite"
+LOG_TXT="$HOME/.cache/xfce4/notifyd/log"
+
+extraire_tsv() {
+  if [ -f "$LOG_DB" ]; then
+    python3 -c '
+import sqlite3, sys
+try:
+  con = sqlite3.connect(sys.argv[1])
+  for ts, app, summary, body in con.execute("SELECT timestamp, app_name, summary, body FROM notifications ORDER BY id DESC LIMIT 12"):
+    t = (ts or "")[11:16]
+    a = " ".join(str(app or "Lynx OS").split())[:32]
+    s = " ".join(str(summary or "").split())[:90]
+    b = " ".join(str(body or "").split())[:140]
+    print(f"{t}\t{a}\t{s}\t{b}")
+except Exception:
+  pass
+' "$LOG_DB" 2>/dev/null
+  elif [ -f "$LOG_TXT" ]; then
+    awk '
+      function clean(x) { gsub(/[\t\r\n]+/, " ", x); return x }
+      function flush() {
+        if (s != "" || b != "") {
+          printf "%s\t%s\t%s\t%s\n", clean(t), clean(a != "" ? a : "Lynx OS"), substr(clean(s), 1, 90), substr(clean(b), 1, 140)
+        }
+        t=""; a=""; s=""; b=""
+      }
+      /^\[[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}/ { flush(); t=substr($0, 13, 5); next }
+      /^app_name=/ { a=substr($0, 10); next }
+      /^summary=/ { s=substr($0, 9); next }
+      /^body=/ { b=substr($0, 6); next }
+      END { flush() }
+    ' "$LOG_TXT" | tail -n 12 | tac
+  fi
+}
+
+# Panneau natif Windows 11 C/GTK3 (notifications + calendrier Fluent, zéro coin noir)
+if [ "$FORCE_ROFI" = 0 ] && [ "$I" = windows ] && [ -x /usr/libexec/linxos/linxos-rapide ]; then
+  TMP_N=$(mktemp)
+  trap 'rm -f "$TMP_N"' EXIT
+  extraire_tsv > "$TMP_N"
+  DATE_LBL=$(date '+%A %d %B %Y' | awk '{print toupper(substr($0,1,1)) substr($0,2)}')
+  SOMBRE_BIT=$([ "$VAR" = sombre ] && echo 1 || echo 0)
+  act=$(LINXOS_RAPIDE_SOMBRE="$SOMBRE_BIT" \
+        LINXOS_NOTIF_DND="$dnd" \
+        LINXOS_NOTIF_DATE="$DATE_LBL" \
+        LINXOS_NOTIF_FILE="$TMP_N" \
+        /usr/libexec/linxos/linxos-rapide --notifications)
+  rm -f "$TMP_N"
+  case "$act" in
+    dnd)
+      if [ "$dnd" = 1 ]; then
+        rm -f "$CONF/ne-pas-deranger"
+        xfconf-query -c xfce4-notifyd -p /do-not-disturb -n -t bool -s false
+      else
+        touch "$CONF/ne-pas-deranger"
+        xfconf-query -c xfce4-notifyd -p /do-not-disturb -n -t bool -s true
+      fi ;;
+    clear)
+      rm -f "$LOG_DB" "$LOG_TXT" ;;
+    settings)
+      exec /usr/bin/linxos-reglages-rapides ;;
+  esac
+  exit 0
+fi
+
+ENTREES=()
+while IFS=$'\t' read -r t a s b; do
+  [ -n "$s" ] || [ -n "$b" ] || continue
+  m="$s"
+  [ -n "$b" ] && m="${m:+$m — }$b"
+  ENTREES+=("${t:+[$t] }${a:+$a: }${m:0:110}")
+done < <(extraire_tsv)
+
+if [ "${#ENTREES[@]}" -eq 0 ]; then
+  ENTREES=("Aucune notification récente.")
+fi
+
+DND_LBL=$([ "$dnd" = 1 ] && echo "— Désactiver Ne pas déranger" || echo "— Activer Ne pas déranger")
+ENTREES+=("$DND_LBL" "— Effacer les notifications" "— Paramètres de notifications…")
+
+STYLE='window { location: south east; anchor: south east; x-offset: -12px; y-offset: -60px; width: 440px; } listview { columns: 1; lines: 8; }'
+[ "$I" != windows ] && STYLE='window { location: north east; anchor: north east; x-offset: -8px; y-offset: 36px; width: 440px; } listview { columns: 1; lines: 8; }'
+if [ "$I" = expert ] || [ "$VAR" = sombre ]; then
+  STYLE="$STYLE * { text-color: #f2f2f7; } mainbox { background-color: #202026f5; border-color: #ffffff24; } element selected { background-color: #4cc2ff2e; }"
+fi
+
+choix=$(printf '%s\n' "${ENTREES[@]}" | rofi -dmenu -i -p "Notifications" -no-custom \
+  -mesg "$(date '+%A %d %B %Y · %H:%M')" \
+  -theme /usr/share/linxos/rofi/reglages-rapides.rasi -theme-str "$STYLE" \
+  -kb-cancel "Escape,Control+g,Super_L,Super_R") || exit 0
+
+case "$choix" in
+  "— Activer Ne pas déranger")
+    touch "$CONF/ne-pas-deranger"
+    xfconf-query -c xfce4-notifyd -p /do-not-disturb -n -t bool -s true ;;
+  "— Désactiver Ne pas déranger")
+    rm -f "$CONF/ne-pas-deranger"
+    xfconf-query -c xfce4-notifyd -p /do-not-disturb -n -t bool -s false ;;
+  "— Effacer les notifications")
+    rm -f "$LOG_DB" "$LOG_TXT" ;;
+  "— Paramètres de notifications…")
+    exec /usr/bin/linxos-reglages-rapides ;;
+esac
+exit 0

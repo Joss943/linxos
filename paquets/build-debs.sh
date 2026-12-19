@@ -11,9 +11,14 @@ trap 'rm -rf "$WORK"' EXIT
 rm -rf "$OUT"; mkdir -p "$OUT"
 
 # Outils Rust (bibliothèque standard seulement, sans code non sûr)
-for r in linxos-exe linxos-lanceur; do
+cargo test --locked --offline --manifest-path "$ROOT/rust/linxos-diagnostic/Cargo.toml" --target-dir "$WORK/cargo"
+cargo test --offline --manifest-path "$ROOT/rust/linxos-lanceur/Cargo.toml" --target-dir "$WORK/cargo"
+for r in linxos-exe linxos-lanceur linxos-diagnostic; do
   CARGO_TARGET_DIR="$WORK/cargo" cargo build --offline --release --manifest-path "$ROOT/rust/$r/Cargo.toml"
 done
+
+# Le panneau Vulkan est compilé avec la chaîne Rust récente du conteneur.
+CARGO_TARGET_DIR="$ROOT/rust/linxos-verre/target" cargo build --locked --release --manifest-path "$ROOT/rust/linxos-verre/Cargo.toml"
 
 for pkg in linxos-base linxos-desktop linxos-tools linxos-interfaces linxos-expert; do
   d="$WORK/$pkg"
@@ -23,23 +28,80 @@ for pkg in linxos-base linxos-desktop linxos-tools linxos-interfaces linxos-expe
       for f in "$d"/usr/share/backgrounds/linxos/*.svg; do
         rsvg-convert -w 1920 -h 1080 "$f" -o "${f%.svg}.png"
       done
+      # Fonds d'écran en RGB 24 bits opaque (sans canal alpha inutile : ~2 Mo gagnés dans xfdesktop et greeter)
+      cat > "$WORK/png-rgb.c" <<'PNGRGB'
+#include <gdk-pixbuf/gdk-pixbuf.h>
+int main(int argc, char **argv) {
+    for (int i = 1; i < argc; i++) {
+        GdkPixbuf *src = gdk_pixbuf_new_from_file(argv[i], NULL);
+        if (!src) continue;
+        if (gdk_pixbuf_get_has_alpha(src)) {
+            int w = gdk_pixbuf_get_width(src), h = gdk_pixbuf_get_height(src);
+            GdkPixbuf *dst = gdk_pixbuf_new(GDK_COLORSPACE_RGB, FALSE, 8, w, h);
+            if (dst) {
+                gdk_pixbuf_fill(dst, 0x0d1117ff);
+                gdk_pixbuf_composite(src, dst, 0, 0, w, h, 0, 0, 1.0, 1.0, GDK_INTERP_NEAREST, 255);
+                gdk_pixbuf_save(dst, argv[i], "png", NULL, "compression", "9", NULL);
+                g_object_unref(dst);
+            }
+        }
+        g_object_unref(src);
+    }
+    return 0;
+}
+PNGRGB
+      gcc -Os -Wall -o "$WORK/png-rgb" "$WORK/png-rgb.c" $(pkg-config --cflags --libs gdk-pixbuf-2.0)
+      "$WORK/png-rgb" "$d"/usr/share/backgrounds/linxos/*.png
       install -Dm755 "$WORK/cargo/release/linxos-lanceur" "$d/usr/bin/linxos-lanceur"
+      install -Dm755 "$WORK/cargo/release/linxos-calcul-mode" "$d/usr/libexec/linxos/linxos-calcul-mode"
+      install -Dm755 "$ROOT/rust/linxos-verre/target/release/linxos-verre" "$d/usr/libexec/linxos/linxos-verre"
       # Gestionnaire des tâches / Moniteur d'activité : petit programme C (optimisé taille)
       gcc -Os -s -Wall -Wno-deprecated-declarations -Wl,--as-needed -o "$d/usr/bin/linxos-taches" \
         "$ROOT/paquets/sources/linxos-taches.c" $(pkg-config --cflags --libs gtk+-3.0 x11)
       # Visuels OpenGL de GTK préparés hors de la session (voir linxos-visuels.c)
       gcc -Os -s -Wall -Wl,--as-needed -o "$d/usr/libexec/linxos/visuels" \
         "$ROOT/paquets/sources/linxos-visuels.c" $(pkg-config --cflags --libs gtk+-3.0)
-      # Moniteur du fond d'écran : sans GTK (Xlib + cairo + pango), quelques Mo
+      # Moniteur du fond d'écran : sans GTK ni Pango (Xlib + cairo seul), quelques Mo
       gcc -Os -s -Wall -Wl,--as-needed -o "$d/usr/bin/linxos-moniteur" \
-        "$ROOT/paquets/sources/linxos-moniteur.c" $(pkg-config --cflags --libs pangocairo cairo-xlib x11 xext) -lm
+        "$ROOT/paquets/sources/linxos-moniteur.c" $(pkg-config --cflags --libs cairo-xlib x11 xext) -lm
       # Ancrage des fenêtres (Win+flèches, Win+Z) : Xlib seule, se termine aussitôt
       gcc -Os -s -Wall -Wl,--as-needed -o "$d/usr/bin/linxos-ancrage" \
         "$ROOT/paquets/sources/linxos-ancrage.c" $(pkg-config --cflags --libs x11 xrandr)
+      # Historique du presse-papiers opt-in (Xlib seule, < 1 Mo PSS, RAM tmpfs)
+      gcc -Os -s -Wall -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-clipd" \
+        "$ROOT/paquets/sources/linxos-clipd.c" $(pkg-config --cflags --libs x11)
+      # Coins chauds opt-in (Hot Corners, Xlib seule, < 400 Ko PSS si activé, 0 Ko par défaut)
+      gcc -Os -s -Wall -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-coins" \
+        "$ROOT/paquets/sources/linxos-coins-chauds.c" $(pkg-config --cflags --libs x11)
+      # Démon de notifications à la demande (GIO + Cairo/Xlib, sans GTK, 0 Mo au repos)
+      gcc -Os -s -Wall -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-notifyd" \
+        "$ROOT/paquets/sources/linxos-notifyd.c" $(pkg-config --cflags --libs gio-2.0 cairo-xlib x11 xext xrandr) -lm
+      # Centre de réglages rapides Windows 11 natif (C + GTK3, curseurs volume/luminosité, 0 Mo au repos)
+      gcc -Os -s -Wall -Wno-deprecated-declarations -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-rapide" \
+        "$ROOT/paquets/sources/linxos-rapide-win.c" $(pkg-config --cflags --libs gtk+-3.0) -lm
+      # Menu Démarrer Windows 11 natif (C + GTK3, recherche + calcul en direct, Récents locaux, zéro coin noir)
+      gcc -Os -s -Wall -Wno-deprecated-declarations -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-menu" \
+        "$ROOT/paquets/sources/linxos-menu-win.c" $(pkg-config --cflags --libs gtk+-3.0)
+      # Spotlight macOS Tahoe natif (C + GTK3, résultats groupés + panneau d'aperçu en direct, zéro coin noir)
+      gcc -Os -s -Wall -Wno-deprecated-declarations -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-spot" \
+        "$ROOT/paquets/sources/linxos-spot-mac.c" $(pkg-config --cflags --libs gtk+-3.0)
+      # Snap Layouts visuels Windows 11 & Assistant d'ancrage (C + GTK3, zéro coin noir)
+      gcc -Os -s -Wall -Wno-deprecated-declarations -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-snap" \
+        "$ROOT/paquets/sources/linxos-snap-win.c" $(pkg-config --cflags --libs gtk+-3.0)
+      # Vue des tâches Windows 11 & Mission Control macOS Tahoe natifs (C + GTK3, zéro coin noir)
+      gcc -Os -s -Wall -Wno-deprecated-declarations -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-vue" \
+        "$ROOT/paquets/sources/linxos-vue-ui.c" $(pkg-config --cflags --libs gtk+-3.0)
+      # Launchpad / Applications macOS Tahoe & Vue Activités Expert natifs (C + GTK3, zéro coin noir)
+      gcc -Os -s -Wall -Wno-deprecated-declarations -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-grille" \
+        "$ROOT/paquets/sources/linxos-grille-ui.c" $(pkg-config --cflags --libs gtk+-3.0)
+      # Aperçu rapide unifié sur les 4 interfaces (Quick Look C + GTK3, zéro coin noir)
+      gcc -Os -s -Wall -Wno-deprecated-declarations -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-look" \
+        "$ROOT/paquets/sources/linxos-apercu-ui.c" $(pkg-config --cflags --libs gtk+-3.0)
       rsvg-convert -w 300 "$d/usr/share/linxos/logo-texte.svg" -o "$d/usr/share/linxos/logo-texte.png"
       rsvg-convert -w 128 -h 128 "$d/usr/share/icons/hicolor/scalable/apps/linxos-logo.svg" \
         -o "$d/usr/share/plymouth/themes/linxos/watermark.png" ;;
     linxos-base)
+      install -Dm755 "$WORK/cargo/release/linxos-diagnostic" "$d/usr/libexec/linxos/linxos-diagnostic"
       mkdir -p "$d/usr/share/linxos"
       rsvg-convert -w 1024 -h 768 "$ROOT/config/bootloaders/splash.svg" -o "$d/usr/share/linxos/grub.png" ;;
     linxos-tools)

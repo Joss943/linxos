@@ -1,0 +1,90 @@
+#!/bin/bash
+# Lynx OS (interface Windows 11) : Vue des tâches (Win+Tab) — fenêtres ouvertes et bureaux virtuels uniquement.
+# Par défaut : interface visuelle native C/GTK3 (linxos-vue --windows, 0 Kio au repos, zéro coin noir).
+# Repli Rofi conservé via --rofi.
+set -u
+FORCE_ROFI=0
+for arg in "$@"; do
+  case "$arg" in
+    --help|-h)
+      echo "Usage : linxos-vue-taches [--rofi] — Vue des tâches Windows 11 (fenêtres ouvertes et bureaux virtuels)"
+      exit 0 ;;
+    --rofi) FORCE_ROFI=1 ;;
+  esac
+done
+
+if pkill -u "$(id -u)" -x linxos-vue 2>/dev/null || pkill -u "$(id -u)" -x rofi 2>/dev/null; then
+  exit 0
+fi
+
+CONF="${HOME:-/root}/.config/linxos"
+VAR=$(cat "$CONF/variante-appliquee" 2>/dev/null || echo clair)
+
+if [ "$FORCE_ROFI" = 0 ] && [ -x /usr/libexec/linxos/linxos-vue ]; then
+  SOMBRE_FLAG=0
+  [ "$VAR" = sombre ] && SOMBRE_FLAG=1
+  exec env LINXOS_VUE_SOMBRE="$SOMBRE_FLAG" /usr/libexec/linxos/linxos-vue --windows
+fi
+
+ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo We10X)
+NB=$(xfconf-query -c xfwm4 -p /general/workspace_count 2>/dev/null || echo 1)
+COURANT=$(/usr/bin/linxos-ancrage bureau-courant 2>/dev/null || echo 0)
+
+SOMBRE=""
+if [ "$VAR" = sombre ]; then
+  SOMBRE='* { text-color: #f3f3f7; }
+mainbox { background-color: #202026f7; border-color: #ffffff22; }
+inputbar { background-color: #2b2b33; border-color: #ffffff18; }
+prompt { text-color: #4cc2ff; }
+entry { placeholder-color: #a8a8b5; }
+textbox { text-color: #a8a8b5; }
+element selected.normal { background-color: #4cc2ff2e; text-color: #ffffff; }'
+fi
+
+LIGNES=()
+ACTIONS=()
+while IFS=$'\t' read -r wid _cls bur titre; do
+  [ -n "$wid" ] || continue
+  etiquette="Fenêtre"
+  if [ "$NB" -gt 1 ] && [ "${bur:-0}" -ge 0 ] 2>/dev/null; then
+    etiquette="Bureau $((bur + 1))"
+  fi
+  LIGNES+=("${etiquette}  ·  ${titre}\0icon\x1fpreferences-system-windows")
+  ACTIONS+=("win:$wid")
+done < <(/usr/bin/linxos-ancrage toutes-fenetres 2>/dev/null || true)
+
+for ((i=0; i<NB; i++)); do
+  tag=""
+  [ "$i" -eq "$COURANT" ] && tag=" (actif)"
+  LIGNES+=("Bureau $((i + 1))${tag}\0icon\x1fdesktop")
+  ACTIONS+=("desk:$i")
+done
+LIGNES+=("+ Nouveau bureau virtuel (Win+Ctrl+D)\0icon\x1flist-add-symbolic")
+ACTIONS+=("add:")
+if [ "$NB" -gt 1 ]; then
+  LIGNES+=("× Fermer le dernier bureau (Win+Ctrl+F4)\0icon\x1flist-remove-symbolic")
+  ACTIONS+=("del:")
+fi
+
+idx=$(printf '%b\n' "${LIGNES[@]}" | rofi -dmenu -i -p "Vue des tâches" -no-custom -format i \
+  -show-icons -icon-theme "$ICONES" \
+  -mesg "Bureau actif : $((COURANT + 1)) / ${NB}  ·  Alt+1 : nouveau bureau  ·  Alt+2 : fermer le dernier" \
+  -kb-custom-1 "Alt+1" -kb-custom-2 "Alt+2" \
+  -theme /usr/share/linxos/rofi/vue-taches.rasi ${SOMBRE:+-theme-str "$SOMBRE"} \
+  -kb-cancel "Escape,Control+g,Super_L,Super_R")
+rc=$?
+case "$rc" in
+  10) exec /usr/bin/linxos-bureaux ajouter ;;
+  11) exec /usr/bin/linxos-bureaux fermer ;;
+  0) ;;
+  *) exit 0 ;;
+esac
+[[ "$idx" =~ ^[0-9]+$ ]] || exit 0
+act="${ACTIONS[$idx]:-}"
+case "$act" in
+  win:*)  /usr/bin/linxos-ancrage activer "${act#win:}" 2>/dev/null || true ;;
+  desk:*) /usr/bin/linxos-ancrage bureau "${act#desk:}" ;;
+  add:*)  exec /usr/bin/linxos-bureaux ajouter ;;
+  del:*)  exec /usr/bin/linxos-bureaux fermer ;;
+esac
+exit 0

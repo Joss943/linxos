@@ -6,6 +6,8 @@
 # demande à picom de les relire (signal USR1), sans le relancer.
 # Pour désactiver les effets : touch ~/.config/linxos/sans-effets
 [ -f "$HOME/.config/linxos/sans-effets" ] && exit 0
+# Repli automatique sans compositeur sur machine à très faible RAM (< 750 Mo)
+[ "${1:-}" = --lien ] || awk '/^MemTotal:/{exit ($2 < 750000)}' /proc/meminfo || exit 0
 lien() {
   I=$(cat "$HOME/.config/linxos/interface" 2>/dev/null)
   C=/etc/xdg/picom/linxos.conf
@@ -28,7 +30,9 @@ logiciel() {
   L="${XDG_RUNTIME_DIR:-/tmp}/linxos-picom-logiciel.conf"
   sed -e 's/^backend = .*/backend = "xrender";/' -e 's/^vsync = .*/vsync = false;/' \
       -e 's/^use-damage = .*/use-damage = false;/' -e 's/^blur-method = .*/blur-method = "none";/' \
-      -e 's/blur-background = true/blur-background = false/g' "$(readlink -f "$CONF")" > "$L"
+      -e 's/blur-background = true/blur-background = false/g' \
+      -e "s/match = \"class_g = 'Rofi'\"; corner-radius = [0-9]*;/match = \"class_g = 'Rofi'\"; corner-radius = 0; shadow = false;/" \
+      "$(readlink -f "$CONF")" > "$L"
   exec picom --config "$L" --log-level warn --log-file "$JOURNAL"
 }
 # OpenGL seulement avec un vrai pilote graphique : sans lui (machine virtuelle,

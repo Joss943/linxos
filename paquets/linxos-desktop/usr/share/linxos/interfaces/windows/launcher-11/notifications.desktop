@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Centre de notifications (Win+N)
+Name[en]=Notification Center (Win+N)
+Comment=Notifications récentes et mode Ne pas déranger
+Exec=/usr/bin/linxos-notifications
+Icon=preferences-system-notifications-symbolic

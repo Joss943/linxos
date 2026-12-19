@@ -734,14 +734,44 @@ static void remplir_performances(void) {
     if (lire_fichier("/proc/uptime", a, sizeof a)) s = atof(a);
     snprintf(up, sizeof up, "%d:%02d:%02d:%02d", (int)s / 86400, (int)s % 86400 / 3600, (int)s % 3600 / 60, (int)s % 60);
     switch (perf_choix) {
-    case 0:
+    case 0: {
         gtk_label_set_text(GTK_LABEL(perf_titre), "Processeur"); gtk_label_set_text(GTK_LABEL(perf_sous), cpu_modele);
         fmt_pct(cpu_pct, a, sizeof a); perf_detail(0, "Utilisation", a);
         snprintf(b, sizeof b, "%d", ncpu); perf_detail(1, "Processeurs logiques", b);
         snprintf(b, sizeof b, "%u", g_hash_table_size(procs)); perf_detail(2, "Processus", b);
         snprintf(b, sizeof b, "%d", nb_threads); perf_detail(3, "Threads", b);
         perf_detail(4, "Temps de fonctionnement", up);
+        /* Température CPU/système si exposée par le matériel */
+        double temp = -1.0;
+        for (int z = 0; z < 12; z++) {
+            char p[96], ty[64], tv[32];
+            snprintf(p, sizeof p, "/sys/class/thermal/thermal_zone%d/type", z);
+            if (!lire_fichier(p, ty, sizeof ty)) break;
+            snprintf(p, sizeof p, "/sys/class/thermal/thermal_zone%d/temp", z);
+            if (!lire_fichier(p, tv, sizeof tv)) continue;
+            double v = atof(tv) / 1000.0;
+            if (v <= 0 || v > 150) continue;
+            if (temp < 0 || strstr(ty, "x86_pkg") || strstr(ty, "cpu") || strstr(ty, "k10temp")) temp = v;
+            if (strstr(ty, "x86_pkg")) break;
+        }
+        if (temp > 0) {
+            snprintf(b, sizeof b, "%.0f °C", temp);
+            perf_detail(5, "Température", b);
+        }
+        /* Batterie si présente */
+        for (int k = 0; k < 4; k++) {
+            char p[96], cap[16], st[32];
+            snprintf(p, sizeof p, "/sys/class/power_supply/BAT%d/capacity", k);
+            if (lire_fichier(p, cap, sizeof cap)) {
+                snprintf(p, sizeof p, "/sys/class/power_supply/BAT%d/status", k);
+                int chg = lire_fichier(p, st, sizeof st) && (!strncmp(st, "Charging", 8) || !strncmp(st, "Full", 4));
+                snprintf(b, sizeof b, "%d %% (%s)", atoi(cap), chg ? "secteur" : "batterie");
+                perf_detail(temp > 0 ? 6 : 5, "Batterie", b);
+                break;
+            }
+        }
         break;
+    }
     case 1:
         gtk_label_set_text(GTK_LABEL(perf_titre), "Mémoire");
         fmt_octets(mem_total, c, sizeof c); gtk_label_set_text(GTK_LABEL(perf_sous), c);
