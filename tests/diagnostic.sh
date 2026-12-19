@@ -102,4 +102,9 @@ HOME="$tmp/h4" XDG_CONFIG_HOME="$tmp/h4/.config" linxos-coins-chauds --etat | gr
 HOME="$tmp/h4" XDG_CONFIG_HOME="$tmp/h4/.config" linxos-coins-chauds --init | grep -q 'coins-chauds.conf'
 linxos-terminal-profils --help | grep -q -- '--historique'
 /usr/libexec/linxos/linxos-rapide --help | grep -q -- '--notifications'
+# Tests Vague 5 : Menu Démarrer Windows 11 et Spotlight macOS natifs C/GTK3
+/usr/libexec/linxos/linxos-menu --help | grep -q -- '--toutes'
+/usr/libexec/linxos/linxos-spot --help | grep -q -- '--fichiers'
+linxos-demarrer --help | grep -q -- '--rofi'
+linxos-spotlight --help | grep -q -- '--rofi'
 echo LYNX_DIAGNOSTIC_OK

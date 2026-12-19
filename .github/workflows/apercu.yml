@@ -226,22 +226,29 @@ jobs:
                   done
                   TAB=$(xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/<Super>Tab" 2>/dev/null || true)
                   [ "$TAB" = "/usr/bin/linxos-vue-taches" ] || { echo "Windows <Super>Tab invalide : '${TAB}' (attendu /usr/bin/linxos-vue-taches)"; exit 1; }
-                  # Garde-fou linxos-activites : sur Windows 11, redirige vers le menu Démarrer (676px), jamais plein écran GNOME (1280px)
+                  # Garde-fou linxos-activites : sur Windows 11, redirige vers le menu Démarrer natif (656px), jamais plein écran GNOME (1280px)
                   linxos-activites & sleep 3
-                  W=$(xdotool search --onlyvisible --class "^Rofi$" | tail -1)
+                  P=$(pgrep -n -x linxos-menu)
+                  [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Menu Démarrer natif (linxos-menu) absent sur linxos-activites"; exit 1; }
+                  W=$(xdotool search --onlyvisible --pid "$P" | tail -1)
                   WIDTH=$(xdotool getwindowgeometry --shell "$W" | awk -F= "/^WIDTH=/{print \$2}")
-                  [ "${WIDTH:-0}" -gt 0 ] && [ "${WIDTH:-9999}" -le 760 ] || { echo "linxos-activites sur Windows 11 n'a pas redirigé vers Démarrer (largeur ${WIDTH:-0}px)"; exit 1; }
-                  pkill -x rofi; sleep 1
+                  [ "${WIDTH:-0}" -ge 600 ] && [ "${WIDTH:-9999}" -le 760 ] || { echo "linxos-activites sur Windows 11 n'a pas redirigé vers Démarrer (largeur ${WIDTH:-0}px)"; exit 1; }
+                  pkill -x linxos-menu; pkill -x rofi; sleep 1
                   echo "Windows 11 sans menu GNOME : Super_L/Super_R=linxos-demarrer, Win+Tab=linxos-vue-taches, garde-fou=${WIDTH}px OK" >> captures/ram.txt
-                  linxos-demarrer & sleep 4; verifier_rofi We10X; cap 5-windows-demarrer
-                  xdotool key alt+2; sleep 4; cap 5b-windows-toutes; pkill -x rofi; sleep 1
-                  linxos-demarrer & sleep 3; xdotool key alt+1; sleep 3; cap 5c-windows-alimentation; pkill -x rofi; sleep 1
+                  linxos-demarrer & sleep 4
+                  P=$(pgrep -n -x linxos-menu); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "PSS Menu Démarrer natif indisponible"; exit 1; }
+                  W=$(xdotool search --onlyvisible --pid "$P" | tail -1); WIDTH=$(xdotool getwindowgeometry --shell "$W" | awk -F= "/^WIDTH=/{print \$2}")
+                  PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
+                  echo "Menu Démarrer Windows natif : ${WIDTH}px, ${PM} Mo PSS" >> captures/ram.txt
+                  cap 5-windows-demarrer
+                  xdotool key alt+2; sleep 3; cap 5b-windows-toutes; pkill -x linxos-menu; pkill -x rofi; sleep 1
+                  linxos-demarrer & sleep 3; xdotool key alt+1; sleep 3; cap 5c-windows-alimentation; pkill -x linxos-menu; pkill -x rofi; sleep 1
                   # Recherche puis Entrée : lancement par linxos-lanceur
                   linxos-demarrer & sleep 3; xdotool type --delay 80 "terminal"; sleep 1; cap 5j-windows-recherche
                   xdotool key Return; sleep 4
                   if pgrep -x xfce4-terminal >/dev/null; then echo "Menu Démarrer : lancement OK" >> captures/ram.txt
                   else echo "!! Menu Démarrer : lancement KO" >> captures/ram.txt; fi
-                  pkill -x xfce4-terminal; pkill -x rofi; sleep 1
+                  pkill -x xfce4-terminal; pkill -x linxos-menu; pkill -x rofi; sleep 1
                   linxos-reglages-rapides & sleep 3; cap 5d-windows-reglages-rapides; pkill -x linxos-rapide; pkill -x rofi; sleep 1
                   linxos-reglages-rapides & sleep 3
                   P=$(pgrep -n -x linxos-rapide); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "PSS réglages rapides Windows indisponible"; exit 1; }
@@ -291,7 +298,7 @@ jobs:
                   linxos-vue-taches & sleep 3; cap 5t-windows-vue-taches; pkill -x rofi; pkill -x thunar; pkill -x mousepad; sleep 1
                   echo "linxos-ancrage toutes-fenetres + Vue des tâches : OK" >> captures/ram.txt
                   linxos-interface --variante sombre; sleep 5; thunar /home/lynx & sleep 4; verifier_icones We10X-dark; cap 5p-windows-sombre; pkill -x thunar
-                  linxos-demarrer & sleep 3; cap 5q-windows-demarrer-sombre; pkill -x rofi; sleep 1
+                  linxos-demarrer & sleep 3; cap 5q-windows-demarrer-sombre; pkill -x linxos-menu; pkill -x rofi; sleep 1
                   linxos-reglages-rapides & sleep 3; cap 5r-windows-reglages-sombre; pkill -x linxos-rapide; pkill -x rofi; sleep 1
                   linxos-notifications & sleep 3; cap 5u-windows-notifications-sombre; pkill -x linxos-rapide; pkill -x rofi; sleep 1
                   linxos-interface --variante clair; sleep 3 ;;
@@ -302,10 +309,13 @@ jobs:
                   xwininfo -root -tree | grep -iE "xfce4-panel|wrapper" | grep -v "10x10" > /tmp/barre-macos.txt 2>&1
                   linxos-spotlight & sleep 3; xdotool type --delay 80 "2*(3+4)"; sleep 2
                   cap 6b-macos-spotlight
-                  P=$(pgrep -n -x rofi); [ -r "/proc/$P/smaps_rollup" ] || { echo "PSS Spotlight indisponible"; exit 1; }
+                  P=$(pgrep -n -x linxos-spot); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "PSS Spotlight natif indisponible"; exit 1; }
+                  W=$(xdotool search --onlyvisible --pid "$P" | tail -1); WIDTH=$(xdotool getwindowgeometry --shell "$W" | awk -F= "/^WIDTH=/{print \$2}")
+                  [ "${WIDTH:-0}" -ge 660 ] || { echo "Spotlight largeur ${WIDTH:-0}px"; exit 1; }
                   PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
-                  echo "Spotlight calculatrice : ${PM} Mo PSS (Rofi ouvert)" >> captures/ram.txt
+                  echo "Spotlight calculatrice : ${PM} Mo PSS (natif ${WIDTH}px avec aperçu)" >> captures/ram.txt
                   xdotool key Return; sleep 2
+                  pkill -x linxos-spot; pkill -x rofi; sleep 1
                   CALC=$(xclip -o -selection clipboard 2>/dev/null || true)
                   [ "$CALC" = 14 ] || { echo "Spotlight calcul/copie : attendu 14, obtenu '${CALC}'"; exit 1; }
                   echo "Spotlight calcul/copie : 2*(3+4) = $CALC" >> captures/ram.txt
@@ -349,6 +359,7 @@ jobs:
                   taches super+alt+Escape 6e-macos-forcer-quitter --forcer; pkill -x linxos-taches; sleep 1
                   linxos-taches & sleep 6; cap 6f-macos-moniteur-activite; pkill -x linxos-taches; sleep 1
                   linxos-interface --variante sombre; sleep 5; thunar /home/lynx & sleep 4; verifier_icones MacTahoe-dark; cap 6g-macos-sombre
+                  linxos-spotlight & sleep 3; xdotool type --delay 80 "#38a3f0 in rgb"; sleep 2; cap 6l-macos-spotlight-sombre; pkill -x linxos-spot; pkill -x rofi; sleep 1
                   LINXOS_VERRE=test linxos-reglages-rapides & panel_d=$!
                   sleep 8; cap 6j-macos-verre-sombre; xdotool key Escape; sleep 2; kill "$panel_d" 2>/dev/null || true
                   pkill -x thunar
@@ -418,7 +429,7 @@ jobs:
           echo "--- lite"; cat /tmp/lite.log || true
           ls -l captures
           # Le contrôle échoue s'il manque une capture ou une mesure
-          for c in 1-expert 2-expert-activites 2b-expert-mosaique 2c-expert-palette 2d-centre-expert 2f-expert-grille 4-windows 5-windows-demarrer 5h-windows-gestionnaire-taches 5i-windows-performances 5k-windows-ancrage-gauche 5l-windows-dispositions 5m-windows-assistant-ancrage 5q-windows-demarrer-sombre 5r-windows-reglages-sombre 5s-windows-notifications 6-macos 6b-macos-spotlight 6i-macos-verre 6j-macos-verre-sombre 6e-macos-forcer-quitter 6f-macos-moniteur-activite 7-lite 9-connexion-windows 9b-connexion-windows 9-connexion-macos 9-connexion-expert; do
+          for c in 1-expert 2-expert-activites 2b-expert-mosaique 2c-expert-palette 2d-centre-expert 2f-expert-grille 4-windows 5-windows-demarrer 5h-windows-gestionnaire-taches 5i-windows-performances 5k-windows-ancrage-gauche 5l-windows-dispositions 5m-windows-assistant-ancrage 5q-windows-demarrer-sombre 5r-windows-reglages-sombre 5s-windows-notifications 5u-windows-notifications-sombre 6-macos 6b-macos-spotlight 6l-macos-spotlight-sombre 6i-macos-verre 6j-macos-verre-sombre 6e-macos-forcer-quitter 6f-macos-moniteur-activite 7-lite 9-connexion-windows 9b-connexion-windows 9-connexion-macos 9-connexion-expert; do
             [ -s "captures/$c.png" ] || { echo "Capture manquante : $c"; exit 1; }
           done
           for c in 7-lite 8-lite-fenetre; do

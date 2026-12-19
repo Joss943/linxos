@@ -58,7 +58,7 @@ jobs:
           [[ "$TAG" =~ ^[0-9]+[.][0-9]+[.][0-9]+-beta[.][0-9]+$ ]]
           [[ "$RUN" =~ ^[0-9]+$ && "$SHA" =~ ^[a-f0-9]{64}$ ]]
           gh api "repos/$GH_REPO/actions/runs/$RUN" > run.json
-          jq -e '.path == ".github/workflows/iso.yml" and (.head_branch | IN("review", "sprint-systeme", "sprint-polish", "sprint-v2")) and .conclusion == "success"' run.json
+          jq -e '.path == ".github/workflows/iso.yml" and (.head_branch == "review" or (.head_branch | startswith("sprint-"))) and .conclusion == "success"' run.json
           if [ -n "$QEMU_RUN" ]; then
             [[ "$QEMU_RUN" =~ ^[0-9]+$ ]]
             gh api "repos/$GH_REPO/actions/runs/$QEMU_RUN" > qemu.json

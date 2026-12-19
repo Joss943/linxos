@@ -79,6 +79,12 @@ PNGRGB
       # Centre de réglages rapides Windows 11 natif (C + GTK3, curseurs volume/luminosité, 0 Mo au repos)
       gcc -Os -s -Wall -Wno-deprecated-declarations -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-rapide" \
         "$ROOT/paquets/sources/linxos-rapide-win.c" $(pkg-config --cflags --libs gtk+-3.0) -lm
+      # Menu Démarrer Windows 11 natif (C + GTK3, recherche + calcul en direct, Récents locaux, zéro coin noir)
+      gcc -Os -s -Wall -Wno-deprecated-declarations -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-menu" \
+        "$ROOT/paquets/sources/linxos-menu-win.c" $(pkg-config --cflags --libs gtk+-3.0)
+      # Spotlight macOS Tahoe natif (C + GTK3, résultats groupés + panneau d'aperçu en direct, zéro coin noir)
+      gcc -Os -s -Wall -Wno-deprecated-declarations -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-spot" \
+        "$ROOT/paquets/sources/linxos-spot-mac.c" $(pkg-config --cflags --libs gtk+-3.0)
       rsvg-convert -w 300 "$d/usr/share/linxos/logo-texte.svg" -o "$d/usr/share/linxos/logo-texte.png"
       rsvg-convert -w 128 -h 128 "$d/usr/share/icons/hicolor/scalable/apps/linxos-logo.svg" \
         -o "$d/usr/share/plymouth/themes/linxos/watermark.png" ;;
