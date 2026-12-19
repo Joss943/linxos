@@ -404,6 +404,7 @@ int main(void) {
 
     struct pollfd pf = {.fd = ConnectionNumber(d), .events = POLLIN};
     Time dernier = 0;
+    int trim_fait = 0;
     struct timespec prochain;
     clock_gettime(CLOCK_MONOTONIC, &prochain);
     for (;;) {
@@ -423,6 +424,7 @@ int main(void) {
         if (reste <= 0) {
             mesurer();
             dessiner();
+            if (!trim_fait) { malloc_trim(0); trim_fait = 1; }
             prochain = t;
             prochain.tv_sec += PERIODE / 1000;
             reste = PERIODE;

@@ -17,8 +17,8 @@ import sys
 os.environ.setdefault("GDK_GL", "disable")
 os.environ.setdefault("NO_AT_BRIDGE", "1")
 os.environ.setdefault("MALLOC_ARENA_MAX", "2")
-os.environ.setdefault("MALLOC_TRIM_THRESHOLD_", "131072")
-os.environ.setdefault("MALLOC_MMAP_THRESHOLD_", "262144")
+os.environ.setdefault("MALLOC_TRIM_THRESHOLD_", "32768")
+os.environ.setdefault("MALLOC_MMAP_THRESHOLD_", "65536")
 
 APERCU = os.environ.get("LINXOS_GREETER_APERCU", "")
 

@@ -39,6 +39,17 @@ if [ "$1" = configure ] || [ "$1" = triggered ]; then
   elif [ -f "$A" ] && [ ! -e "$A.linxos-orig" ]; then
     dpkg-divert --package linxos-desktop --rename --divert "$A.linxos-orig" --add "$A"
   fi
+  # Moniteur gphoto2 (appareils photo PTP anciens) inutile au repos si gphoto2 n'est pas installé
+  # (~1,5 Mio gagnés sous Windows ; cartes SD via udisks2 et téléphones Android via MTP restent intacts) ;
+  # rétabli automatiquement si l'utilisateur installe gphoto2.
+  GP=/usr/share/gvfs/remote-volume-monitors/gphoto2.monitor
+  if [ -x /usr/bin/gphoto2 ]; then
+    if [ -e "$GP.linxos-orig" ]; then
+      dpkg-divert --package linxos-desktop --rename --divert "$GP.linxos-orig" --remove "$GP"
+    fi
+  elif [ -f "$GP" ] && [ ! -e "$GP.linxos-orig" ]; then
+    dpkg-divert --package linxos-desktop --rename --divert "$GP.linxos-orig" --add "$GP"
+  fi
   # Service D-Bus de notifications : remplacé par linxos-notifyd (C/Cairo sans GTK,
   # lancé à la demande et qui quitte après 15 s d'inactivité : 0 Mo au repos).
   N=/usr/share/dbus-1/services/org.xfce.xfce4-notifyd.Notifications.service
