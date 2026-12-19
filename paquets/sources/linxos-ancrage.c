@@ -448,17 +448,58 @@ static void autres(Window sauf) {
     }
 }
 
+static void toutes_fenetres(void) {
+    long liste[512], b; long n, i;
+    n = lire_longs(root, "_NET_CLIENT_LIST_STACKING", XA_WINDOW, liste, 512);
+    for (i = n - 1; i >= 0; i--) {
+        Window w = (Window)liste[i];
+        Atom t; int f; unsigned long nn, r; unsigned char *p = NULL;
+        char titre[200] = "";
+        const char *cls = "inconnu";
+        XClassHint ch = {NULL, NULL};
+        if (!est_normale(w)) continue;
+        b = 0;
+        if (lire_longs(w, "_NET_WM_DESKTOP", XA_CARDINAL, &b, 1) == 1 && b == (long)0xFFFFFFFF) b = -1;
+        if (XGetClassHint(d, w, &ch)) {
+            if (ch.res_class && *ch.res_class) cls = ch.res_class;
+            else if (ch.res_name && *ch.res_name) cls = ch.res_name;
+        }
+        if (XGetWindowProperty(d, w, A("_NET_WM_NAME"), 0, 100, False, A("UTF8_STRING"), &t, &f, &nn, &r, &p) == Success && p) {
+            snprintf(titre, sizeof titre, "%s", (char *)p); XFree(p);
+        } else { XTextProperty tp; if (XGetWMName(d, w, &tp) && tp.value) { snprintf(titre, sizeof titre, "%s", (char *)tp.value); XFree(tp.value); } }
+        for (char *c = titre; *c; c++) if (*c == '\t' || *c == '\n') *c = ' ';
+        if (*titre) printf("0x%lx\t%s\t%ld\t%s\n", (unsigned long)w, cls, b, titre);
+        if (ch.res_name) XFree(ch.res_name);
+        if (ch.res_class) XFree(ch.res_class);
+    }
+}
+
+static void activer_fenetre(Window w) {
+    long wb = 0, cb = 0;
+    if (lire_longs(w, "_NET_WM_DESKTOP", XA_CARDINAL, &wb, 1) == 1 && wb >= 0 && wb != (long)0xFFFFFFFF) {
+        lire_longs(root, "_NET_CURRENT_DESKTOP", XA_CARDINAL, &cb, 1);
+        if (wb != cb) {
+            message(root, "_NET_CURRENT_DESKTOP", wb, CurrentTime, 0, 0, 0);
+            XSync(d, False);
+        }
+    }
+    activer(w);
+}
+
 static int erreur_x(Display *dd, XErrorEvent *e) { (void)dd; (void)e; return 0; }
 
 int main(int argc, char **argv) {
     Window w;
-    if (argc < 2) { fprintf(stderr, "usage : linxos-ancrage gauche|droite|haut|bas|zone NOM [ID]|active|autres [ID]|zone-de [ID]\n"); return 2; }
+    if (argc < 2) { fprintf(stderr, "usage : linxos-ancrage gauche|droite|haut|bas|zone NOM [ID]|active|autres [ID]|toutes-fenetres|activer ID|envoyer-bureau ID N|zone-de [ID]\n"); return 2; }
     if (!(d = XOpenDisplay(NULL))) return 1;
     XSetErrorHandler(erreur_x);               /* fenêtre fermée entre-temps : sans plantage */
     root = DefaultRootWindow(d);
 
     if (!strcmp(argv[1], "active")) { w = fenetre_active(); if (!w) return 1; printf("0x%lx\n", (unsigned long)w); }
     else if (!strcmp(argv[1], "autres")) autres(argc > 2 ? lire_id(argv[2]) : fenetre_active());
+    else if (!strcmp(argv[1], "toutes-fenetres")) toutes_fenetres();
+    else if (!strcmp(argv[1], "activer") && argc > 2) { w = lire_id(argv[2]); if (w) activer_fenetre(w); }
+    else if (!strcmp(argv[1], "envoyer-bureau") && argc > 3) { w = lire_id(argv[2]); if (w) message(w, "_NET_WM_DESKTOP", atol(argv[3]), 2, 0, 0, 0); }
     else if (!strcmp(argv[1], "mosaique")) mosaique();
     else if (!strcmp(argv[1], "grille")) grille();
     else if (!strcmp(argv[1], "colonnes")) colonnes();

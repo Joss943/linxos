@@ -1,6 +1,10 @@
 # Compatibilité matérielle large : vieux PC comme récents
 intel-microcode
 amd64-microcode
+exfatprogs
+ntfs-3g
+mtp-tools
+gparted
 libgl1-mesa-dri
 mesa-va-drivers
 mesa-vulkan-drivers

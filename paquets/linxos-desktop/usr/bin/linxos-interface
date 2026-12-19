@@ -129,12 +129,14 @@ themes_interface() { # interface -> appelle apparence
         xq xfce4-panel /panels/dark-mode bool true
         xfconf-query -c xfce4-panel -p /panels/panel-1/background-rgba -n \
           -t double -t double -t double -t double -s 0.11 -s 0.11 -s 0.14 -s 0.92 2>/dev/null || true
+        [ -f "$CONF/fond-perso" ] || fond_ecran linxos-windows-sombre
       else
         apparence "$(theme_gtk Fluent-round-Light Fluent-Light)" "$(theme_xfwm Fluent-round-Light Fluent-Light)" \
           "$(theme_icones We10X Fluent Fluent-light)" "O|HMC" "menu:minimize,maximize,close"
         xq xfce4-panel /panels/dark-mode bool false
         xfconf-query -c xfce4-panel -p /panels/panel-1/background-rgba -n \
           -t double -t double -t double -t double -s 0.95 -s 0.95 -s 0.97 -s 0.88 2>/dev/null || true
+        [ -f "$CONF/fond-perso" ] || fond_ecran linxos-windows
       fi ;;
     macos)
       xq xfce4-panel /panels/dark-mode bool true
@@ -147,11 +149,13 @@ themes_interface() { # interface -> appelle apparence
           "$(theme_icones MacTahoe-dark MacTahoe)" "CHM|" "close,minimize,maximize:"
         xfconf-query -c xfce4-panel -p /panels/panel-3/background-rgba -n \
           -t double -t double -t double -t double -s 0.12 -s 0.12 -s 0.16 -s 0.56 2>/dev/null || true
+        [ -f "$CONF/fond-perso" ] || fond_ecran linxos-macos-sombre
       else
         apparence "$(theme_gtk MacTahoe-Light-solid MacTahoe-Light)" "$(theme_xfwm MacTahoe-Light-solid MacTahoe-Light)" \
           "$(theme_icones MacTahoe MacTahoe-light)" "CHM|" "close,minimize,maximize:"
         xfconf-query -c xfce4-panel -p /panels/panel-3/background-rgba -n \
           -t double -t double -t double -t double -s 1.0 -s 1.0 -s 1.0 -s 0.34 2>/dev/null || true
+        [ -f "$CONF/fond-perso" ] || fond_ecran linxos-macos
       fi ;;
   esac
   # Applications GTK 4, navigateurs et éditeur Mousepad : préférence claire/sombre cohérente
@@ -572,7 +576,7 @@ reglages_windows() {
   reglages_communs
   icones_bureau corbeille
   css_bureau on
-  fond_ecran linxos-windows
+  fond_ecran "$( [ "$(variante)" = sombre ] && echo linxos-windows-sombre || echo linxos-windows )"
   xq xfwm4 /general/workspace_count int 1
   xq xfwm4 /general/title_font string "Inter 10"
   explorateur windows
@@ -609,7 +613,7 @@ reglages_macos() {
   reglages_communs
   icones_bureau none
   css_bureau off
-  fond_ecran linxos-macos
+  fond_ecran "$( [ "$(variante)" = sombre ] && echo linxos-macos-sombre || echo linxos-macos )"
   xq xfwm4 /general/workspace_count int 2
   xq xfwm4 /general/title_font string "Inter Semi-Bold 10"
   explorateur macos
@@ -774,7 +778,7 @@ case "${1:-}" in
     terminal_couleurs "$(actuelle)"
     moniteur relancer ;;
   --fond) # image personnelle, pour toutes les interfaces Xfce (pas la session Lite)
-    [ -f "${2:-}" ] && [ "$(actuelle)" != lite ] && fond_ecran "$(readlink -f "$2")" ;;
+    [ -f "${2:-}" ] && [ "$(actuelle)" != lite ] && { touch "$CONF/fond-perso"; fond_ecran "$(readlink -f "$2")"; } ;;
   --ancrage) # comptes créés avant l'ancrage façon Windows 11 : raccourcis ajoutés sans rien changer d'autre
     case "$(actuelle)" in
       windows|expert)

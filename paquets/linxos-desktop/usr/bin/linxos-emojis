@@ -11,11 +11,11 @@ pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
 CONF="$HOME/.config/linxos"
 I=$(cat "$CONF/interface" 2>/dev/null || echo expert)
 VAR=$(cat "$CONF/variante-appliquee" 2>/dev/null || echo clair)
-STYLE='window { width: 460px; border-radius: 12px; padding: 10px; } listview { columns: 2; lines: 8; }'
+STYLE='window { width: 460px; } listview { columns: 2; lines: 8; }'
 if [ "$I" = expert ] || [ "$VAR" = sombre ]; then
-  STYLE="$STYLE * { text-color: #f2f2f7; } window { background-color: #1e1e26f4; border-color: #ffffff22; } element selected { background-color: #4c8dff38; }"
+  STYLE="$STYLE * { text-color: #f2f2f7; } mainbox { background-color: #1e1e26f4; border-color: #ffffff22; } element selected { background-color: #4c8dff38; }"
 else
-  STYLE="$STYLE * { text-color: #1b1b1f; } window { background-color: #f5f5f7f5; border-color: #0000001f; } element selected { background-color: #0067c022; }"
+  STYLE="$STYLE * { text-color: #1b1b1f; } mainbox { background-color: #f5f5f7f5; border-color: #0000001f; } element selected { background-color: #0067c022; }"
 fi
 
 mapfile -t LIGNES < <(linxos-lanceur emojis "${1:-}")

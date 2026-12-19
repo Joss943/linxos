@@ -52,21 +52,25 @@ def appliquer():
     regles = charger()
     if not regles:
         return 0
+    res = subprocess.run(
+        ["/usr/bin/linxos-ancrage", "toutes-fenetres"],
+        capture_output=True, text=True, check=False
+    )
+    fenetres = []
+    for ligne in res.stdout.splitlines():
+        parts = ligne.split("\t", 3)
+        if len(parts) >= 4 and parts[0].startswith("0x"):
+            fenetres.append((parts[0], parts[1].lower(), parts[3].lower()))
     nb = 0
     for r in regles:
-        classe = str(r["classe"])
-        res = subprocess.run(
-            ["xdotool", "search", "--onlyvisible", "--classname", classe],
-            capture_output=True, text=True, check=False
-        )
-        for wid in res.stdout.split():
-            if not wid.isdigit():
+        cible = str(r["classe"]).lower()
+        for hex_id, cls, titre in fenetres:
+            if cible not in cls and cible not in titre:
                 continue
-            hex_id = f"0x{int(wid):x}"
             if "bureau" in r:
                 try:
                     b = max(0, int(r["bureau"]) - 1)
-                    subprocess.run(["xdotool", "set_desktop_for_window", wid, str(b)], check=False)
+                    subprocess.run(["/usr/bin/linxos-ancrage", "envoyer-bureau", hex_id, str(b)], check=False)
                 except ValueError:
                     pass
             if "zone" in r and r["zone"]:
@@ -75,6 +79,37 @@ def appliquer():
     if nb:
         subprocess.run(["notify-send", "-a", "Lynx OS", "-t", "2500",
                         "Règles de fenêtres", f"{nb} fenêtre(s) organisée(s)."], check=False)
+    else:
+        subprocess.run(["notify-send", "-a", "Lynx OS", "-t", "2500",
+                        "Règles de fenêtres", "Aucune fenêtre ouverte ne correspond aux règles."], check=False)
+    return 0
+
+
+def menu_gui():
+    os.makedirs(CONF, exist_ok=True)
+    if not os.path.exists(FICHIER):
+        with open(FICHIER, "w", encoding="utf-8") as f:
+            f.write(EXEMPLE_TOML)
+    subprocess.run(["pkill", "-u", str(os.getuid()), "-x", "rofi"], check=False)
+    regles = charger()
+    entrees = [
+        "Appliquer les règles aux fenêtres ouvertes",
+        f"Modifier les règles ({FICHIER})",
+    ] + [f"Règle : {r.get('classe')}  →  bureau {r.get('bureau', '-')} · zone {r.get('zone', '-')}" for r in regles]
+    r = subprocess.run(
+        ["rofi", "-dmenu", "-i", "-p", "Règles fenêtres", "-no-custom", "-format", "i",
+         "-theme", "/usr/share/linxos/rofi/palette.rasi",
+         "-kb-cancel", "Escape,Control+g,Super_L,Super_R"],
+        input="\n".join(entrees), text=True, capture_output=True
+    )
+    if r.returncode != 0 or not r.stdout.strip().isdigit():
+        return 0
+    idx = int(r.stdout.strip())
+    if idx == 0:
+        return appliquer()
+    if idx == 1:
+        subprocess.Popen(["mousepad", FICHIER], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return 0
 
 
@@ -83,6 +118,7 @@ def main():
     p.add_argument("--init", action="store_true", help="Crée un fichier d'exemple TOML")
     p.add_argument("--lister", action="store_true", help="Liste les règles configurées")
     p.add_argument("--appliquer", action="store_true", help="Applique les règles aux fenêtres visibles")
+    p.add_argument("--menu", action="store_true", help="Ouvre le menu interactif")
     args = p.parse_args()
 
     if args.init:
@@ -96,6 +132,10 @@ def main():
         for r in charger():
             print(f"{r.get('classe')}\tbureau={r.get('bureau', '-')}\tzone={r.get('zone', '-')}")
         return 0
+    if args.appliquer:
+        return appliquer()
+    if args.menu or os.environ.get("DISPLAY"):
+        return menu_gui()
     return appliquer()
 
 

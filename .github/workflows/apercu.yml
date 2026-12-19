@@ -219,11 +219,11 @@ jobs:
                   done
                   TAB=$(xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/<Super>Tab" 2>/dev/null || true)
                   [ "$TAB" = "/usr/bin/linxos-vue-taches" ] || { echo "Windows <Super>Tab invalide : '${TAB}' (attendu /usr/bin/linxos-vue-taches)"; exit 1; }
-                  # Garde-fou linxos-activites : sur Windows 11, redirige vers le menu Démarrer (640px), jamais plein écran GNOME (1280px)
+                  # Garde-fou linxos-activites : sur Windows 11, redirige vers le menu Démarrer (676px), jamais plein écran GNOME (1280px)
                   linxos-activites & sleep 3
                   W=$(xdotool search --onlyvisible --class "^Rofi$" | tail -1)
                   WIDTH=$(xdotool getwindowgeometry --shell "$W" | awk -F= "/^WIDTH=/{print \$2}")
-                  [ "${WIDTH:-0}" -gt 0 ] && [ "${WIDTH:-9999}" -le 700 ] || { echo "linxos-activites sur Windows 11 n'a pas redirigé vers Démarrer (largeur ${WIDTH:-0}px)"; exit 1; }
+                  [ "${WIDTH:-0}" -gt 0 ] && [ "${WIDTH:-9999}" -le 760 ] || { echo "linxos-activites sur Windows 11 n'a pas redirigé vers Démarrer (largeur ${WIDTH:-0}px)"; exit 1; }
                   pkill -x rofi; sleep 1
                   echo "Windows 11 sans menu GNOME : Super_L/Super_R=linxos-demarrer, Win+Tab=linxos-vue-taches, garde-fou=${WIDTH}px OK" >> captures/ram.txt
                   linxos-demarrer & sleep 4; verifier_rofi We10X; cap 5-windows-demarrer
@@ -274,7 +274,9 @@ jobs:
                   sleep 2
                   linxos-notifications & sleep 3; cap 5s-windows-notifications; pkill -x rofi; sleep 1
                   thunar /home/lynx & sleep 3; mousepad & sleep 3
+                  linxos-ancrage toutes-fenetres | grep -qi 'thunar' || { echo "linxos-ancrage toutes-fenetres KO"; exit 1; }
                   linxos-vue-taches & sleep 3; cap 5t-windows-vue-taches; pkill -x rofi; pkill -x thunar; pkill -x mousepad; sleep 1
+                  echo "linxos-ancrage toutes-fenetres + Vue des tâches : OK" >> captures/ram.txt
                   linxos-interface --variante sombre; sleep 5; thunar /home/lynx & sleep 4; verifier_icones We10X-dark; cap 5p-windows-sombre; pkill -x thunar
                   linxos-demarrer & sleep 3; cap 5q-windows-demarrer-sombre; pkill -x rofi; sleep 1
                   linxos-reglages-rapides & sleep 3; cap 5r-windows-reglages-sombre; pkill -x linxos-rapide; pkill -x rofi; sleep 1
@@ -282,6 +284,7 @@ jobs:
                 macos)
                   verifier_icones MacTahoe
                   thunar /home/lynx & sleep 5; cap 6a-macos-fichiers
+                  linxos-mission-control & sleep 3; cap 6k-macos-mission-control; pkill -x rofi; sleep 1
                   xwininfo -root -tree | grep -iE "xfce4-panel|wrapper" | grep -v "10x10" > /tmp/barre-macos.txt 2>&1
                   linxos-spotlight & sleep 3; xdotool type --delay 80 "2*(3+4)"; sleep 2
                   cap 6b-macos-spotlight

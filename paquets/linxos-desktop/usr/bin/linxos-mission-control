@@ -8,19 +8,27 @@ VAR=$(cat "$CONF/variante-appliquee" 2>/dev/null || echo clair)
 ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo MacTahoe)
 STYLE=""
 if [ "$VAR" = clair ]; then
-  STYLE='* { fond: #f5f5f7f2; texte: #1d1d1f; discret: #6e6e73; accent: #007affd9; } window { border-color: #00000022; } listview { border-color: #00000014; } element selected { text-color: #ffffff; }'
+  STYLE='* { fond: #f5f5f7f2; texte: #1d1d1f; discret: #6e6e73; accent: #007affd9; } mainbox { border-color: #00000022; } listview { border-color: #00000014; } element selected { text-color: #ffffff; }'
 fi
 
 nb=$(xfconf-query -c xfwm4 -p /general/workspace_count 2>/dev/null || echo 2)
-courant=$(/usr/bin/linxos-ancrage bureau-courant 2>/dev/null || echo 1)
+courant_idx=$(/usr/bin/linxos-ancrage bureau-courant 2>/dev/null || echo 0)
+courant=$((courant_idx + 1))
 
 lignes=()
 cmds=()
 for ((b=1; b<=nb; b++)); do
-  marque=""; [ "$b" = "$courant" ] && marque="  ·  actif"
+  marque=""; [ "$b" -eq "$courant" ] && marque="  ·  actif"
   lignes+=("Bureau ${b}${marque}\0icon\x1fuser-desktop")
   cmds+=("bureau:$((b - 1))")
 done
+while IFS=$'\t' read -r wid _cls bur titre; do
+  [ -n "$wid" ] || continue
+  etq="Fenêtre"
+  [ "${bur:-0}" -ge 0 ] 2>/dev/null && etq="Bureau $((bur + 1))"
+  lignes+=("${etq}  ·  ${titre}\0icon\x1fpreferences-system-windows")
+  cmds+=("win:$wid")
+done < <(/usr/bin/linxos-ancrage toutes-fenetres 2>/dev/null || true)
 lignes+=("Vue de toutes les fenêtres ouvertes\0icon\x1fpreferences-system-windows")
 cmds+=("fenetres")
 lignes+=("+ Nouveau bureau virtuel\0icon\x1flist-add")
@@ -38,7 +46,8 @@ sel=$(printf '%b\n' "${lignes[@]}" | rofi -dmenu -i -p "Mission Control" -no-cus
 [[ "$sel" =~ ^[0-9]+$ ]] || exit 0
 act="${cmds[$sel]:-}"
 case "$act" in
-  bureau:*) xdotool set_desktop "${act#bureau:}" 2>/dev/null || true ;;
+  bureau:*) /usr/bin/linxos-ancrage bureau "${act#bureau:}" 2>/dev/null || true ;;
+  win:*)    /usr/bin/linxos-ancrage activer "${act#win:}" 2>/dev/null || true ;;
   fenetres) exec /usr/bin/linxos-activites --fenetres ;;
   ajouter)  exec /usr/bin/linxos-bureaux ajouter ;;
   fermer)   exec /usr/bin/linxos-bureaux fermer ;;

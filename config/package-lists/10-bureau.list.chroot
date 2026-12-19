@@ -42,6 +42,10 @@ lxpolkit
 fonts-noto-core
 fonts-noto-color-emoji
 fonts-jetbrains-mono
+fonts-liberation
+fonts-crosextra-carlito
+fonts-crosextra-caladea
+sound-theme-freedesktop
 # Son, réseau, bluetooth, impression
 pipewire-audio
 pipewire-pulse

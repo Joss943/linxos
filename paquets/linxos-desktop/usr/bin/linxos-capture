@@ -20,11 +20,11 @@ FICHIER="$DOSSIER/Capture-$(date +%Y-%m-%d_%H-%M-%S).png"
 mode="${1:-}"
 if [ -z "$mode" ]; then
   pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
-  STYLE='window { width: 420px; border-radius: 12px; padding: 10px; } listview { lines: 4; }'
+  STYLE='window { width: 420px; } listview { lines: 4; }'
   if [ "$I" = expert ] || [ "$VAR" = sombre ]; then
-    STYLE="$STYLE * { text-color: #f2f2f7; } window { background-color: #1e1e26f4; border-color: #ffffff22; } element selected { background-color: #4c8dff38; }"
+    STYLE="$STYLE * { text-color: #f2f2f7; } mainbox { background-color: #1e1e26f4; border-color: #ffffff22; } element selected { background-color: #4c8dff38; }"
   else
-    STYLE="$STYLE * { text-color: #1b1b1f; } window { background-color: #f5f5f7f5; border-color: #0000001f; } element selected { background-color: #0067c022; }"
+    STYLE="$STYLE * { text-color: #1b1b1f; } mainbox { background-color: #f5f5f7f5; border-color: #0000001f; } element selected { background-color: #0067c022; }"
   fi
   sel=$(printf '%s\n' \
     "Zone sélectionnée (sauvegarder + copier)" \

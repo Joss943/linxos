@@ -28,12 +28,16 @@ fi
 
 LIGNES=()
 ACTIONS=()
-# 1. Fenêtres ouvertes
-while IFS=$'\t' read -r wid titre; do
+# 1. Fenêtres ouvertes sur tous les bureaux (Xlib natif, sans xdotool)
+while IFS=$'\t' read -r wid _cls bur titre; do
   [ -n "$wid" ] || continue
-  LIGNES+=("Fenêtre  ·  ${titre}\0icon\x1fpreferences-system-windows")
+  etiquette="Fenêtre"
+  if [ "$NB" -gt 1 ] && [ "${bur:-0}" -ge 0 ] 2>/dev/null; then
+    etiquette="Bureau $((bur + 1))"
+  fi
+  LIGNES+=("${etiquette}  ·  ${titre}\0icon\x1fpreferences-system-windows")
   ACTIONS+=("win:$wid")
-done < <(/usr/bin/linxos-ancrage autres 0 2>/dev/null || true)
+done < <(/usr/bin/linxos-ancrage toutes-fenetres 2>/dev/null || true)
 
 # 2. Bureaux virtuels
 for ((i=0; i<NB; i++)); do
@@ -65,7 +69,7 @@ esac
 [[ "$idx" =~ ^[0-9]+$ ]] || exit 0
 act="${ACTIONS[$idx]:-}"
 case "$act" in
-  win:*)  xdotool windowactivate "${act#win:}" 2>/dev/null || true ;;
+  win:*)  /usr/bin/linxos-ancrage activer "${act#win:}" 2>/dev/null || true ;;
   desk:*) /usr/bin/linxos-ancrage bureau "${act#desk:}" ;;
   add:*)  exec /usr/bin/linxos-bureaux ajouter ;;
   del:*)  exec /usr/bin/linxos-bureaux fermer ;;

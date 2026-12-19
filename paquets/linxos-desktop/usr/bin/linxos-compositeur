@@ -30,7 +30,9 @@ logiciel() {
   L="${XDG_RUNTIME_DIR:-/tmp}/linxos-picom-logiciel.conf"
   sed -e 's/^backend = .*/backend = "xrender";/' -e 's/^vsync = .*/vsync = false;/' \
       -e 's/^use-damage = .*/use-damage = false;/' -e 's/^blur-method = .*/blur-method = "none";/' \
-      -e 's/blur-background = true/blur-background = false/g' "$(readlink -f "$CONF")" > "$L"
+      -e 's/blur-background = true/blur-background = false/g' \
+      -e "s/match = \"class_g = 'Rofi'\"; corner-radius = [0-9]*;/match = \"class_g = 'Rofi'\"; corner-radius = 0; shadow = false;/" \
+      "$(readlink -f "$CONF")" > "$L"
   exec picom --config "$L" --log-level warn --log-file "$JOURNAL"
 }
 # OpenGL seulement avec un vrai pilote graphique : sans lui (machine virtuelle,
