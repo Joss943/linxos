@@ -1,10 +1,31 @@
 #!/bin/bash
-# Lynx OS (interface macOS Tahoe) : Mission Control léger (Ctrl+Haut, 0 Mo au repos).
-# Affiche les bureaux virtuels, leurs fenêtres groupées et permet d'ajouter/supprimer un bureau.
+# Lynx OS (interface macOS Tahoe) : Mission Control visuel (Ctrl+Haut, 0 Kio au repos).
+# Par défaut : interface native C/GTK3 (linxos-vue --macos, zéro coin noir, barre « Mission Control »).
+# Repli Rofi conservé via --rofi.
 set -u
-pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
+FORCE_ROFI=0
+for arg in "$@"; do
+  case "$arg" in
+    --help|-h)
+      echo "Usage : linxos-mission-control [--rofi] — Mission Control macOS Tahoe (Spaces et fenêtres)"
+      exit 0 ;;
+    --rofi) FORCE_ROFI=1 ;;
+  esac
+done
+
+if pkill -u "$(id -u)" -x linxos-vue 2>/dev/null || pkill -u "$(id -u)" -x rofi 2>/dev/null; then
+  exit 0
+fi
+
 CONF="${HOME:-/root}/.config/linxos"
 VAR=$(cat "$CONF/variante-appliquee" 2>/dev/null || echo clair)
+
+if [ "$FORCE_ROFI" = 0 ] && [ -x /usr/libexec/linxos/linxos-vue ]; then
+  SOMBRE_FLAG=0
+  [ "$VAR" = sombre ] && SOMBRE_FLAG=1
+  exec env LINXOS_VUE_SOMBRE="$SOMBRE_FLAG" /usr/libexec/linxos/linxos-vue --macos
+fi
+
 ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo MacTahoe)
 STYLE=""
 if [ "$VAR" = clair ]; then

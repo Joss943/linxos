@@ -1,17 +1,32 @@
 #!/bin/bash
 # Lynx OS (interface Windows 11) : Vue des tâches (Win+Tab) — fenêtres ouvertes et bureaux virtuels uniquement.
-# Jamais de grille d'applications façon GNOME : uniquement le style Windows 11 Fluent (clair/sombre).
+# Par défaut : interface visuelle native C/GTK3 (linxos-vue --windows, 0 Kio au repos, zéro coin noir).
+# Repli Rofi conservé via --rofi.
 set -u
-case "${1:-}" in
-  --help|-h)
-    echo "Usage : linxos-vue-taches — Vue des tâches Windows 11 (fenêtres ouvertes et bureaux virtuels)"
-    exit 0 ;;
-esac
-pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
+FORCE_ROFI=0
+for arg in "$@"; do
+  case "$arg" in
+    --help|-h)
+      echo "Usage : linxos-vue-taches [--rofi] — Vue des tâches Windows 11 (fenêtres ouvertes et bureaux virtuels)"
+      exit 0 ;;
+    --rofi) FORCE_ROFI=1 ;;
+  esac
+done
+
+if pkill -u "$(id -u)" -x linxos-vue 2>/dev/null || pkill -u "$(id -u)" -x rofi 2>/dev/null; then
+  exit 0
+fi
+
 CONF="${HOME:-/root}/.config/linxos"
 VAR=$(cat "$CONF/variante-appliquee" 2>/dev/null || echo clair)
-ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo We10X)
 
+if [ "$FORCE_ROFI" = 0 ] && [ -x /usr/libexec/linxos/linxos-vue ]; then
+  SOMBRE_FLAG=0
+  [ "$VAR" = sombre ] && SOMBRE_FLAG=1
+  exec env LINXOS_VUE_SOMBRE="$SOMBRE_FLAG" /usr/libexec/linxos/linxos-vue --windows
+fi
+
+ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo We10X)
 NB=$(xfconf-query -c xfwm4 -p /general/workspace_count 2>/dev/null || echo 1)
 COURANT=$(/usr/bin/linxos-ancrage bureau-courant 2>/dev/null || echo 0)
 
@@ -28,7 +43,6 @@ fi
 
 LIGNES=()
 ACTIONS=()
-# 1. Fenêtres ouvertes sur tous les bureaux (Xlib natif, sans xdotool)
 while IFS=$'\t' read -r wid _cls bur titre; do
   [ -n "$wid" ] || continue
   etiquette="Fenêtre"
@@ -39,7 +53,6 @@ while IFS=$'\t' read -r wid _cls bur titre; do
   ACTIONS+=("win:$wid")
 done < <(/usr/bin/linxos-ancrage toutes-fenetres 2>/dev/null || true)
 
-# 2. Bureaux virtuels
 for ((i=0; i<NB; i++)); do
   tag=""
   [ "$i" -eq "$COURANT" ] && tag=" (actif)"

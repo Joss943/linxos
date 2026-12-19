@@ -52,7 +52,7 @@ def lancer(*cmd):
 class Centre(Gtk.Window):
     def __init__(self):
         super().__init__(title="Centre Expert")
-        self.set_default_size(820, 600)
+        self.set_default_size(880, 690)
         self.set_position(Gtk.WindowPosition.CENTER)
         self.set_icon_name("preferences-system")
         self.connect("destroy", Gtk.main_quit)

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Mission Control
+Comment=Espaces et fenêtres ouvertes
+Exec=/usr/bin/linxos-mission-control
+Icon=preferences-system-windows
+StartupWMClass=linxos-vue
+NoDisplay=true
