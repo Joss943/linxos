@@ -130,6 +130,7 @@ themes_interface() { # interface -> appelle apparence
         xfconf-query -c xfce4-panel -p /panels/panel-1/background-rgba -n \
           -t double -t double -t double -t double -s 0.11 -s 0.11 -s 0.14 -s 0.92 2>/dev/null || true
         [ -f "$CONF/fond-perso" ] || fond_ecran linxos-windows-sombre
+        css_panneau windows sombre
       else
         apparence "$(theme_gtk Fluent-round-Light Fluent-Light)" "$(theme_xfwm Fluent-round-Light Fluent-Light)" \
           "$(theme_icones We10X Fluent Fluent-light)" "O|HMC" "menu:minimize,maximize,close"
@@ -137,6 +138,7 @@ themes_interface() { # interface -> appelle apparence
         xfconf-query -c xfce4-panel -p /panels/panel-1/background-rgba -n \
           -t double -t double -t double -t double -s 0.95 -s 0.95 -s 0.97 -s 0.88 2>/dev/null || true
         [ -f "$CONF/fond-perso" ] || fond_ecran linxos-windows
+        css_panneau windows clair
       fi ;;
     macos)
       xq xfce4-panel /panels/dark-mode bool true
@@ -150,12 +152,14 @@ themes_interface() { # interface -> appelle apparence
         xfconf-query -c xfce4-panel -p /panels/panel-3/background-rgba -n \
           -t double -t double -t double -t double -s 0.12 -s 0.12 -s 0.16 -s 0.56 2>/dev/null || true
         [ -f "$CONF/fond-perso" ] || fond_ecran linxos-macos-sombre
+        css_panneau macos sombre
       else
         apparence "$(theme_gtk MacTahoe-Light-solid MacTahoe-Light)" "$(theme_xfwm MacTahoe-Light-solid MacTahoe-Light)" \
           "$(theme_icones MacTahoe MacTahoe-light)" "CHM|" "close,minimize,maximize:"
         xfconf-query -c xfce4-panel -p /panels/panel-3/background-rgba -n \
           -t double -t double -t double -t double -s 1.0 -s 1.0 -s 1.0 -s 0.34 2>/dev/null || true
         [ -f "$CONF/fond-perso" ] || fond_ecran linxos-macos
+        css_panneau macos clair
       fi ;;
   esac
   # Applications GTK 4, navigateurs et éditeur Mousepad : préférence claire/sombre cohérente
@@ -403,6 +407,66 @@ CSS
   return 0
 }
 
+# Finitions GTK3 de la barre des tâches (Windows 11), du dock verre (macOS Tahoe) et du dock Expert
+css_panneau() {
+  local iface="$1" var="${2:-clair}" f="$HOME/.config/gtk-3.0/gtk.css"
+  mkdir -p "${f%/*}"; touch "$f"
+  sed -i '/\/\* linxos-panel-debut \*\//,/\/\* linxos-panel-fin \*\//d' "$f"
+  case "$iface:$var" in
+    windows:sombre)
+      cat >> "$f" <<'CSS'
+/* linxos-panel-debut */
+.xfce4-panel.panel { border-top: 1px solid rgba(255,255,255,0.10); }
+.xfce4-panel button, #docklike-plugin button { border-radius: 6px; transition: background-color 120ms ease; }
+.xfce4-panel button:hover, #docklike-plugin button:hover { background-color: rgba(255,255,255,0.11); }
+/* linxos-panel-fin */
+CSS
+      ;;
+    windows:*)
+      cat >> "$f" <<'CSS'
+/* linxos-panel-debut */
+.xfce4-panel.panel { border-top: 1px solid rgba(0,0,0,0.08); }
+.xfce4-panel button, #docklike-plugin button { border-radius: 6px; transition: background-color 120ms ease; }
+.xfce4-panel button:hover, #docklike-plugin button:hover { background-color: rgba(0,0,0,0.06); }
+/* linxos-panel-fin */
+CSS
+      ;;
+    macos:sombre)
+      cat >> "$f" <<'CSS'
+/* linxos-panel-debut */
+#XfcePanelWindow.panel-1 label, #XfcePanelWindow.panel-2 label { text-shadow: 0 1px 2px rgba(0,0,0,0.55); }
+.xfce4-panel button { border-radius: 6px; transition: background-color 140ms ease; }
+#docklike-plugin { padding: 2px 6px; }
+#docklike-plugin button { border-radius: 12px; margin: 2px 2px; transition: background-color 140ms ease; }
+#docklike-plugin button:hover { background-color: rgba(255,255,255,0.16); }
+/* linxos-panel-fin */
+CSS
+      ;;
+    macos:*)
+      cat >> "$f" <<'CSS'
+/* linxos-panel-debut */
+#XfcePanelWindow.panel-1 label, #XfcePanelWindow.panel-2 label { text-shadow: 0 1px 2px rgba(0,0,0,0.45); }
+.xfce4-panel button { border-radius: 6px; transition: background-color 140ms ease; }
+#docklike-plugin { padding: 2px 6px; }
+#docklike-plugin button { border-radius: 12px; margin: 2px 2px; transition: background-color 140ms ease; }
+#docklike-plugin button:hover { background-color: rgba(255,255,255,0.34); }
+/* linxos-panel-fin */
+CSS
+      ;;
+    expert:*)
+      cat >> "$f" <<'CSS'
+/* linxos-panel-debut */
+.xfce4-panel button { border-radius: 8px; transition: background-color 120ms ease; }
+.xfce4-panel button:hover { background-color: rgba(255,255,255,0.10); }
+#docklike-plugin button { border-radius: 10px; margin: 2px; transition: background-color 120ms ease; }
+#docklike-plugin button:hover { background-color: rgba(255,255,255,0.14); }
+/* linxos-panel-fin */
+CSS
+      ;;
+  esac
+  return 0
+}
+
 icones_bureau() {
   # Pas de vignettes sur le bureau : le service de vignettes (tumblerd, ~16 Mo) n'est pas réveillé
   xq xfce4-desktop /desktop-icons/show-thumbnails bool false
@@ -456,6 +520,8 @@ explorateur() {
   xq thunar /last-location-bar string ThunarLocationButtons
   xq thunar /last-side-pane string ThunarShortcutsPane
   xq thunar /misc-thumbnail-mode string THUNAR_THUMBNAIL_MODE_ONLY_LOCAL
+  xq thunar /misc-open-new-window-as-tab bool true
+  xq thunar /misc-middle-click-in-tab bool true
   case "$1" in
     windows) xq thunar /last-view string ThunarDetailsView
              xq thunar /last-menubar-visible bool false
@@ -699,6 +765,7 @@ Déconnecte-toi depuis le menu (« Déconnexion »)."
       panneau expert
       apparence "$(theme_gtk Orchis-Dark)" "$(theme_xfwm Orchis-Dark)" "$(theme_icones Qogir-Dark Qogir Colloid-Dark)" \
         "|HMC" ":minimize,maximize,close"
+      css_panneau expert sombre
       xq xfwm4 /general/title_alignment string center
       xq xsettings /Gtk/ApplicationPreferDarkTheme bool true
       command -v gsettings >/dev/null 2>&1 && gsettings set org.xfce.mousepad.preferences.view color-scheme cobalt 2>/dev/null || true
