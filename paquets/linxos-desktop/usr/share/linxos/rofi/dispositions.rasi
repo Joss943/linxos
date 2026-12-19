@@ -3,10 +3,13 @@
 window {
     transparency: "real";
     location: north; anchor: north; y-offset: 56px;
-    width: 520px; background-color: #f4f5f8f5; border: 1px; border-color: #00000022;
-    border-radius: 12px; padding: 12px;
+    width: 520px; background-color: transparent; border: 0; padding: 0;
 }
-mainbox { children: [ inputbar, message, listview ]; spacing: 8px; }
+mainbox {
+    background-color: #f4f5f8f5; border: 1px; border-color: #00000022;
+    border-radius: 12px; padding: 12px;
+    children: [ inputbar, message, listview ]; spacing: 8px;
+}
 inputbar { children: [ prompt ]; padding: 4px 8px; }
 prompt { font: "Inter Semi-Bold 11"; }
 message { padding: 0 8px 4px 8px; }

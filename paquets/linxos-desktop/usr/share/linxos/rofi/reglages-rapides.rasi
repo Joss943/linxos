@@ -2,10 +2,13 @@
 * { font: "Inter 10"; background-color: transparent; text-color: #1b1b1f; }
 window {
     transparency: "real";
-    width: 440px; background-color: #f3f3f5f5; border: 1px; border-color: #0000001f;
-    border-radius: 10px; padding: 12px;
+    width: 440px; background-color: transparent; border: 0; padding: 0;
 }
-mainbox { children: [ listview, message ]; spacing: 8px; }
+mainbox {
+    background-color: #f3f3f5f5; border: 1px; border-color: #0000001f;
+    border-radius: 12px; padding: 12px;
+    children: [ listview, message ]; spacing: 8px;
+}
 listview { columns: 2; lines: 6; fixed-height: false; scrollbar: false; spacing: 6px; }
 element { padding: 13px 10px; border-radius: 7px; spacing: 8px; cursor: pointer; }
 element selected { background-color: #0067c01f; }

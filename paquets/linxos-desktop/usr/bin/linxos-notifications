@@ -61,10 +61,10 @@ fi
 DND_LBL=$([ "$dnd" = 1 ] && echo "— Désactiver Ne pas déranger" || echo "— Activer Ne pas déranger")
 ENTREES+=("$DND_LBL" "— Effacer les notifications" "— Paramètres de notifications…")
 
-STYLE='window { location: south east; anchor: south east; x-offset: -12px; y-offset: -60px; width: 440px; border-radius: 10px; padding: 12px; } listview { columns: 1; lines: 8; }'
-[ "$I" != windows ] && STYLE='window { location: north east; anchor: north east; x-offset: -8px; y-offset: 36px; width: 440px; border-radius: 12px; padding: 12px; } listview { columns: 1; lines: 8; }'
+STYLE='window { location: south east; anchor: south east; x-offset: -12px; y-offset: -60px; width: 440px; } listview { columns: 1; lines: 8; }'
+[ "$I" != windows ] && STYLE='window { location: north east; anchor: north east; x-offset: -8px; y-offset: 36px; width: 440px; } listview { columns: 1; lines: 8; }'
 if [ "$I" = expert ] || [ "$VAR" = sombre ]; then
-  STYLE="$STYLE * { text-color: #f2f2f7; } window { background-color: #202026f5; border-color: #ffffff24; } element selected { background-color: #4cc2ff2e; }"
+  STYLE="$STYLE * { text-color: #f2f2f7; } mainbox { background-color: #202026f5; border-color: #ffffff24; } element selected { background-color: #4cc2ff2e; }"
 fi
 
 choix=$(printf '%s\n' "${ENTREES[@]}" | rofi -dmenu -i -p "Notifications" -no-custom \
@@ -82,6 +82,6 @@ case "$choix" in
   "— Effacer les notifications")
     rm -f "$LOG_DB" "$LOG_TXT" ;;
   "— Paramètres de notifications…")
-    exec xfce4-notifyd-config ;;
+    exec /usr/bin/linxos-reglages-rapides ;;
 esac
 exit 0

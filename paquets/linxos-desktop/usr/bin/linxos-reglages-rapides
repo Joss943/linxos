@@ -158,7 +158,7 @@ else
   esac
   # Adaptation sombre pour Windows 11 sombre, macOS sombre et Expert
   if [ "$I" = expert ] || [ "$VAR_APP" = sombre ]; then
-    pos="$pos * { text-color: #f2f2f7; } window { background-color: #202026f5; border-color: #ffffff24; } element selected { background-color: #4cc2ff2e; } message { text-color: #a8a8b5; }"
+    pos="$pos * { text-color: #f2f2f7; } mainbox { background-color: #202026f5; border-color: #ffffff24; } element selected { background-color: #4cc2ff2e; } message { text-color: #a8a8b5; }"
   fi
   aide="Alt+↑/↓ : volume ±10 %"
   [ -n "$pprof" ] && aide="$aide  ·  Énergie : $pprof"

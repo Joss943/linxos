@@ -4,7 +4,7 @@ set -u
 pkill -x rofi 2>/dev/null && exit 0
 VAR=$(cat "$HOME/.config/linxos/variante-appliquee" 2>/dev/null || echo clair)
 STYLE=""
-[ "$VAR" = sombre ] && STYLE='* { text-color: #f3f3f7; } window { background-color: #202026f5; border-color: #ffffff24; } element selected { background-color: #4cc2ff2e; }'
+[ "$VAR" = sombre ] && STYLE='* { text-color: #f3f3f7; } mainbox { background-color: #202026f5; border-color: #ffffff24; } element selected { background-color: #4cc2ff2e; }'
 choix=$(printf '%s\n' \
   "Applications installées" "Gestionnaire des tâches" "Paramètres" "Explorateur de fichiers" \
   "Terminal" "Rechercher des fichiers" "Espaces de travail" "Centre de notifications" \

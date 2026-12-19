@@ -3,6 +3,6 @@ Type=Application
 Name=Vue des tâches
 Name[en]=Task view
 Comment=Voir toutes les fenêtres ouvertes
-Exec=/usr/bin/linxos-activites --fenetres
+Exec=/usr/bin/linxos-vue-taches
 Icon=preferences-system-windows
 NoDisplay=true

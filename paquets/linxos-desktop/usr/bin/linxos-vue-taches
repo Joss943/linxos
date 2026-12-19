@@ -1,0 +1,83 @@
+#!/bin/bash
+# Lynx OS (interface Windows 11) : Vue des tâches (Win+Tab) — fenêtres ouvertes et bureaux virtuels uniquement.
+# Jamais de grille d'applications façon GNOME : uniquement le style Windows 11 Fluent (clair/sombre).
+set -u
+case "${1:-}" in
+  --help|-h)
+    echo "Usage : linxos-vue-taches — Vue des tâches Windows 11 (fenêtres ouvertes et bureaux virtuels)"
+    exit 0 ;;
+esac
+pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
+CONF="${HOME:-/root}/.config/linxos"
+VAR=$(cat "$CONF/variante-appliquee" 2>/dev/null || echo clair)
+ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo We10X)
+
+NB=$(xfconf-query -c xfwm4 -p /general/workspace_count 2>/dev/null || echo 1)
+COURANT=$(/usr/bin/linxos-ancrage bureau-courant 2>/dev/null || echo 0)
+
+STYLE='window { transparency: "real"; location: center; anchor: center; width: 640px; background-color: transparent; border: 0; padding: 0; }
+mainbox { background-color: #f3f4f7f5; border: 1px; border-color: #0000001f; border-radius: 12px; padding: 16px; spacing: 10px; children: [ inputbar, message, listview ]; }
+inputbar { background-color: #ffffff; border: 1px; border-color: #00000018; border-radius: 8px; padding: 8px 12px; children: [ prompt, entry ]; }
+prompt { text-color: #0067c0; font: "Inter Semi-Bold 10"; }
+entry { placeholder: "Filtrer les fenêtres ouvertes ou choisir un bureau…"; placeholder-color: #5f5f68; }
+message { padding: 2px 4px; font: "Inter 9"; text-color: #5f5f68; }
+listview { columns: 1; lines: 10; fixed-height: false; scrollbar: false; spacing: 4px; }
+element { padding: 8px 10px; border-radius: 7px; spacing: 10px; }
+element selected { background-color: #0067c022; text-color: #1b1b1f; }
+element-icon { size: 22px; }'
+
+if [ "$VAR" = sombre ]; then
+  STYLE="$STYLE
+* { text-color: #f3f3f7; }
+mainbox { background-color: #202026f7; border-color: #ffffff22; }
+inputbar { background-color: #2b2b33; border-color: #ffffff18; }
+prompt { text-color: #4cc2ff; }
+entry { placeholder-color: #a8a8b5; }
+message { text-color: #a8a8b5; }
+element selected { background-color: #4cc2ff2e; text-color: #ffffff; }"
+fi
+
+LIGNES=()
+ACTIONS=()
+# 1. Fenêtres ouvertes
+while IFS=$'\t' read -r wid titre; do
+  [ -n "$wid" ] || continue
+  LIGNES+=("Fenêtre  ·  ${titre}\0icon\x1fpreferences-system-windows")
+  ACTIONS+=("win:$wid")
+done < <(/usr/bin/linxos-ancrage autres 0 2>/dev/null || true)
+
+# 2. Bureaux virtuels
+for ((i=0; i<NB; i++)); do
+  tag=""
+  [ "$i" -eq "$COURANT" ] && tag=" (actif)"
+  LIGNES+=("Bureau $((i + 1))${tag}\0icon\x1fdesktop")
+  ACTIONS+=("desk:$i")
+done
+LIGNES+=("+ Nouveau bureau virtuel (Win+Ctrl+D)\0icon\x1flist-add-symbolic")
+ACTIONS+=("add:")
+if [ "$NB" -gt 1 ]; then
+  LIGNES+=("× Fermer le dernier bureau (Win+Ctrl+F4)\0icon\x1flist-remove-symbolic")
+  ACTIONS+=("del:")
+fi
+
+idx=$(printf '%b\n' "${LIGNES[@]}" | rofi -dmenu -i -p "Vue des tâches" -no-custom -format i \
+  -show-icons -icon-theme "$ICONES" \
+  -mesg "Bureau actif : $((COURANT + 1)) / ${NB}  ·  Alt+1 : nouveau bureau  ·  Alt+2 : fermer le dernier" \
+  -kb-custom-1 "Alt+1" -kb-custom-2 "Alt+2" \
+  -theme-str "$STYLE" -kb-cancel "Escape,Control+g,Super_L,Super_R")
+rc=$?
+case "$rc" in
+  10) exec /usr/bin/linxos-bureaux ajouter ;;
+  11) exec /usr/bin/linxos-bureaux fermer ;;
+  0) ;;
+  *) exit 0 ;;
+esac
+[[ "$idx" =~ ^[0-9]+$ ]] || exit 0
+act="${ACTIONS[$idx]:-}"
+case "$act" in
+  win:*)  xdotool windowactivate "${act#win:}" 2>/dev/null || true ;;
+  desk:*) /usr/bin/linxos-ancrage bureau "${act#desk:}" ;;
+  add:*)  exec /usr/bin/linxos-bureaux ajouter ;;
+  del:*)  exec /usr/bin/linxos-bureaux fermer ;;
+esac
+exit 0

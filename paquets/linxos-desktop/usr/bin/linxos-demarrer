@@ -20,7 +20,7 @@ for f in "/var/lib/AccountsService/icons/$USER" "$HOME/.face"; do [ -r "$f" ] &&
 
 SOMBRE=""
 if [ "$VAR" = sombre ]; then
-  SOMBRE='* { fond: #202026f7; bas: #18181ef5; texte: #f3f3f7; discret: #a8a8b5; accent: #4cc2ff; } window { border-color: #ffffff24; } inputbar { background-color: #2b2b33; } button-toutes { background-color: #ffffff14; border-color: #ffffff1f; } button-recents { border-color: #ffffff1f; } element selected { background-color: #ffffff1c; } bas { border-color: #ffffff14; }'
+  SOMBRE='* { fond: #202026f7; bas: #18181ef5; texte: #f3f3f7; discret: #a8a8b5; accent: #4cc2ff; } mainbox { border-color: #ffffff24; } inputbar { background-color: #2b2b33; } button-toutes { background-color: #ffffff14; border-color: #ffffff1f; } button-recents { border-color: #ffffff1f; } element selected { background-color: #ffffff1c; } bas { border-color: #ffffff14; }'
 fi
 SOMBRE_LISTE=""
 if [ "$VAR" = sombre ]; then

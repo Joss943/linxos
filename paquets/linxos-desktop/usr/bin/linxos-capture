@@ -44,14 +44,15 @@ if [ -z "$mode" ]; then
 fi
 
 case "$mode" in
-  zone)    xfce4-screenshooter -r -s "$FICHIER" -c ;;
-  fenetre) xfce4-screenshooter -w -s "$FICHIER" -c ;;
-  ecran)   xfce4-screenshooter -f -s "$FICHIER" -c ;;
-  retard)  xfce4-screenshooter -f -d 3 -s "$FICHIER" -c ;;
+  zone)    xfce4-screenshooter -r -s "$FICHIER" ;;
+  fenetre) xfce4-screenshooter -w -s "$FICHIER" ;;
+  ecran)   xfce4-screenshooter -f -s "$FICHIER" ;;
+  retard)  xfce4-screenshooter -f -d 3 -s "$FICHIER" ;;
   *) echo "Mode inconnu : $mode" >&2; exit 2 ;;
 esac
 
 if [ -s "$FICHIER" ]; then
+  command -v xclip >/dev/null 2>&1 && xclip -selection clipboard -t image/png -i "$FICHIER" 2>/dev/null || true
   notify-send -a "Lynx OS" -t 3000 "Capture enregistrée" "$(basename "$FICHIER") (copiée dans le presse-papiers)" 2>/dev/null || true
 fi
 exit 0

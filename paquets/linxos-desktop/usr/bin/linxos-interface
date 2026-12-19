@@ -347,7 +347,10 @@ moniteur() {
   ( setsid /usr/bin/linxos-moniteur >/dev/null 2>&1 & )
 }
 
-touche_super() { xq xfce4-keyboard-shortcuts /commands/custom/Super_L string "$1"; }
+touche_super() {
+  xq xfce4-keyboard-shortcuts /commands/custom/Super_L string "$1"
+  xq xfce4-keyboard-shortcuts /commands/custom/Super_R string "$1"
+}
 
 session_lite() { # session proposée par défaut à la prochaine connexion
   printf '[Desktop]\nSession=%s\n' "$1" > "$HOME/.dmrc"
@@ -586,13 +589,13 @@ reglages_windows() {
   raccourci_fenetre "<Super>m" show_desktop_key
   raccourci "<Super>r" "xfce4-appfinder --collapsed"
   raccourci "<Super>i" xfce4-settings-manager
-  raccourci "<Super>Tab" "/usr/bin/linxos-activites --fenetres"
+  raccourci "<Super>Tab" /usr/bin/linxos-vue-taches
   xfconf-query -c xfce4-keyboard-shortcuts -p "/xfwm4/custom/<Super>Tab" -r 2>/dev/null || true
   raccourci "<Super>l" "xflock4"
   raccourci_fenetre "<Super>d" show_desktop_key
   ancrage_windows
   raccourci_fenetre "<Alt>F4" close_window_key
-  raccourci "<Super><Shift>s" "xfce4-screenshooter -r -c"
+  raccourci "<Super><Shift>s" /usr/bin/linxos-capture
   raccourci "<Super>v" /usr/bin/linxos-presse-papiers
   raccourci "<Super>x" /usr/bin/linxos-menu-rapide
   raccourci "<Super>p" "xfce4-display-settings --minimal"
@@ -784,7 +787,7 @@ case "${1:-}" in
   --en-attente) # appelé à l'ouverture de la session Xfce
     [ -f "$CONF/interface-a-appliquer" ] || exit 0
     c=$(cat "$CONF/interface-a-appliquer"); rm -f "$CONF/interface-a-appliquer"
-    sleep 2; appliquer "$c" ;;
+    appliquer "$c" ;;
   --premier-demarrage)
     [ -f "$CONF/interface-ok" ] && exit 0
     touch "$CONF/interface-ok"

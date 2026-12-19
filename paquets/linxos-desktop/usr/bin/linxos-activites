@@ -2,6 +2,11 @@
 # Lynx OS : vue « Activités » (applications + fenêtres). Un second appui la ferme.
 #   linxos-activites            grille des applications (Activités, Launchpad)
 #   linxos-activites --fenetres fenêtres ouvertes (Vue des tâches)
+# Sur l'interface Windows 11 : jamais de vue GNOME — redirection vers le menu Windows / Vue des tâches.
+if [ "$(cat "${HOME:-/root}/.config/linxos/interface" 2>/dev/null || echo expert)" = windows ]; then
+  [ "${1:-}" = --fenetres ] && exec /usr/bin/linxos-vue-taches
+  exec /usr/bin/linxos-demarrer
+fi
 pkill -x rofi 2>/dev/null && exit 0
 ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo Qogir-Dark)
 MODE=drun; [ "${1:-}" = --fenetres ] && MODE=window

@@ -10,7 +10,7 @@ I=$(cat "$CONF/interface" 2>/dev/null || echo windows)
 VAR=$(cat "$CONF/variante-appliquee" 2>/dev/null || echo clair)
 STYLE=()
 if [ "$I" = expert ] || [ "$VAR" = sombre ]; then
-  STYLE=(-theme-str '* { text-color: #f2f2f7; } window { background-color: #202026f5; border-color: #ffffff24; } element selected { background-color: #4cc2ff2e; } message { text-color: #a8a8b5; }')
+  STYLE=(-theme-str '* { text-color: #f2f2f7; } mainbox { background-color: #202026f5; border-color: #ffffff24; } element selected { background-color: #4cc2ff2e; } message { text-color: #a8a8b5; }')
 fi
 W=$($A active) || exit 0
 [ "$($A zone-de "$W" 2>/dev/null)" ] || exit 0

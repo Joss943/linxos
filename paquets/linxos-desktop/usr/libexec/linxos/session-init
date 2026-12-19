@@ -39,9 +39,20 @@ if [ -f "$HOME/.config/linxos/session-v4" ] && [ ! -f "$HOME/.config/linxos/sess
 fi
 MARK="$HOME/.config/linxos/session-v4"
 [ -f "$MARK" ] && exit 0
-# Touche Super = vue « Activités », comme sur GNOME (pour un nouveau compte)
-[ -f "$HOME/.config/linxos/session-v2" ] || xfconf-query -c xfce4-keyboard-shortcuts -p /commands/custom/Super_L \
-  -n -t string -s /usr/bin/linxos-activites 2>/dev/null || true
+# Touche Super selon le profil actif : Windows 11 = Menu Démarrer uniquement (jamais Activités GNOME)
+if [ ! -f "$HOME/.config/linxos/session-v2" ]; then
+  profil=$(cat "$HOME/.config/linxos/interface" 2>/dev/null || echo expert)
+  case "$profil" in
+    windows) cible_super=/usr/bin/linxos-demarrer ;;
+    *)       cible_super=/usr/bin/linxos-activites ;;
+  esac
+  for k in Super_L Super_R; do
+    cur=$(xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/$k" 2>/dev/null || true)
+    if [ -z "$cur" ] || [ "$profil" = windows ]; then
+      xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/$k" -n -t string -s "$cible_super" 2>/dev/null || true
+    fi
+  done
+fi
 # Comptes créés avant Lynx OS 0.4 : gestionnaire d'énergie seulement sur un portable
 A="$HOME/.config/autostart/xfce4-power-manager.desktop"
 [ -e "$A" ] || { mkdir -p "${A%/*}" && cp /etc/skel/.config/autostart/xfce4-power-manager.desktop "$A" 2>/dev/null; }
