@@ -129,3 +129,12 @@ Le profil Lite utilise déjà le fond Lynx. Son script reste identique. Pour ret
   - *Choix* : binaire C/Xlib pur `/usr/libexec/linxos/linxos-coins` (nom de 12 caractères ≤ 15 pour `/proc/<pid>/comm`), **désactivé par défaut (0 Kio)**, consommant **341 Kio PSS** une fois activé depuis le Centre Expert ou la palette (`linxos-coins-chauds`), ignorant automatiquement les fenêtres `_NET_WM_STATE_FULLSCREEN` (jeux/MPV) et rechargeable via `SIGHUP`.
   - *Alternative écartée* : `xdotool behave_screen_edge` (non installé, plus lourd) ou démon Python permanent (interdit par les principes du projet).
 
+### Vague 5 — Menu Démarrer Windows 11 & Spotlight macOS Tahoe natifs C/GTK3 (`sprint-v5`)
+
+- **Remplacement de Rofi par deux binaires natifs C/GTK3 à la demande (`linxos-menu` et `linxos-spot`)** :
+  - *Choix* : compiler `/usr/libexec/linxos/linxos-menu` (11 car. ≤ 15, Menu Démarrer Windows 11 Fluent) et `/usr/libexec/linxos/linxos-spot` (11 car. ≤ 15, Spotlight macOS Tahoe à 2 colonnes avec panneau d’aperçu en direct), tous deux en C/GTK3 avec `GDK_GL=disable`, `NO_AT_BRIDGE=1` et `malloc_trim(0)` (**0 Kio au repos**, **14 Mo PSS** ouverts, **zéro coin noir sous `xrender`**, **+0 octet** sur l’ISO compressée `zstd-19`), en conservant `--rofi` en repli universel.
+  - *Raison* : résout définitivement les coins noirs de Rofi sur les deux interfaces phares, apporte la section *Récents · 100 % local* + calcul/recherche en direct dans le Menu Démarrer Windows 11, et ferme l’écart majeur du panneau d’aperçu latéral en direct dans Spotlight (calculs, pastilles couleurs CSS, icônes 64 px, miniatures images et extraits texte).
+- **Fiabilisation des workflows `depot.yml` et `iso.yml` + refonte interactive `web/index.html`** :
+  - *Choix* : migrer `depot.yml` vers `public.ecr.aws/docker/library/rust:1-trixie` avec cache `rust/linxos-verre/target`, élargir `iso.yml` aux branches `sprint-*`, et moderniser `web/index.html` (100 % statique, zéro tracker/CDN, sélecteur interactif de vues par interface, lightbox plein écran et tableaux RAM/QEMU mesurés).
+  - *Observation Pages* : l’environnement GitHub `github-pages` n’autorise actuellement que la branche `main` ; conformément à la règle interdisant de modifier `main` sans autorisation explicite, toutes les évolutions sont livrées sur `origin/review` en attendant le feu vert utilisateur pour la publication finale.
+

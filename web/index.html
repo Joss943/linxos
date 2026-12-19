@@ -3,129 +3,184 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lynx OS — Linux ultra-léger, quatre interfaces</title>
-<meta name="description" content="Lynx OS : distribution Linux ultra-légère basée sur Debian 13. Quatre interfaces au choix (Expert, Windows 11, macOS Tahoe, Lite), sécurisée, gratuite et libre.">
-<meta property="og:title" content="Lynx OS">
-<meta property="og:description" content="Linux ultra-léger basé sur Debian 13, avec quatre interfaces au choix : Expert, Windows 11, macOS Tahoe et Lite.">
+<title>Lynx OS — Linux ultra-léger, quatre interfaces, zéro télémétrie</title>
+<meta name="description" content="Lynx OS : distribution Linux ultra-légère basée sur Debian 13. Quatre interfaces au choix (Windows 11, macOS Tahoe, Expert, Lite), menus natifs C/GTK3, retour arrière Btrfs, 100 % libre et hors ligne.">
+<meta property="og:title" content="Lynx OS — Linux ultra-léger, quatre interfaces">
+<meta property="og:description" content="Basée sur Debian 13 Trixie : Windows 11, macOS Tahoe, Expert et Lite. 74 à 121 Mio au repos, menus natifs C/GTK3, retour arrière Btrfs, Brave Origin, ArtCraft et Wine.">
 <meta property="og:image" content="https://joss943.github.io/linxos/img/5-windows-demarrer.png">
 <link rel="icon" href="img/lynx.svg" type="image/svg+xml">
 <style>
   :root {
-    --fond: #0a0f1e; --fond-2: #111a30; --carte: #141d35; --bord: #24304d;
-    --texte: #e8ecf5; --doux: #9aa5bd; --turquoise: #2dd4bf; --bleu: #38a3f0; --violet: #7c6cf2;
-    --rayon: 16px;
+    --fond: #080d1a; --fond-2: #0f172b; --carte: #141e38; --carte-2: #192544; --bord: #243252;
+    --texte: #edf1fa; --doux: #9aa7c2; --turquoise: #2dd4bf; --bleu: #38a3f0; --violet: #7c6cf2;
+    --vert: #34d399; --or: #fbbf24; --rayon: 16px;
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
   body {
     margin: 0; background: var(--fond); color: var(--texte);
-    font: 17px/1.6 Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+    font: 16.5px/1.6 Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
   }
   a { color: var(--turquoise); }
   img { max-width: 100%; display: block; }
-  .large { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  .large { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
 
   /* Barre de navigation */
-  nav { position: sticky; top: 0; z-index: 10; background: rgba(10,15,30,.82);
-        backdrop-filter: blur(12px); border-bottom: 1px solid var(--bord); }
-  nav .large { display: flex; align-items: center; gap: 28px; height: 64px; }
+  nav { position: sticky; top: 0; z-index: 20; background: rgba(8,13,26,.84);
+        backdrop-filter: blur(14px); border-bottom: 1px solid var(--bord); }
+  nav .large { display: flex; align-items: center; gap: 24px; height: 64px; }
   .marque { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px;
-            color: var(--texte); text-decoration: none; }
+            color: var(--texte); text-decoration: none; letter-spacing: -.01em; }
   .marque img { width: 34px; height: 34px; }
   .marque em { font-style: normal; color: var(--turquoise); }
   nav ul { display: flex; gap: 22px; list-style: none; margin: 0 0 0 auto; padding: 0; }
-  nav ul a { color: var(--doux); text-decoration: none; font-size: 15px; }
+  nav ul a { color: var(--doux); text-decoration: none; font-size: 14.5px; font-weight: 500; transition: color .15s; }
   nav ul a:hover { color: var(--texte); }
-  @media (max-width: 760px) { nav ul { display: none; } }
+  .nav-cta { padding: 7px 14px; border-radius: 999px; background: rgba(45,212,191,.14);
+             border: 1px solid rgba(45,212,191,.35); color: var(--turquoise) !important; font-weight: 600 !important; }
+  .nav-cta:hover { background: rgba(45,212,191,.24); }
+  @media (max-width: 820px) { nav ul { display: none; } }
 
-  /* En-tête */
-  header { position: relative; overflow: hidden; padding: 88px 0 72px; text-align: center;
+  /* En-tête héro */
+  header { position: relative; overflow: hidden; padding: 84px 0 68px; text-align: center;
     background:
-      radial-gradient(60% 70% at 20% 20%, rgba(45,212,191,.22), transparent 70%),
-      radial-gradient(55% 65% at 85% 80%, rgba(124,108,242,.25), transparent 70%); }
-  header .lynx { width: 132px; height: 132px; margin: 0 auto 24px;
-                 filter: drop-shadow(0 18px 40px rgba(45,212,191,.25)); }
-  h1 { font-size: clamp(42px, 7vw, 72px); line-height: 1.05; margin: 0 0 18px; letter-spacing: -.02em; }
-  h1 span { color: var(--turquoise); }
-  .beta { display: inline-block; font-size: 14px; font-weight: 600; letter-spacing: .02em; color: #06121f;
-           background: linear-gradient(135deg, #fbbf24, #f59e0b); border-radius: 999px; padding: 4px 14px; margin: -6px 0 18px; }
-  .accroche { font-size: clamp(18px, 2.4vw, 22px); color: var(--doux); max-width: 680px; margin: 0 auto 34px; }
-  .boutons { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
-  .bouton { display: inline-flex; align-items: center; gap: 10px; padding: 14px 26px; border-radius: 12px;
-            font-weight: 600; text-decoration: none; transition: transform .15s, box-shadow .15s; }
+      radial-gradient(62% 72% at 18% 18%, rgba(45,212,191,.22), transparent 68%),
+      radial-gradient(58% 68% at 84% 78%, rgba(124,108,242,.26), transparent 68%),
+      radial-gradient(45% 45% at 50% 0%, rgba(56,163,240,.14), transparent 70%); }
+  header .lynx { width: 124px; height: 124px; margin: 0 auto 20px;
+                 filter: drop-shadow(0 18px 42px rgba(45,212,191,.32)); }
+  h1 { font-size: clamp(44px, 7vw, 76px); line-height: 1.03; margin: 0 0 14px; letter-spacing: -.03em; }
+  h1 span { background: linear-gradient(135deg, var(--turquoise), var(--bleu));
+            -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .badges-hero { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 0 0 20px; }
+  .beta { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 700; letter-spacing: .01em;
+          color: #06121f; background: linear-gradient(135deg, #fbbf24, #f59e0b); border-radius: 999px; padding: 4px 14px; }
+  .pill-hero { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;
+               color: var(--turquoise); background: rgba(45,212,191,.10); border: 1px solid rgba(45,212,191,.28);
+               border-radius: 999px; padding: 4px 13px; }
+  .accroche { font-size: clamp(18px, 2.3vw, 21.5px); color: var(--doux); max-width: 720px; margin: 0 auto 30px; }
+  .boutons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .bouton { display: inline-flex; align-items: center; gap: 9px; padding: 13px 24px; border-radius: 12px;
+            font-weight: 600; font-size: 15.5px; text-decoration: none; transition: transform .15s, box-shadow .15s, border-color .15s; }
   .bouton:hover { transform: translateY(-2px); }
   .principal { background: linear-gradient(135deg, var(--turquoise), var(--bleu)); color: #06121f;
-               box-shadow: 0 10px 30px rgba(45,212,191,.28); }
+               box-shadow: 0 12px 32px rgba(45,212,191,.28); }
   .secondaire { border: 1px solid var(--bord); color: var(--texte); background: var(--carte); }
-  .petit { margin-top: 16px; color: var(--doux); font-size: 14px; }
+  .secondaire:hover { border-color: var(--bleu); }
+  .petit { margin-top: 14px; color: var(--doux); font-size: 13.5px; }
+
+  /* Bandeau KPI mesurés */
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; max-width: 920px; margin: 40px auto 0; }
+  .kpi { background: rgba(20,30,56,.72); border: 1px solid var(--bord); border-radius: 14px; padding: 16px 14px; backdrop-filter: blur(8px); }
+  .kpi strong { display: block; font-size: clamp(20px, 2.5vw, 25px); font-weight: 700; color: var(--texte); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .kpi span { display: block; font-size: 12.5px; color: var(--doux); margin-top: 2px; }
+  @media (max-width: 760px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
   section { padding: 84px 0; }
   section:nth-of-type(even) { background: var(--fond-2); }
-  h2 { font-size: clamp(30px, 4vw, 40px); margin: 0 0 12px; letter-spacing: -.01em; text-align: center; }
-  .intro { color: var(--doux); text-align: center; max-width: 640px; margin: 0 auto 44px; }
+  h2 { font-size: clamp(28px, 4vw, 40px); margin: 0 0 12px; letter-spacing: -.02em; text-align: center; }
+  .intro { color: var(--doux); text-align: center; max-width: 680px; margin: 0 auto 42px; }
 
-  /* Interfaces */
-  .onglets { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 28px; }
+  /* Vitrine 4 interfaces + sous-vues interactives */
+  .onglets { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
   .onglets button { font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; padding: 10px 20px;
-                    border-radius: 999px; border: 1px solid var(--bord); background: var(--carte); color: var(--doux); }
+                    border-radius: 999px; border: 1px solid var(--bord); background: var(--carte); color: var(--doux); transition: all .15s; }
+  .onglets button:hover { color: var(--texte); border-color: var(--bleu); }
   .onglets button[aria-selected="true"] { background: var(--texte); color: var(--fond); border-color: var(--texte); }
-  .onglets button:focus-visible { outline: 2px solid var(--turquoise); outline-offset: 2px; }
-  .vitrine { display: grid; grid-template-columns: 1.9fr 1fr; gap: 32px; align-items: center; }
-  .vitrine img { border-radius: var(--rayon); border: 1px solid var(--bord); aspect-ratio: 16/9;
-                 box-shadow: 0 30px 70px rgba(0,0,0,.45); }
-  .vitrine h3 { font-size: 26px; margin: 0 0 6px; }
-  .vitrine .ram { display: inline-block; font-size: 14px; font-weight: 600; color: var(--turquoise);
-                  background: rgba(45,212,191,.1); border-radius: 999px; padding: 3px 12px; margin-bottom: 14px; }
-  .vitrine ul { padding-left: 20px; margin: 0; color: var(--doux); }
-  .vitrine li { margin: 6px 0; }
-  .vitrine li b { color: var(--texte); font-weight: 600; }
-  [hidden] { display: none !important; }
-  @media (max-width: 860px) { .vitrine { grid-template-columns: 1fr; } }
+  .onglets button:focus-visible, .vues button:focus-visible { outline: 2px solid var(--turquoise); outline-offset: 2px; }
 
-  /* RAM */
-  .barres { max-width: 760px; margin: 0 auto; display: grid; gap: 16px; }
-  .barre { display: grid; grid-template-columns: 130px 1fr 88px; align-items: center; gap: 16px; }
-  .barre .nom { font-weight: 600; }
-  .barre .piste { height: 14px; border-radius: 999px; background: var(--carte); overflow: hidden; }
-  .barre .valeur { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--turquoise), var(--violet)); }
-  .barre .mo { text-align: right; font-variant-numeric: tabular-nums; color: var(--doux); }
-  .note { color: var(--doux); font-size: 14px; text-align: center; margin-top: 24px; }
-  @media (max-width: 560px) { .barre { grid-template-columns: 90px 1fr 70px; gap: 10px; } }
+  .vitrine { display: grid; grid-template-columns: 1.75fr 1fr; gap: 30px; align-items: start; }
+  .cadre-img { position: relative; }
+  .cadre-img button.zoom { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: var(--rayon); overflow: hidden; }
+  .cadre-img img { width: 100%; height: auto; border-radius: var(--rayon); border: 1px solid var(--bord); aspect-ratio: 16/9;
+                   object-fit: cover; box-shadow: 0 28px 68px rgba(0,0,0,.48); }
+  .vues { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+  .vues button { font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; padding: 5px 11px;
+                 border-radius: 999px; border: 1px solid var(--bord); background: var(--carte); color: var(--doux); transition: all .15s; }
+  .vues button:hover { color: var(--texte); border-color: var(--turquoise); }
+  .vues button[aria-pressed="true"] { background: rgba(45,212,191,.16); border-color: var(--turquoise); color: var(--turquoise); font-weight: 600; }
+
+  .vitrine-info { background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); padding: 24px; }
+  section:nth-of-type(even) .vitrine-info { background: var(--fond); }
+  .vitrine-info h3 { font-size: 26px; margin: 0 0 8px; }
+  .vitrine-info .ram { display: inline-block; font-size: 13.5px; font-weight: 600; color: var(--turquoise);
+                       background: rgba(45,212,191,.11); border: 1px solid rgba(45,212,191,.25); border-radius: 999px; padding: 3px 12px; margin-bottom: 14px; }
+  .vitrine-info ul { padding-left: 18px; margin: 0; color: var(--doux); font-size: 15px; }
+  .vitrine-info li { margin: 8px 0; }
+  .vitrine-info li b { color: var(--texte); font-weight: 600; }
+  [hidden] { display: none !important; }
+  @media (max-width: 920px) { .vitrine { grid-template-columns: 1fr; } }
+
+  /* Galerie */
+  .galerie { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); gap: 22px; }
+  .galerie figure { margin: 0; background: var(--carte); border: 1px solid var(--bord); border-radius: 14px; overflow: hidden; transition: transform .15s, border-color .15s; }
+  section:nth-of-type(even) .galerie figure { background: var(--fond); }
+  .galerie figure:hover { transform: translateY(-3px); border-color: rgba(56,163,240,.55); }
+  .galerie a.vignette { display: block; cursor: zoom-in; }
+  .galerie img { width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; border-bottom: 1px solid var(--bord); }
+  .galerie figcaption { color: var(--doux); font-size: 14px; padding: 14px 16px; }
+  .galerie figcaption b { color: var(--texte); font-weight: 600; display: block; margin-bottom: 3px; font-size: 15px; }
+  .galerie .liens-fig { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; font-size: 13px; }
+
+  /* Performances mesurées */
+  .perf-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; align-items: start; }
+  @media (max-width: 880px) { .perf-grid { grid-template-columns: 1fr; } }
+  .perf-box { background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); padding: 24px; }
+  section:nth-of-type(even) .perf-box { background: var(--fond); }
+  .perf-box h3 { margin: 0 0 6px; font-size: 19px; }
+  .perf-box .sous { color: var(--doux); font-size: 13.5px; margin: 0 0 18px; }
+  .barres { display: grid; gap: 15px; }
+  .barre { display: grid; grid-template-columns: 112px 1fr 134px; align-items: center; gap: 12px; }
+  .barre .nom { font-weight: 600; font-size: 14.5px; }
+  .barre .piste { height: 13px; border-radius: 999px; background: rgba(255,255,255,.07); overflow: hidden; }
+  .barre .valeur { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--turquoise), var(--bleu), var(--violet)); }
+  .barre .mo { text-align: right; font-variant-numeric: tabular-nums; font-size: 13.5px; color: var(--texte); font-weight: 600; }
+  .barre .mo small { color: var(--vert); font-weight: 500; margin-left: 4px; }
+  .qemu-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .qemu-table th, .qemu-table td { text-align: left; padding: 9px 6px; border-bottom: 1px solid var(--bord); font-variant-numeric: tabular-nums; }
+  .qemu-table th { color: var(--doux); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .qemu-table tr:last-child td { border-bottom: 0; }
+  .qemu-table td.num { text-align: right; font-weight: 600; }
+  .note { color: var(--doux); font-size: 13.5px; text-align: center; margin-top: 24px; }
 
   /* Atouts */
-  .galerie { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 22px; }
-  .galerie figure { margin: 0; }
-  .galerie img { width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; border-radius: 12px;
-                 border: 1px solid var(--bord); display: block; }
-  .galerie figcaption { color: var(--doux); font-size: 15px; margin-top: 10px; }
-  .galerie a { display: block; border-radius: 12px; }
-  .galerie a:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
-  .galerie figcaption b { color: var(--texte); font-weight: 600; }
-  .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
-  .carte { background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); padding: 24px; }
+  .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 18px; }
+  .carte { background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); padding: 22px; }
   section:nth-of-type(even) .carte { background: var(--fond); }
-  .carte .pastille { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
-                     background: rgba(45,212,191,.12); color: var(--turquoise); margin-bottom: 14px; }
-  .carte .pastille svg { width: 22px; height: 22px; }
-  .carte h3 { margin: 0 0 6px; font-size: 18px; }
-  .carte p { margin: 0; color: var(--doux); font-size: 15.5px; }
+  .carte .pastille { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center;
+                     background: rgba(45,212,191,.12); color: var(--turquoise); margin-bottom: 13px; }
+  .carte .pastille svg { width: 20px; height: 20px; }
+  .carte h3 { margin: 0 0 6px; font-size: 17.5px; }
+  .carte p { margin: 0; color: var(--doux); font-size: 14.5px; }
 
-  /* Installation */
+  /* Installation & Dépôt */
   .etapes { counter-reset: etape; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
   .etapes .carte::before { counter-increment: etape; content: counter(etape); display: grid; place-items: center;
-    width: 36px; height: 36px; border-radius: 50%; margin-bottom: 14px; font-weight: 700;
+    width: 34px; height: 34px; border-radius: 50%; margin-bottom: 12px; font-weight: 700;
     background: linear-gradient(135deg, var(--turquoise), var(--violet)); color: #06121f; }
+  code { font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; font-size: 13px;
+         background: rgba(255,255,255,.07); padding: .15em .45em; border-radius: 6px; }
+  .depot { max-width: 860px; margin: 0 auto; }
+  .depot-card { background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); padding: 22px 24px; color: var(--doux); font-size: 14.5px; }
+  section:nth-of-type(even) .depot-card { background: var(--fond); }
+  .depot-card p { margin: 0 0 10px; }
+  .depot-card p:last-child { margin-bottom: 0; }
 
-  pre, code { font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; font-size: 14px; }
-  pre { background: var(--fond); border: 1px solid var(--bord); border-radius: 12px; padding: 18px; overflow-x: auto; }
-  code { background: var(--carte); padding: .15em .45em; border-radius: 6px; }
-  .depot { max-width: 820px; margin: 0 auto; }
-  .depot p { color: var(--doux); }
+  footer { padding: 38px 0; border-top: 1px solid var(--bord); color: var(--doux); font-size: 14px; }
+  footer .large { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: center; }
+  footer .liens { display: flex; gap: 18px; flex-wrap: wrap; }
 
-  footer { padding: 40px 0; border-top: 1px solid var(--bord); color: var(--doux); font-size: 14px; }
-  footer .large { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  /* Visionneuse plein écran (Lightbox) */
+  .lightbox { position: fixed; inset: 0; z-index: 99; background: rgba(4,8,18,.92); backdrop-filter: blur(8px);
+              display: grid; place-items: center; padding: 24px; }
+  .lightbox img { max-width: min(94vw, 1480px); max-height: 84vh; border-radius: 12px; border: 1px solid var(--bord); box-shadow: 0 30px 90px rgba(0,0,0,.7); }
+  .lightbox-cap { color: var(--texte); font-size: 15px; margin-top: 12px; text-align: center; }
+  .lightbox-fermer { position: fixed; top: 18px; right: 22px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+                     padding: 8px 14px; border-radius: 999px; border: 1px solid var(--bord); background: var(--carte); color: var(--texte); }
+  .lightbox-fermer:hover { border-color: var(--turquoise); }
 
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .bouton { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .bouton, .galerie figure { transition: none; } }
 </style>
 </head>
 <body>
@@ -135,11 +190,12 @@
     <a class="marque" href="#"><img src="img/lynx.svg" alt=""><span>Lyn<em>x</em> OS</span></a>
     <ul>
       <li><a href="#interfaces">Interfaces</a></li>
-      <li><a href="#nouveautes">Nouveautés</a></li>
-      <li><a href="#legerete">Légèreté</a></li>
+      <li><a href="#nouveautes">Captures</a></li>
+      <li><a href="#legerete">Performances</a></li>
       <li><a href="#atouts">Atouts</a></li>
       <li><a href="#installer">Installer</a></li>
-      <li><a href="#depot">Mises à jour</a></li>
+      <li><a href="#depot">Dépôt APT</a></li>
+      <li><a class="nav-cta" href="https://github.com/Joss943/linxos/releases/tag/0.5.0-beta.2">Télécharger</a></li>
     </ul>
   </div>
 </nav>
@@ -147,26 +203,38 @@
 <header>
   <div class="large">
     <img class="lynx" src="img/lynx.svg" alt="Logo de Lynx OS : une tête de lynx">
+    <div class="badges-hero">
+      <span class="beta">0.5.0 · Bêta 2</span>
+      <span class="pill-hero">Debian 13 « Trixie » · 64 bits</span>
+      <span class="pill-hero">Branche review · Vague 5 validée CI + QEMU</span>
+    </div>
     <h1>Lyn<span>x</span> OS</h1>
-    <p><span class="beta">0.5.0 · Bêta 2</span></p>
-    <p class="accroche">Un Linux ultra-léger basé sur Debian 13, pour les vieux PC comme pour les récents.
-      Quatre interfaces au choix, sécurisé dès l'installation, gratuit et libre.</p>
+    <p class="accroche">Un Linux ultra-léger, moderne et sans télémétrie pour les vieux PC comme pour les récents.
+      Quatre interfaces natives au choix, retour arrière Btrfs automatique, 100 % libre et hors ligne.</p>
     <div class="boutons">
       <a class="bouton principal" href="https://github.com/Joss943/linxos/releases/download/0.5.0-beta.2/linxos-amd64.hybrid.iso">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>
-        Télécharger la bêta 2</a>
+        Télécharger l’ISO (bêta 2)</a>
       <a class="bouton secondaire" href="https://github.com/Joss943/linxos/releases/download/0.5.0-beta.2/linxos-amd64.hybrid.iso.torrent">BitTorrent (.torrent)</a>
-      <a class="bouton secondaire" href="https://github.com/Joss943/linxos/tree/0.5.0-beta.2">Code source</a>
+      <a class="bouton secondaire" href="https://github.com/Joss943/linxos/tree/review">Branche review (Vague 5)</a>
+      <a class="bouton secondaire" href="https://github.com/Joss943/linxos">GitHub</a>
     </div>
-    <p class="petit">PC 64 bits · BIOS et UEFI · ISO complète en un seul fichier de 1,91 Gio (+ WebSeed BitTorrent).</p>
+    <p class="petit">PC 64 bits · BIOS et UEFI · ISO unique 1,91 Gio (+ WebSeed BitTorrent) · Brave Origin, ArtCraft et Wine 32/64 inclus.</p>
+
+    <div class="kpis" aria-label="Mesures réelles vérifiées">
+      <div class="kpi"><strong>74,7 – 120,8 Mio</strong><span>RAM session au repos (PSS)</span></div>
+      <div class="kpi"><strong>4,85 – 5,65 s</strong><span>Démarrage UEFI mesuré (QEMU)</span></div>
+      <div class="kpi"><strong>60 – 92 s</strong><span>Installation complète (zstd-19)</span></div>
+      <div class="kpi"><strong>0 % télémétrie</strong><span>100 % libre, local et hors ligne</span></div>
+    </div>
   </div>
 </header>
 
 <section id="interfaces">
   <div class="large">
     <h2>Quatre interfaces, un seul système</h2>
-    <p class="intro">Choisis au premier démarrage, change quand tu veux avec « Apparence Lynx ».
-      Chaque interface a ses propres réglages, raccourcis et fonds d'écran.</p>
+    <p class="intro">Choisis à l’installation, bascule à tout moment avec « Apparence Lynx ».
+      Clique sur les pastilles sous l’écran pour explorer les thèmes clairs, sombres et menus natifs C/GTK3.</p>
 
     <div class="onglets" role="tablist" aria-label="Interfaces">
       <button role="tab" id="o-windows" aria-controls="p-windows" aria-selected="true">Windows 11</button>
@@ -176,59 +244,105 @@
     </div>
 
     <div class="vitrine" role="tabpanel" id="p-windows" aria-labelledby="o-windows">
-      <img src="img/5-windows-demarrer.png" alt="Interface Windows 11 de Lynx OS : barre des tâches centrée et menu Démarrer ouvert" width="1920" height="1080">
-      <div>
+      <div class="cadre-img">
+        <button type="button" class="zoom" data-zoom="img/5-windows-demarrer.png" data-cap="Windows 11 — Menu Démarrer natif C/GTK3 (clair)">
+          <img id="img-windows" src="img/5-windows-demarrer.png" alt="Interface Windows 11 de Lynx OS : menu Démarrer natif C/GTK3 ouvert" width="1920" height="1080">
+        </button>
+        <div class="vues" data-cible="img-windows">
+          <button type="button" aria-pressed="true" data-src="img/5-windows-demarrer.png" data-cap="Windows 11 — Menu Démarrer natif C/GTK3 (clair)">Démarrer (clair)</button>
+          <button type="button" aria-pressed="false" data-src="img/5q-windows-demarrer-sombre.png" data-cap="Windows 11 — Menu Démarrer natif C/GTK3 (Dark Bloom)">Démarrer (sombre)</button>
+          <button type="button" aria-pressed="false" data-src="img/5j-windows-recherche.png" data-cap="Windows 11 — Recherche & calcul en direct">Recherche live</button>
+          <button type="button" aria-pressed="false" data-src="img/5b-windows-toutes.png" data-cap="Windows 11 — Toutes les applications">Toutes les apps</button>
+          <button type="button" aria-pressed="false" data-src="img/5d-windows-reglages-rapides.png" data-cap="Windows 11 — Réglages rapides Fluent natifs (Win+A)">Réglages rapides</button>
+          <button type="button" aria-pressed="false" data-src="img/5s-windows-notifications.png" data-cap="Windows 11 — Centre de notifications & Calendrier Fluent (Win+N)">Notifications + Calendrier</button>
+          <button type="button" aria-pressed="false" data-src="img/5u-windows-notifications-sombre.png" data-cap="Windows 11 — Notifications & Calendrier (sombre Dark Bloom)">Notifs (sombre)</button>
+          <button type="button" aria-pressed="false" data-src="img/5t-windows-vue-taches.png" data-cap="Windows 11 — Vue des tâches dédiée (Win+Tab)">Vue des tâches</button>
+          <button type="button" aria-pressed="false" data-src="img/5l-windows-dispositions.png" data-cap="Windows 11 — Snap Layouts 2 colonnes (Win+Z)">Snap Layouts</button>
+          <button type="button" aria-pressed="false" data-src="img/5c-windows-alimentation.png" data-cap="Windows 11 — Menu d’alimentation Fluent (Alt+1)">Alimentation</button>
+        </div>
+      </div>
+      <div class="vitrine-info">
         <h3>Windows 11</h3>
-        <span class="ram">103,4 Mio PSS (session au repos)</span>
+        <span class="ram">104,7 Mio PSS · −17,7 % vs bêta 1</span>
         <ul>
-          <li><b>Barre des tâches centrée</b> avec filet Fluent 1 px, boutons <b>Réglages rapides</b> &amp; <b>Notifications</b> et menu Démarrer en grille (<b>zéro menu GNOME</b>, vue Récents locale, calculs directs, zéro pub)</li>
-          <li><b>Réglages rapides &amp; Centre de notifications + Calendrier Fluent natifs (C/GTK3, Win+A / Win+N)</b> : tuiles 3×3 avec SSID Wi-Fi, curseurs volume &amp; luminosité, notifications + calendrier interactif (0 Kio au repos)</li>
-          <li><b>Vue des tâches dédiée (Win+Tab) &amp; Snap Layouts</b> : fenêtres et bureaux en Xlib natif, grille 2 colonnes Fluent Win+Z, Win+flèches</li>
-          <li><b>Explorateur à onglets &amp; bureaux virtuels</b> : onglets Thunar natifs, Win+Ctrl+D/F4, Win+., Win+Maj+S</li>
-          <li>Icônes We10X, thème Fluent clair, sombre (avec fond <b>Dark Bloom</b> automatique) ou <b>automatique</b></li>
+          <li><b>Menu Démarrer natif C/GTK3 (14 Mo ouvert, 0 Kio repos)</b> : recherche + calcul en direct, grille Épinglé 6×3, <b>Récents 100 % locaux</b> (zéro pub), <i>Toutes les apps</i>, <i>Alimentation</i>, <b>zéro coin noir</b> et <b>zéro menu GNOME</b>.</li>
+          <li><b>Réglages rapides (Win+A) &amp; Notifications + Calendrier (Win+N) natifs C/GTK3</b> : 12 Mo ouverts, tuiles 3×3 avec SSID Wi-Fi, curseurs volume/luminosité, Ne pas déranger et calendrier interactif.</li>
+          <li><b>Barre des tâches centrée Fluent</b> : filet supérieur 1 px, boutons dédiés Réglages &amp; Notifications, <b>Vue des tâches dédiée (Win+Tab)</b> et Snap Layouts 2 colonnes (Win+Z).</li>
+          <li><b>Explorateur à onglets &amp; Dark Bloom</b> : onglets Thunar natifs, icônes We10X, thème clair, sombre (fond Dark Bloom automatique) ou automatique.</li>
         </ul>
       </div>
     </div>
 
     <div class="vitrine" role="tabpanel" id="p-macos" aria-labelledby="o-macos" hidden>
-      <img src="img/6-macos.png" alt="Interface macOS Tahoe de Lynx OS : barre de menus transparente en haut, dock verre en bas" width="1920" height="1080" loading="lazy">
-      <div>
+      <div class="cadre-img">
+        <button type="button" class="zoom" data-zoom="img/6b-macos-spotlight.png" data-cap="macOS Tahoe — Spotlight natif C/GTK3 avec aperçu en direct">
+          <img id="img-macos" src="img/6b-macos-spotlight.png" alt="Interface macOS Tahoe de Lynx OS : Spotlight natif avec panneau d’aperçu en direct" width="1920" height="1080" loading="lazy">
+        </button>
+        <div class="vues" data-cible="img-macos">
+          <button type="button" aria-pressed="true" data-src="img/6b-macos-spotlight.png" data-cap="macOS Tahoe — Spotlight natif C/GTK3 avec aperçu en direct">Spotlight (clair)</button>
+          <button type="button" aria-pressed="false" data-src="img/6l-macos-spotlight-sombre.png" data-cap="macOS Tahoe — Spotlight sombre & pastille couleur live (#38a3f0)">Spotlight (sombre)</button>
+          <button type="button" aria-pressed="false" data-src="img/6i-macos-verre.png" data-cap="macOS Tahoe — Centre de contrôle Liquid Glass (rust-glass)">Centre de contrôle</button>
+          <button type="button" aria-pressed="false" data-src="img/6j-macos-verre-sombre.png" data-cap="macOS Tahoe — Centre de contrôle sombre (Tahoe Night)">Verre (sombre)</button>
+          <button type="button" aria-pressed="false" data-src="img/6-macos.png" data-cap="macOS Tahoe — Bureau, barre transparente et dock verre">Bureau &amp; Dock</button>
+          <button type="button" aria-pressed="false" data-src="img/6k-macos-mission-control.png" data-cap="macOS Tahoe — Mission Control (Ctrl+Haut)">Mission Control</button>
+          <button type="button" aria-pressed="false" data-src="img/6a-macos-fichiers.png" data-cap="macOS Tahoe — Fichiers MacTahoe avec onglets">Fichiers</button>
+        </div>
+      </div>
+      <div class="vitrine-info">
         <h3>macOS Tahoe</h3>
-        <span class="ram">121,2 Mio PSS (session au repos)</span>
+        <span class="ram">120,8 Mio PSS · −8,6 % vs bêta 1</span>
         <ul>
-          <li><b>Barre de menus globale transparente</b> avec ombre de lisibilité, menu logo (avec Mises à jour) et <b>dock Liquid Glass</b> clair/sombre intégré</li>
-          <li><b>Centre de contrôle rust-glass</b> (clair lumineux &amp; sombre, curseurs volume/luminosité, énergie) sur GPU Vulkan avec repli Rofi</li>
-          <li><b>Spotlight intelligent hors ligne</b> (Super+Espace) : classement adaptatif, fichiers récents, calculs, couleurs, fuseaux, mots de passe, UUID</li>
-          <li><b>Mission Control</b> (Ctrl+Haut, bureaux &amp; fenêtres ouvertes), onglets Fichiers, disposition Ctrl+Cmd+flèches, boutons à gauche, Cmd+²</li>
-          <li>Icônes et thème MacTahoe en mode clair, sombre (avec fond nocturne <b>Tahoe Night</b>) ou <b>automatique</b></li>
+          <li><b>Spotlight natif C/GTK3 avec panneau d’aperçu en direct (14 Mo ouvert, 0 Kio repos)</b> : résultats groupés, calcul instantané, pastille couleur live, miniatures d’images &amp; extraits de fichiers, <b>zéro coin noir</b>, 100 % hors ligne.</li>
+          <li><b>Centre de contrôle rust-glass</b> : effets Liquid Glass clair lumineux &amp; sombre (Vulkan à la demande, titre <i>Centre de contrôle</i>), curseurs volume/luminosité, énergie et repli Rofi automatique.</li>
+          <li><b>Barre globale transparente &amp; Dock verre</b> : ombre de lisibilité, menu logo (avec <i>Mises à jour logicielles…</i>), dock Liquid Glass clair/sombre intégré et <b>Mission Control (Ctrl+Haut)</b>.</li>
+          <li><b>Thème MacTahoe clair, sombre (Tahoe Night) ou auto</b> : boutons à gauche, onglets Fichiers, disposition Ctrl+Cmd+flèches, Cmd+².</li>
         </ul>
       </div>
     </div>
 
     <div class="vitrine" role="tabpanel" id="p-expert" aria-labelledby="o-expert" hidden>
-      <img src="img/2-expert-activites.png" alt="Interface Expert de Lynx OS : vue Activités avec recherche d'applications" width="1920" height="1080" loading="lazy">
-      <div>
+      <div class="cadre-img">
+        <button type="button" class="zoom" data-zoom="img/2-expert-activites.png" data-cap="Expert — Vue Activités et recherche Qogir Dark">
+          <img id="img-expert" src="img/2-expert-activites.png" alt="Interface Expert de Lynx OS : vue Activités avec recherche d'applications" width="1920" height="1080" loading="lazy">
+        </button>
+        <div class="vues" data-cible="img-expert">
+          <button type="button" aria-pressed="true" data-src="img/2-expert-activites.png" data-cap="Expert — Vue Activités et recherche Qogir Dark">Activités</button>
+          <button type="button" aria-pressed="false" data-src="img/1-expert.png" data-cap="Expert — Bureau, dock Qogir Dark et moniteur léger">Dock &amp; Moniteur</button>
+          <button type="button" aria-pressed="false" data-src="img/2d-centre-expert.png" data-cap="Expert — Cockpit Centre Expert">Cockpit Expert</button>
+          <button type="button" aria-pressed="false" data-src="img/2c-expert-palette.png" data-cap="Expert — Palette de commandes (Super+Maj+P)">Palette</button>
+          <button type="button" aria-pressed="false" data-src="img/2b-expert-mosaique.png" data-cap="Expert — Mosaïque maître/pile (Super+T)">Mosaïque</button>
+          <button type="button" aria-pressed="false" data-src="img/2f-expert-grille.png" data-cap="Expert — Disposition en grille">Grille</button>
+        </div>
+      </div>
+      <div class="vitrine-info">
         <h3>Expert</h3>
-        <span class="ram">99,1 Mio PSS (session au repos)</span>
+        <span class="ram">99,0 Mio PSS · −4,4 % vs bêta 1</span>
         <ul>
-          <li>Barre du haut <b>Activités</b>, dock, icônes Qogir Dark, bureaux virtuels (Super+1…4) et <b>coins chauds opt-in</b> (341 Kio)</li>
-          <li><b>Palette universelle</b> (Super+Maj+P) : commandes, calculs/couleurs/fuseaux/mots de passe, fichiers récents, snippets (Super+Maj+K), routines TOML (Super+Maj+A)</li>
-          <li><b>Mosaïque, règles &amp; espaces</b> : Super+T, grille, règles TOML par application, sauvegarde d'espaces, terminal déroulant à profils <code>dev</code>/<code>cyber</code> (Super+²)</li>
-          <li><b>Cockpit Expert &amp; Assistant</b> : profils réseau Maison/Bureau/Public, sécurité en direct, conteneurs/VM (Podman, Distrobox, Quickemu, Kali), restauration fichier Btrfs</li>
-          <li><b>Outils Expert</b> en option : nmap, tshark, hashcat, sqlmap, gcc, Python, Node.js, PostgreSQL, QEMU, podman…</li>
+          <li><b>Poste power-user façon GNOME</b> : barre « Activités », dock, icônes Qogir Dark, 4 bureaux (Super+1…4) et <b>coins chauds C/Xlib opt-in</b> (343 Kio, ignore plein écran).</li>
+          <li><b>Palette universelle &amp; Spotlight</b> (Super+Maj+P) : calculs, conversions, couleurs, fuseaux, mots de passe, UUID, snippets TOML (Super+Maj+K), routines TOML (Super+Maj+A).</li>
+          <li><b>Mosaïque, règles &amp; terminal à profils</b> : Super+T, grille, règles TOML par appli, sauvegarde d’espaces, terminal déroulant Super+² avec profils <code>dev</code> / <code>cyber</code> et recherche d’historique.</li>
+          <li><b>Cockpit Expert &amp; outils optionnels</b> : profils réseau auto par SSID Wi-Fi, sécurité en direct, Podman/Distrobox/Quickemu/Kali, restauration fichier Btrfs.</li>
         </ul>
       </div>
     </div>
 
     <div class="vitrine" role="tabpanel" id="p-lite" aria-labelledby="o-lite" hidden>
-      <img src="img/8-lite-fenetre.png" alt="Interface Lite de Lynx OS : bureau Enlightenment minimal avec une fenêtre de fichiers" width="1920" height="1080" loading="lazy">
-      <div>
+      <div class="cadre-img">
+        <button type="button" class="zoom" data-zoom="img/8-lite-fenetre.png" data-cap="Lite — Enlightenment + Conflux avec Thunar">
+          <img id="img-lite" src="img/8-lite-fenetre.png" alt="Interface Lite de Lynx OS : bureau Enlightenment minimal avec une fenêtre de fichiers" width="1920" height="1080" loading="lazy">
+        </button>
+        <div class="vues" data-cible="img-lite">
+          <button type="button" aria-pressed="true" data-src="img/8-lite-fenetre.png" data-cap="Lite — Enlightenment + Conflux avec Thunar">Avec Thunar</button>
+          <button type="button" aria-pressed="false" data-src="img/7-lite.png" data-cap="Lite — Bureau Enlightenment au repos (74,7 Mio PSS)">Bureau au repos</button>
+        </div>
+      </div>
+      <div class="vitrine-info">
         <h3>Lite</h3>
-        <span class="ram">74,5 Mio PSS (session au repos)</span>
+        <span class="ram">74,7 Mio PSS · identité intacte</span>
         <ul>
-          <li><b>Enlightenment + Conflux</b> : léger, sans dock, identité préservée</li>
-          <li>Pour les très vieux PC et les petites configurations</li>
-          <li>Mêmes applications que les autres interfaces (Brave Origin, ArtCraft, Wine)</li>
+          <li><b>Enlightenment + Conflux</b> : ultra-léger, sans dock, identité graphique d’origine scrupuleusement préservée.</li>
+          <li><b>Conçue pour les PC anciens</b> : fonctionne même sur petites configurations avec zram zstd automatique.</li>
+          <li><b>Même socle complet</b> : Brave Origin, suite ArtCraft, Wine 32/64, instantanés Btrfs, pare-feu nftables et diagnostic hors ligne.</li>
         </ul>
       </div>
     </div>
@@ -237,109 +351,124 @@
 
 <section id="nouveautes">
   <div class="large">
-    <h2>Dans la version de développement</h2>
-    <p class="intro">Ces captures proviennent des sessions d’essai de Lynx OS. Sélectionne une image pour la voir en pleine taille.</p>
+    <h2>Captures réelles des nouveautés</h2>
+    <p class="intro">Toutes ces images proviennent directement de la validation automatisée (run <a href="https://github.com/Joss943/linxos/actions/runs/50513303336"><code>50513303336</code></a>). Clique sur n’importe quelle capture pour l’agrandir.</p>
     <div class="galerie">
-      <figure><a href="img/5f-windows-explorateur.png"><img src="img/5f-windows-explorateur.png" alt="Dossiers We10X dans le profil Windows" width="1920" height="1080" loading="lazy"></a>
-        <figcaption><b>Windows · We10X</b> · <a href="img/5p-windows-sombre.png">Voir le mode sombre</a></figcaption></figure>
-      <figure><a href="img/6a-macos-fichiers.png"><img src="img/6a-macos-fichiers.png" alt="Dossiers MacTahoe dans le profil macOS" width="1920" height="1080" loading="lazy"></a>
-        <figcaption><b>macOS · MacTahoe</b> · <a href="img/6g-macos-sombre.png">Voir le mode sombre</a></figcaption></figure>
-      <figure><a href="img/1-expert.png"><img src="img/1-expert.png" alt="Bureau Expert avec le dock et le moniteur" width="1920" height="1080" loading="lazy"></a>
-        <figcaption><b>Dock Expert</b> · Les icônes Qogir Dark accompagnent les logos des applications.</figcaption></figure>
-      <figure><a href="img/2c-expert-palette.png"><img src="img/2c-expert-palette.png" alt="Palette de commandes avec les icônes Qogir-Dark" width="1920" height="1080" loading="lazy"></a>
-        <figcaption><b>Palette Expert</b> · Utilise Super+Maj+P pour rechercher une commande.</figcaption></figure>
-      <figure><a href="img/5-windows-demarrer.png"><img src="img/5-windows-demarrer.png" alt="Le menu Démarrer avec Brave Origin et les trois applications ArtCraft" width="1920" height="1080" loading="lazy"></a>
-        <figcaption><b>Menu Démarrer</b> · Brave Origin et ArtCraft en première rangée · <a href="img/5q-windows-demarrer-sombre.png">Mode sombre</a></figcaption></figure>
-      <figure><a href="img/5d-windows-reglages-rapides.png"><img src="img/5d-windows-reglages-rapides.png" alt="Centre de réglages rapides Fluent natif sur le bureau Windows 11" width="1920" height="1080" loading="lazy"></a>
-        <figcaption><b>Réglages rapides Fluent (Win+A)</b> · C/GTK3 natif 3×3 + curseurs · <a href="img/5r-windows-reglages-sombre.png">Mode sombre Dark Bloom</a> · <a href="img/5t-windows-vue-taches.png">Vue des tâches Win+Tab</a> · <a href="img/5l-windows-dispositions.png">Snap Layouts Win+Z</a></figcaption></figure>
-      <figure><a href="img/5s-windows-notifications.png"><img src="img/5s-windows-notifications.png" alt="Centre de notifications et Calendrier Fluent natif C/GTK3 sur le bureau Windows 11" width="1920" height="1080" loading="lazy"></a>
-        <figcaption><b>Notifications &amp; Calendrier Fluent (Win+N)</b> · Deux cartes C/GTK3 natives · <a href="img/5u-windows-notifications-sombre.png">Mode sombre Dark Bloom</a></figcaption></figure>
-      <figure><a href="img/6b-macos-spotlight.png"><img src="img/6b-macos-spotlight.png" alt="Saisie du calcul 2*(3+4) dans Spotlight" width="1920" height="1080" loading="lazy"></a>
-        <figcaption><b>Intelligence locale hors ligne</b> · Calculs, %, couleurs, fuseaux, mots de passe, UUID et fichiers récents · <a href="img/6k-macos-mission-control.png">Mission Control</a> · <a href="img/6c-macos-menu-logo.png">Menu logo</a></figcaption></figure>
-      <figure><a href="img/6i-macos-verre.png"><img src="img/6i-macos-verre.png" alt="Centre de contrôle rust-glass dans le profil macOS" width="1920" height="1080" loading="lazy"></a>
-        <figcaption><b>Centre de contrôle rust-glass</b> · Vulkan à la demande avec curseurs · <a href="img/6j-macos-verre-sombre.png">Mode sombre</a></figcaption></figure>
-      <figure><a href="img/2b-expert-mosaique.png"><img src="img/2b-expert-mosaique.png" alt="Mosaïque de plusieurs fenêtres sous Expert" width="1920" height="1080" loading="lazy"></a>
-        <figcaption><b>Mosaïque &amp; grille</b> · Super+T (maître/pile) · <a href="img/2f-expert-grille.png">Disposition grille</a></figcaption></figure>
-      <figure><a href="img/2d-centre-expert.png"><img src="img/2d-centre-expert.png" alt="Cockpit Centre Expert" width="1920" height="1080" loading="lazy"></a>
-        <figcaption><b>Cockpit Expert</b> · Profils réseau, sécurité, conteneurs/VM, mises à jour et restauration fichier Btrfs.</figcaption></figure>
-      <figure><a href="img/wordcraft.png"><img src="img/wordcraft.png" alt="Page d’accueil de WordCraft" width="1920" height="1080" loading="lazy"></a>
-        <figcaption><b>WordCraft</b> · Commence un document à partir d’une page blanche ou d’un modèle.</figcaption></figure>
-      <figure><a href="img/gridcraft.png"><img src="img/gridcraft.png" alt="Fenêtre de lancement de GridCraft" width="1920" height="1080" loading="lazy"></a>
-        <figcaption><b>GridCraft</b> · Ouvre tes feuilles de calcul et tes fichiers CSV.</figcaption></figure>
-      <figure><a href="img/deckcraft.png"><img src="img/deckcraft.png" alt="Fenêtre de lancement de DeckCraft" width="1920" height="1080" loading="lazy"></a>
-        <figcaption><b>DeckCraft</b> · Prépare et présente tes diapositives.</figcaption></figure>
+      <figure><a class="vignette" href="img/5-windows-demarrer.png" data-zoom="img/5-windows-demarrer.png" data-cap="Menu Démarrer Windows 11 natif C/GTK3 (clair)"><img src="img/5-windows-demarrer.png" alt="Menu Démarrer Windows 11 natif C/GTK3 clair" width="1920" height="1080" loading="lazy"></a>
+        <figcaption><b>Menu Démarrer Windows 11 natif (C/GTK3)</b>14 Mo PSS ouvert, 0 Kio repos, Récents locaux, zéro coin noir.
+          <div class="liens-fig"><a href="img/5q-windows-demarrer-sombre.png" data-zoom="img/5q-windows-demarrer-sombre.png" data-cap="Menu Démarrer Windows 11 (sombre Dark Bloom)">Mode sombre</a><a href="img/5j-windows-recherche.png" data-zoom="img/5j-windows-recherche.png" data-cap="Recherche en direct dans le Menu Démarrer">Recherche</a><a href="img/5b-windows-toutes.png" data-zoom="img/5b-windows-toutes.png" data-cap="Toutes les applications">Toutes</a><a href="img/5c-windows-alimentation.png" data-zoom="img/5c-windows-alimentation.png" data-cap="Menu Alimentation Fluent">Alimentation</a></div>
+        </figcaption></figure>
+
+      <figure><a class="vignette" href="img/6b-macos-spotlight.png" data-zoom="img/6b-macos-spotlight.png" data-cap="Spotlight macOS Tahoe natif C/GTK3 avec aperçu en direct"><img src="img/6b-macos-spotlight.png" alt="Spotlight macOS Tahoe natif C/GTK3 avec panneau d'aperçu en direct" width="1920" height="1080" loading="lazy"></a>
+        <figcaption><b>Spotlight Tahoe natif + Aperçu en direct</b>14 Mo PSS, résultats groupés, calcul live, pastille couleur, 100 % hors ligne.
+          <div class="liens-fig"><a href="img/6l-macos-spotlight-sombre.png" data-zoom="img/6l-macos-spotlight-sombre.png" data-cap="Spotlight Tahoe sombre avec pastille couleur #38a3f0">Mode sombre + couleur</a><a href="img/6k-macos-mission-control.png" data-zoom="img/6k-macos-mission-control.png" data-cap="Mission Control macOS">Mission Control</a><a href="img/6c-macos-menu-logo.png" data-zoom="img/6c-macos-menu-logo.png" data-cap="Menu logo macOS">Menu logo</a></div>
+        </figcaption></figure>
+
+      <figure><a class="vignette" href="img/5s-windows-notifications.png" data-zoom="img/5s-windows-notifications.png" data-cap="Centre de notifications et Calendrier Fluent natif C/GTK3"><img src="img/5s-windows-notifications.png" alt="Centre de notifications et Calendrier Fluent natif C/GTK3" width="1920" height="1080" loading="lazy"></a>
+        <figcaption><b>Notifications &amp; Calendrier Fluent (Win+N)</b>Deux cartes C/GTK3 natives, Ne pas déranger et calendrier interactif (12 Mo PSS).
+          <div class="liens-fig"><a href="img/5u-windows-notifications-sombre.png" data-zoom="img/5u-windows-notifications-sombre.png" data-cap="Notifications & Calendrier Fluent sombre">Mode sombre</a><a href="img/5d-windows-reglages-rapides.png" data-zoom="img/5d-windows-reglages-rapides.png" data-cap="Réglages rapides Fluent clair (Win+A)">Réglages (clair)</a><a href="img/5r-windows-reglages-sombre.png" data-zoom="img/5r-windows-reglages-sombre.png" data-cap="Réglages rapides Fluent sombre">Réglages (sombre)</a></div>
+        </figcaption></figure>
+
+      <figure><a class="vignette" href="img/6i-macos-verre.png" data-zoom="img/6i-macos-verre.png" data-cap="Centre de contrôle Liquid Glass macOS (rust-glass)"><img src="img/6i-macos-verre.png" alt="Centre de contrôle Liquid Glass rust-glass dans le profil macOS" width="1920" height="1080" loading="lazy"></a>
+        <figcaption><b>Centre de contrôle Liquid Glass (rust-glass)</b>Rendu Vulkan à la demande avec curseurs volume/luminosité et repli Rofi.
+          <div class="liens-fig"><a href="img/6j-macos-verre-sombre.png" data-zoom="img/6j-macos-verre-sombre.png" data-cap="Centre de contrôle rust-glass sombre (Tahoe Night)">Mode sombre Tahoe Night</a><a href="img/6g-macos-sombre.png" data-zoom="img/6g-macos-sombre.png" data-cap="Fichiers macOS sombre">Fichiers sombre</a></div>
+        </figcaption></figure>
+
+      <figure><a class="vignette" href="img/2d-centre-expert.png" data-zoom="img/2d-centre-expert.png" data-cap="Cockpit Centre Expert"><img src="img/2d-centre-expert.png" alt="Cockpit Centre Expert" width="1920" height="1080" loading="lazy"></a>
+        <figcaption><b>Cockpit Expert, Mosaïque &amp; Coins chauds</b>Profils réseau par SSID, sécurité en direct, conteneurs/VM, restauration Btrfs.
+          <div class="liens-fig"><a href="img/2b-expert-mosaique.png" data-zoom="img/2b-expert-mosaique.png" data-cap="Mosaïque Expert (Super+T)">Mosaïque</a><a href="img/2f-expert-grille.png" data-zoom="img/2f-expert-grille.png" data-cap="Grille Expert">Grille</a><a href="img/2c-expert-palette.png" data-zoom="img/2c-expert-palette.png" data-cap="Palette Expert">Palette</a></div>
+        </figcaption></figure>
+
+      <figure><a class="vignette" href="img/wordcraft.png" data-zoom="img/wordcraft.png" data-cap="Suite ArtCraft : WordCraft"><img src="img/wordcraft.png" alt="Suite bureautique ArtCraft WordCraft" width="1920" height="1080" loading="lazy"></a>
+        <figcaption><b>Suite bureautique native ArtCraft</b>WordCraft, GridCraft et DeckCraft préinstallés sur les quatre interfaces.
+          <div class="liens-fig"><a href="img/gridcraft.png" data-zoom="img/gridcraft.png" data-cap="GridCraft (tableur)">GridCraft</a><a href="img/deckcraft.png" data-zoom="img/deckcraft.png" data-cap="DeckCraft (présentations)">DeckCraft</a><a href="img/5f-windows-explorateur.png" data-zoom="img/5f-windows-explorateur.png" data-cap="Explorateur We10X clair">Explorateur We10X</a></div>
+        </figcaption></figure>
     </div>
   </div>
 </section>
 
 <section id="legerete">
   <div class="large">
-    <h2>Léger, et mesuré</h2>
-    <p class="intro">Mémoire des processus de la session au repos. Chaque programme compte pour sa part des pages partagées (PSS).</p>
-    <div class="barres">
-      <div class="barre"><span class="nom">Lite</span><div class="piste"><div class="valeur" style="width:61%"></div></div><span class="mo">74,5 Mio</span></div>
-      <div class="barre"><span class="nom">Expert</span><div class="piste"><div class="valeur" style="width:82%"></div></div><span class="mo">99,1 Mio</span></div>
-      <div class="barre"><span class="nom">Windows 11</span><div class="piste"><div class="valeur" style="width:85%"></div></div><span class="mo">103,4 Mio</span></div>
-      <div class="barre"><span class="nom">macOS Tahoe</span><div class="piste"><div class="valeur" style="width:100%"></div></div><span class="mo">121,2 Mio</span></div>
+    <h2>Léger, rapide et mesuré</h2>
+    <p class="intro">Aucune estimation : les sessions graphiques au repos (PSS hors Xvfb) et les machines complètes dans QEMU (<code>free -m</code>) sont mesurées séparément à chaque évolution.</p>
+
+    <div class="perf-grid">
+      <div class="perf-box">
+        <h3>Sessions graphiques au repos (Xvfb, PSS)</h3>
+        <p class="sous">Somme précise des parts mémoire (PSS) hors serveur Xvfb — run <a href="https://github.com/Joss943/linxos/actions/runs/50513303336"><code>50513303336</code></a> (Vague 5).</p>
+        <div class="barres">
+          <div class="barre"><span class="nom">Lite</span><div class="piste"><div class="valeur" style="width:62%"></div></div><span class="mo">74,7 Mio <small>−3,9 %</small></span></div>
+          <div class="barre"><span class="nom">Expert</span><div class="piste"><div class="valeur" style="width:82%"></div></div><span class="mo">99,0 Mio <small>−4,4 %</small></span></div>
+          <div class="barre"><span class="nom">Windows 11</span><div class="piste"><div class="valeur" style="width:87%"></div></div><span class="mo">104,7 Mio <small>−17,7 %</small></span></div>
+          <div class="barre"><span class="nom">macOS Tahoe</span><div class="piste"><div class="valeur" style="width:100%"></div></div><span class="mo">120,8 Mio <small>−8,6 %</small></span></div>
+        </div>
+        <p class="sous" style="margin-top:18px;margin-bottom:0">Composants natifs C à la demande (<b>0 Kio au repos</b>) : Menu Démarrer <code>linxos-menu</code> <b>14 Mo</b> · Spotlight <code>linxos-spot</code> <b>14 Mo</b> · Réglages rapides &amp; Notifications <b>12 Mo</b> · Coins chauds <code>linxos-coins</code> <b>343 Kio</b> · Presse-papiers <code>linxos-clipd</code> <b>336 Kio</b>.</p>
+      </div>
+
+      <div class="perf-box">
+        <h3>Système complet installé dans QEMU</h3>
+        <p class="sous">Mémoire globale <code>free -m</code>, échange et démarrage — run <a href="https://github.com/Joss943/linxos/actions/runs/50515887773"><code>50515887773</code></a> (Vague 5).</p>
+        <table class="qemu-table">
+          <thead>
+            <tr><th>VM installée (session ouverte)</th><th style="text-align:right">RAM utilisée</th><th style="text-align:right">Swap</th><th style="text-align:right">Boot</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Windows 11 · UEFI 4 Gio <i>(picom actif)</i></td><td class="num">633 Mio</td><td class="num">0 Mio</td><td class="num">5,65 s*</td></tr>
+            <tr><td>Windows 11 · BIOS 1 Gio <i>(picom actif)</i></td><td class="num">413 Mio</td><td class="num">0 Mio</td><td class="num">5,99 s</td></tr>
+            <tr><td>macOS Tahoe · Chiffré LUKS2 3 Gio</td><td class="num">529 Mio</td><td class="num">0 Mio</td><td class="num">chiffré</td></tr>
+            <tr><td>Windows 11 · BIOS 384 Mio <i>(limite)</i></td><td class="num">196 Mio</td><td class="num">35 Mio</td><td class="num">5,15 s</td></tr>
+          </tbody>
+        </table>
+        <p class="sous" style="margin-top:14px;margin-bottom:0">*Record UEFI mesuré à <b>4,853 s</b> sur <a href="https://github.com/Joss943/linxos/actions/runs/50502334704"><code>50502334704</code></a>. Installation graphique <b>92 s</b>, chiffrée LUKS2 <b>60 s</b>, restauration Btrfs réelle et pare-feu <code>policy drop</code> vérifiés.</p>
+      </div>
     </div>
-    <p class="note">Mesure sous Xvfb, serveur graphique exclu (branche de développement, démarrage UEFI 4,853 s). Le système complet utilise davantage de mémoire. <a href="https://github.com/Joss943/linxos/actions/runs/50500246286">Consulter le test</a></p>
   </div>
 </section>
 
 <section id="atouts">
   <div class="large">
-    <h2>Tout l'essentiel, rien de trop</h2>
-    <p class="intro">Les applications et les outils de diagnostic sont disponibles dès l’installation.</p>
+    <h2>Tout l’essentiel, rien de superflu</h2>
+    <p class="intro">Pensée pour fonctionner hors ligne, durer sur le matériel existant et rester maîtrisable de bout en bout.</p>
     <div class="grille">
       <div class="carte">
         <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></div>
-        <h3>Sécurisé</h3>
-        <p>Pare-feu actif, AppArmor, noyau durci, DNS chiffré si disponible et mises à jour de sécurité configurables.</p>
+        <h3>Sécurité transparente</h3>
+        <p>Pare-feu <code>nftables</code> (refus par défaut), AppArmor, noyau durci, Secure Boot, chiffrement LUKS2, DNS-over-TLS Quad9, Snap bloqué et profils réseau automatiques par SSID Wi-Fi.</p>
+      </div>
+      <div class="carte">
+        <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></svg></div>
+        <h3>Intelligence locale hors ligne</h3>
+        <p>Calculs scientifiques, pourcentages, conversions d’unités/bases/couleurs CSS, 24 fuseaux horaires, mots de passe forts, UUID v4, snippets TOML et 96 émojis — sans cloud ni démon.</p>
+      </div>
+      <div class="carte">
+        <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></div>
+        <h3>Retour arrière Btrfs</h3>
+        <p>Instantané automatique avant chaque mise à jour et restauration fichier par fichier (<code>linxos-restaurer-fichier</code>) ou système complet depuis GRUB. Tes fichiers personnels ne bougent pas.</p>
+      </div>
+      <div class="carte">
+        <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></div>
+        <h3>Brave Origin &amp; Suite ArtCraft</h3>
+        <p>Navigateur Brave Origin, WordCraft (texte), GridCraft (tableur), DeckCraft (présentations), polices compatibles Office, Thunar à onglets, MPV et Mousepad inclus partout.</p>
+      </div>
+      <div class="carte">
+        <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 8h18M8 21h8"/></svg></div>
+        <h3>Windows, Jeux &amp; Matériel</h3>
+        <p>Wine 32/64 bits intégré (<code>linxos-exe</code> en Rust), NTFS, exFAT, MTP Android, GParted, assistant pilote NVIDIA + MOK, et Steam / Lutris / Heroic / Bottles au choix.</p>
+      </div>
+      <div class="carte">
+        <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0"/><circle cx="12" cy="19.5" r="1"/></svg></div>
+        <h3>Partage local QR &amp; Secours</h3>
+        <p>Partage de fichiers en local par QR code (clic droit Thunar), point d’accès Wi-Fi QR, créateur de clé USB de secours vérifiée et migration de profil chiffrable AES-256 sans cloud.</p>
+      </div>
+      <div class="carte">
+        <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 8L9 4l-3 8H2"/></svg></div>
+        <h3>Docteur &amp; Assistant Lynx</h3>
+        <p><code>linxos-docteur</code> vérifie boot, disque, SMART, son, Wi-Fi, batterie, sécurité et ports hors ligne ; export de rapport privé sans secrets et guide chroot intégré.</p>
       </div>
       <div class="carte">
         <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9S14.5 18.3 12 21c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg></div>
         <h3>22 langues, 23 claviers</h3>
-        <p>Choisis la langue et le clavier (AZERTY, QWERTY, QWERTZ, BÉPO…) dès le menu de démarrage.</p>
-      </div>
-      <div class="carte">
-        <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></div>
-        <h3>Suite ArtCraft</h3>
-        <p>WordCraft pour écrire, GridCraft pour calculer et DeckCraft pour présenter. Les trois applications ArtCraft sont incluses.</p>
-      </div>
-      <div class="carte">
-        <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></div>
-        <h3>Brave Origin</h3>
-        <p>Brave Origin ouvre les liens web dans les quatre interfaces.</p>
-      </div>
-      <div class="carte">
-        <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 8h18M8 21h8"/></svg></div>
-        <h3>Programmes Windows</h3>
-        <p>Wine intégré : double-clic sur un .exe ou un .msi. Bottles en option pour les jeux.</p>
-      </div>
-      <div class="carte">
-        <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="4"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M18 13h.01"/></svg></div>
-        <h3>Jeux</h3>
-        <p>Steam, Lutris et Heroic au choix au premier démarrage. Pilote NVIDIA proposé automatiquement.</p>
-      </div>
-      <div class="carte">
-        <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></div>
-        <h3>Retour arrière</h3>
-        <p>Un instantané du système avant chaque mise à jour : une mise à jour ratée s'annule depuis le menu de démarrage. Tes fichiers ne bougent pas.</p>
-      </div>
-      <div class="carte">
-        <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 8L9 4l-3 8H2"/></svg></div>
-        <h3>Diagnostic et entretien</h3>
-        <p>Vérifie le son, le Wi-Fi et la batterie hors ligne avec <code>linxos-docteur --etat</code>. Exporte un rapport privé sans adresse réseau.</p>
-      </div>
-      <div class="carte">
-        <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0"/><circle cx="12" cy="19.5" r="1"/></svg></div>
-        <h3>Partage de connexion</h3>
-        <p>Le Wi-Fi du PC devient un point d'accès : le téléphone s'y connecte en scannant un QR code.</p>
-      </div>
-      <div class="carte">
-        <div class="pastille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4M17 12h4M3 6h18M3 18h18"/><rect x="8" y="9" width="8" height="6" rx="1"/></svg></div>
-        <h3>Transfert depuis Windows</h3>
-        <p>Documents, images, favoris et fond d'écran récupérés depuis l'ancien Windows du PC, sans rien y modifier.</p>
+        <p>Langue et clavier (AZERTY, QWERTY, QWERTZ, BÉPO…) choisis séparément dès la clé USB. Transfert des documents Windows existants sans rien modifier.</p>
       </div>
     </div>
   </div>
@@ -348,31 +477,50 @@
 <section id="installer">
   <div class="large">
     <h2>Installer en trois étapes</h2>
-    <p class="intro">Sauvegarde tes fichiers avant de commencer. Tu peux aussi essayer l’ISO dans une machine virtuelle.</p>
+    <p class="intro">Sauvegarde tes fichiers avant de commencer. Tu peux aussi tester l’ISO dans une machine virtuelle (QEMU, VirtualBox ou VMware).</p>
     <div class="etapes">
-      <div class="carte"><h3>Télécharger</h3><p>Télécharge le fichier ISO (direct ou <code>.torrent</code>) et vérifie son empreinte SHA-256 sur la <a href="https://github.com/Joss943/linxos/releases/tag/0.5.0-beta.2">page de la bêta 2</a>.</p></div>
-      <div class="carte"><h3>Écrire la clé USB</h3><p>Avec <a href="https://rufus.ie">Rufus</a>, <a href="https://etcher.balena.io">Balena Etcher</a> ou GNOME Disques.</p></div>
-      <div class="carte"><h3>Démarrer sur la clé</h3><p>L’installateur s’ouvre directement. Sauvegarde tes fichiers avant de sélectionner un disque et de confirmer l’installation.</p></div>
+      <div class="carte"><h3>Télécharger</h3><p>Récupère l’ISO mono-fichier (direct ou <code>.torrent</code> WebSeed) et contrôle son empreinte SHA-256 sur la <a href="https://github.com/Joss943/linxos/releases/tag/0.5.0-beta.2">page de la bêta 2</a>.</p></div>
+      <div class="carte"><h3>Écrire la clé USB</h3><p>Avec <a href="https://rufus.ie">Rufus</a>, <a href="https://etcher.balena.io">Balena Etcher</a>, GNOME Disques ou <code>linxos-cle-secours</code>.</p></div>
+      <div class="carte"><h3>Démarrer sur la clé</h3><p>L’installateur s’ouvre directement sans compte intermédiaire : choisis ton disque, ton interface et ton compte ; le système s’installe hors ligne en ~90 secondes.</p></div>
     </div>
   </div>
 </section>
 
 <section id="depot">
   <div class="large depot">
-    <h2>Mises à jour</h2>
-    <p class="intro">Debian et Lynx OS utilisent leurs dépôts APT. Brave Origin dispose de son propre dépôt. Les versions ArtCraft intégrées à cette image sont à mettre à jour séparément.</p>
+    <h2>Mises à jour &amp; Dépôt APT</h2>
+    <p class="intro">Debian 13 Trixie, Brave Origin et les paquets Lynx OS reçoivent leurs mises à jour via APT signé avec instantané Btrfs automatique avant chaque mise à niveau.</p>
+    <div class="depot-card">
+      <p><strong>Dépôt officiel Lynx OS :</strong> <code>https://joss943.github.io/linxos/</code> (suite <code>trixie</code>, composant <code>main</code>, signé GPG).</p>
+      <p><strong>Dernière publication du dépôt :</strong> <code>@VERSION@</code> — @PAQUETS@</p>
+      <p>Les paquets <code>linxos-base</code>, <code>linxos-desktop</code>, <code>linxos-tools</code>, <code>linxos-interfaces</code> et <code>linxos-expert</code> sont testés automatiquement (installation + désinstallation propre) avant publication.</p>
+    </div>
   </div>
 </section>
 
 <footer>
   <div class="large">
-    <span>Lynx OS · logiciel libre sous licence GNU GPL v3</span>
-    <a href="https://github.com/Joss943/linxos">github.com/Joss943/linxos</a>
+    <span>Lynx OS · logiciel libre sous licence GNU GPL v3 · aucune télémétrie</span>
+    <div class="liens">
+      <a href="https://github.com/Joss943/linxos">Code source</a>
+      <a href="https://github.com/Joss943/linxos/tree/review">Branche review</a>
+      <a href="https://github.com/Joss943/linxos/releases">Téléchargements</a>
+      <a href="https://github.com/Joss943/linxos/blob/review/AUDIT.md">Audit RAM</a>
+      <a href="https://github.com/Joss943/linxos/blob/review/BILAN.md">Bilan</a>
+    </div>
   </div>
 </footer>
 
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Aperçu plein écran">
+  <button type="button" class="lightbox-fermer" id="lb-fermer">Fermer (Échap)</button>
+  <div>
+    <img id="lb-img" src="" alt="">
+    <p class="lightbox-cap" id="lb-cap"></p>
+  </div>
+</div>
+
 <script>
-  // Onglets des interfaces (flèches gauche/droite au clavier)
+  // Onglets des 4 interfaces (clavier gauche/droite)
   const onglets = [...document.querySelectorAll('[role="tab"]')];
   function choisir(o) {
     onglets.forEach(x => {
@@ -391,6 +539,47 @@
       choisir(s); s.focus();
     });
   });
+
+  // Sous-vues interactives par interface
+  document.querySelectorAll('.vues').forEach(grp => {
+    const img = document.getElementById(grp.dataset.cible);
+    const zoomBtn = img.closest('button.zoom');
+    const btns = [...grp.querySelectorAll('button')];
+    btns.forEach(b => {
+      b.addEventListener('click', () => {
+        btns.forEach(x => x.setAttribute('aria-pressed', x === b));
+        img.src = b.dataset.src;
+        img.alt = b.dataset.cap;
+        if (zoomBtn) {
+          zoomBtn.dataset.zoom = b.dataset.src;
+          zoomBtn.dataset.cap = b.dataset.cap;
+        }
+      });
+    });
+  });
+
+  // Lightbox plein écran
+  const lb = document.getElementById('lightbox');
+  const lbImg = document.getElementById('lb-img');
+  const lbCap = document.getElementById('lb-cap');
+  const lbClose = document.getElementById('lb-fermer');
+  function ouvrirLb(src, cap) {
+    lbImg.src = src;
+    lbImg.alt = cap || '';
+    lbCap.textContent = cap || '';
+    lb.hidden = false;
+    lbClose.focus();
+  }
+  function fermerLb() { lb.hidden = true; lbImg.src = ''; }
+  document.querySelectorAll('[data-zoom]').forEach(el => {
+    el.addEventListener('click', e => {
+      e.preventDefault();
+      ouvrirLb(el.dataset.zoom, el.dataset.cap);
+    });
+  });
+  lbClose.addEventListener('click', fermerLb);
+  lb.addEventListener('click', e => { if (e.target === lb) fermerLb(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !lb.hidden) fermerLb(); });
 </script>
 </body>
 </html>

@@ -1,6 +1,13 @@
 # Notes de version
 
-## Non publié (branche `review` — Vagues 3 & 4, `f62a648`) · 19 décembre 2026
+## Non publié (branche `review` — Vagues 3, 4 & 5, `9b38368`) · 19 décembre 2026
+
+### Menus natifs C/GTK3 et refonte site — Vague 5 (0 Kio au repos, +0 octet ISO)
+
+- **Menu Démarrer Windows 11 natif C/GTK3 (`linxos-menu`, 14 Mo PSS ouvert, 0 Kio repos, zéro coin noir)** : barre de recherche Fluent avec filtrage et calcul/conversions en direct, grille **Épinglé 6×3** (libellés propres sur 2 lignes), section **Récents · 100 % local** (zéro pub), bascule interne *Toutes les applications* (`Alt+2`), menu *Alimentation* Fluent (`Alt+1`), pied compte + Paramètres + Alimentation, repli `--rofi` préservé.
+- **Spotlight macOS Tahoe natif C/GTK3 avec panneau d’aperçu en direct (`linxos-spot`, 14 Mo PSS ouvert, 0 Kio repos, zéro coin noir)** : résultats groupés (`CALCUL & CONVERSION`, `APPLICATIONS`, `FICHIERS LOCAUX`, préfixes Raycast), **panneau d’aperçu latéral en direct** (résultat géant + pastille couleur CSS `#hex` live, icône 64 px d’application, miniatures images & extraits texte + taille/date pour les fichiers), titre **`Spotlight`** dans la barre globale macOS (`StartupWMClass=linxos-spot`), repli `--rofi` préservé.
+- **Site vitrine interactif (`web/index.html`) et fiabilisation workflows** : refonte complète du site (sélecteur interactif de vues clair/sombre par interface, lightbox plein écran, tableau de performances Xvfb + QEMU mesurées, carte dépôt APT), migration de `depot.yml` sur miroir ECR avec cache Rust et ouverture d’`iso.yml` aux branches `sprint-*`.
+- **Validations Vague 5 (`50513303336`, `50513327160`, `50515887773`)** : Expert **99,0 Mio**, Windows 11 **104,7 Mio** (−17,7 %), macOS Tahoe **120,8 Mio** (−8,6 %), Lite **74,7 Mio** ; QEMU UEFI 4 Gio **633 Mio / 0 swap** (`picom` actif), **record BIOS 1 Gio `413 Mio / 0 swap`**, **BIOS 384 Mio session ouverte `196 Mio` (`35 Mio` swap vs `82 Mio`)**, macOS chiffré **529 Mio**, installation graphique **92 s** / chiffrée **60 s**, ISO inchangée à **`2 059 567 104` octets** (**1,918 Gio**).
 
 ### Nouveautés et finitions Vague 4 (0 Mio au repos)
 

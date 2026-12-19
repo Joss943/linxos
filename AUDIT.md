@@ -293,3 +293,38 @@ Observations clés sur `50502334704` :
 - **Nouveau record mémoire Windows UEFI 4 Gio à `625 Mio utilisés`** (`picom` actif) : **−54 Mio utilisés** par rapport à `0.5.0-beta.1` (`679 Mio` sans `picom`), avec `0 Mio` d’échange.
 - **Session macOS chiffrée 3 Gio à `529 Mio utilisés`** : **−20 Mio utilisés** et **−38,0 Mio PSS graphique** par rapport à `0.5.0-beta.1` (`549 Mio` / `272,5 Mio`), `0 Mio` d’échange.
 - **Windows 11 au repos sous Xvfb à `103,4 Mio`** : **−23,8 Mio (−18,7 %)** par rapport à `0.5.0-beta.1` (`127,2 Mio`).
+
+## Vague 5 — Menu Démarrer Windows 11 & Spotlight macOS Tahoe natifs C/GTK3 avec aperçu en direct (`9b38368`)
+
+Validations complètes sur `sprint-v5` (fusionnée dans `review`) :
+- **Aperçu Xvfb des quatre profils** : [`50513303336`](https://github.com/Joss943/linxos/actions/runs/50513303336) (16 min 45 s, vert) — inclut les mesures et captures du nouveau **Menu Démarrer Windows 11 natif C/GTK3 (`linxos-menu`, 14 Mo PSS, `670 px`, zéro coin noir)** en mode clair (`5`), sombre Dark Bloom (`5q`), recherche + lancement (`5j`), toutes les apps (`5b`) et alimentation Fluent (`5c`), ainsi que du nouveau **Spotlight macOS Tahoe natif C/GTK3 avec panneau d’aperçu en direct (`linxos-spot`, 14 Mo PSS, `700 px`, titre `Spotlight`, zéro coin noir)** sur calcul `2*(3+4) = 14` (`6b`) et conversion couleur `#38a3f0 in rgb` avec pastille live en mode sombre (`6l`).
+- **Construction ISO `zstd` niveau 19 + `.torrent`** : [`50513327160`](https://github.com/Joss943/linxos/actions/runs/50513327160) (22 min 23 s, vert) — **`2 059 567 104` octets** (1,918 Gio, **+0 octet** vs Vagues 3 & 4 malgré les deux nouveaux binaires C natifs, toujours `< 2 Gio` pour téléchargement direct + WebSeed `.torrent`). SHA-256 ISO `60877697b7b5d43074892038d9fa45bd181fa02e8c2ccf3812592ff5847c867e`, `.torrent` SHA-256 `33198b498a391d1e55a089ce72c4b7097c2ffd4b9b9cf218f415d7ffa89bb0af`, `btih=e44a72324fa0ccc04f685ca5a87dfdc6d6e65ea4` (983 pièces de 2 Mio).
+- **Batterie QEMU complète** : [`50515887773`](https://github.com/Joss943/linxos/actions/runs/50515887773) (22 min 40 s, vert) — installation graphique **92 s**, installation chiffrée **60 s**, **record BIOS 1 Gio session ouverte à `413 Mio` (`0 Mio` swap, `picom` actif)**, session **BIOS 384 Mio ouverte à `196 Mio` (`35 Mio` swap vs `82 Mio` en bêta 1)**, restauration Btrfs réelle (`LYNX_SNAPSHOT_BOOT_OK`, `LYNX_DIAGNOSTIC_OK`, `LYNX_RESTAURATION_OK`), pare-feu `policy drop`, AppArmor actif, Brave Origin `159.1.101.63`.
+
+### Sessions Xvfb au repos (hors Xvfb, `50513303336`)
+
+| Interface | 0.5.0-beta.1 (`49423962575`) | Vague 4 (`50500246286`) | Vague 5 (`50513303336`) | Avec Xvfb | Écart vs bêta 1 |
+|---|---:|---:|---:|---:|---:|
+| Expert | 106 076 Kio (103,6 Mio) | 101 444 Kio (99,1 Mio) | **101 423 Kio (99,0 Mio)** | 194 834 Kio | **−4,6 Mio (−4,4 %)** |
+| Windows 11 | 130 281 Kio (127,2 Mio) | 105 925 Kio (103,4 Mio) | **107 233 Kio (104,7 Mio)** | 201 771 Kio | **−22,5 Mio (−17,7 %)** |
+| macOS Tahoe | 135 393 Kio (132,2 Mio) | 124 102 Kio (121,2 Mio) | **123 728 Kio (120,8 Mio)** | 218 127 Kio | **−11,4 Mio (−8,6 %)** |
+| Lite | 79 564 Kio (77,7 Mio) | 76 325 Kio (74,5 Mio) | **76 449 Kio (74,7 Mio)** | 145 270 Kio | **−3,0 Mio (−3,9 %)** |
+
+Mesures complémentaires (`50513303336`) :
+- Menu Démarrer Windows 11 natif C/GTK3 (`linxos-menu`) : **0 Kio au repos**, **14 Mo PSS** ouvert (`670 px`, zéro coin noir).
+- Spotlight macOS Tahoe natif C/GTK3 avec aperçu latéral (`linxos-spot`) : **0 Kio au repos**, **14 Mo PSS** ouvert (`700 px`, zéro coin noir).
+- Réglages rapides (`linxos-rapide`, `440 px`) et Centre de notifications + Calendrier (`linxos-rapide --notifications`, `404 px`) : **0 Kio au repos**, **12 Mo PSS** ouvert.
+- Coins chauds Expert (`linxos-coins`, opt-in) : **343 Kio PSS** ; `linxos-clipd` (opt-in) : **336 Kio PSS** ; `linxos-notifyd` : **0 Kio repos / 3 657 Kio actif** ; `rust-glass` (Vulkan logiciel) : **136 Mo PSS** ; `greeter` : **66–67 Mo PSS**.
+
+### Système installé dans QEMU (`50515887773`)
+
+| VM et état | RAM utilisée / disponible (Mio) | Échange (Mio) | PSS socle (Kio) | PSS graphique (Kio) | Total programmes (Mio) | Démarrage |
+|---|---:|---:|---:|---:|---:|---:|
+| Windows UEFI 4 Gio — Connexion | **540** / 3 375 | 0 | 52 893 | **139 569** | **187** | 5,654 s *(4,853 s sur `50502334704`)* |
+| Windows UEFI 4 Gio — Session *(picom actif)* | **633** / 3 282 | 0 | 55 081 | **232 051** | **280** | — |
+| Windows BIOS 1 Gio — Connexion | **340** / 626 | 0 | 52 745 | **139 350** | **187** | 5,995 s *(5,169 s sur `50502334704`)* |
+| Windows BIOS 1 Gio — Session *(picom actif)* | **413** / 553 | **0** | 54 427 | **230 890** | **278** | — |
+| Windows BIOS 384 Mio — Connexion | **159** / 178 | 21 | 31 675 | **105 180** | **133** | **5,147 s** *(4,777 s sur `50502334704`)* |
+| Windows BIOS 384 Mio — Session *(picom coupé)* | **196** / 141 | **35** *(−47)* | 20 146 | **114 574** | **131** | — |
+| macOS chiffré 3 Gio — Connexion | **505** / 2 473 | 0 | 56 515 | **219 483** | **269** | 46,230 s *(saisie incluse)* |
+| macOS chiffré 3 Gio — Session | **529** / 2 449 | 0 | 57 596 | **235 187** | **285** | — |
