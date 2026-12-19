@@ -18,3 +18,4 @@ shim-signed
 efibootmgr
 os-prober
 squashfs-tools
+eject

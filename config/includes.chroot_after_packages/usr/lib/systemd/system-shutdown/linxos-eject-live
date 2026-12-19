@@ -1,0 +1,14 @@
+#!/bin/sh
+# Lynx OS (clé USB / ISO live) : à l'arrêt après une installation réussie,
+# éjecte automatiquement le lecteur optique/ISO virtuelle (VirtualBox, VMware, QEMU)
+# pour éviter que l'ordinateur ne redémarre sur l'installateur.
+grep -qw 'boot=live' /proc/cmdline || exit 0
+[ -f /run/linxos-installe-ok ] || exit 0
+for dev in /dev/sr0 /dev/sr1 /dev/cdrom; do
+  [ -b "$dev" ] && eject -m "$dev" 2>/dev/null || true
+done
+if ! grep -qw 'console=ttyS0' /proc/cmdline && [ -w /dev/tty1 ]; then
+  printf '\n\n  Lynx OS est installe. Retire la cle USB si elle est encore branchee.\n  Redemarrage imminent...\n\n' > /dev/tty1 2>/dev/null || true
+  sleep 4
+fi
+exit 0

@@ -129,3 +129,7 @@ label live-@FLAVOUR@-failsafe
 	linux @LINUX@
 	initrd @INITRD@
 	append @APPEND_LIVE_FAILSAFE@ locales=fr_FR.UTF-8 keyboard-layouts=fr
+
+label localboot
+	menu label Demarrer depuis le disque dur (systeme deja installe)
+	localboot 0x80

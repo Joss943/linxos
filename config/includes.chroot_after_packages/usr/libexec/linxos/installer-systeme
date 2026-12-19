@@ -257,14 +257,29 @@ dans useradd -m -s /bin/bash -c "$NOM" -G "${GROUPES#,}" "$IDENT"
 printf '%s:%s\n' "$IDENT" "$MDP" | dans chpasswd
 MDP=""
 dans passwd -l root >/dev/null || true
-# Interface choisie : appliquée dès la première ouverture de session
+# Interface choisie : pré-appliquée avant même la première connexion (évite tout flash GNOME
+# et empêche les anciennes migrations session-init d'écraser Super_L)
 H="$T/home/$IDENT"
 mkdir -p "$H/.config/linxos"
-touch "$H/.config/linxos/interface-ok"
+touch "$H/.config/linxos/interface-ok" \
+      "$H/.config/linxos/session-v2" "$H/.config/linxos/session-v4" \
+      "$H/.config/linxos/session-v5" "$H/.config/linxos/session-v7" \
+      "$H/.config/linxos/icones-qogir-we10x"
+echo "$INTERFACE" > "$H/.config/linxos/interface"
 if [ "$INTERFACE" = lite ]; then
-  echo lite > "$H/.config/linxos/interface"; SESSION=linxos-lite
+  SESSION=linxos-lite
 else
-  echo "$INTERFACE" > "$H/.config/linxos/interface-a-appliquer"; SESSION=xfce
+  echo "$INTERFACE" > "$H/.config/linxos/interface-a-appliquer"
+  SESSION=xfce
+  # Pré-copier la barre exacte du profil choisi pour démarrer directement sur la bonne interface
+  SRC_IF="$T/usr/share/linxos/interfaces/$INTERFACE"
+  if [ -d "$SRC_IF" ]; then
+    mkdir -p "$H/.config/xfce4/xfconf/xfce-perchannel-xml" "$H/.config/xfce4/panel"
+    [ -f "$SRC_IF/xfce4-panel.xml" ] && cp -a "$SRC_IF/xfce4-panel.xml" "$H/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
+    for f in "$SRC_IF"/launcher-* "$SRC_IF"/docklike-*.rc; do
+      [ -e "$f" ] && cp -a "$f" "$H/.config/xfce4/panel/"
+    done
+  fi
 fi
 printf '[Desktop]\nSession=%s\n' "$SESSION" > "$H/.dmrc"
 # Écran de connexion au style de l'interface (lu par le greeter, compte « lightdm »)
@@ -288,6 +303,8 @@ fi
 etape 86 "Retrait des outils de la clé USB…"
 rm -f "$T/etc/systemd/system/linxos-installation.service" \
       "$T/etc/systemd/system/graphical.target.wants/linxos-installation.service" \
+      "$T/etc/systemd/system/multi-user.target.wants/linxos-installation.service" \
+      "$T/usr/lib/systemd/system-shutdown/linxos-eject-live" \
       "$T/usr/share/applications/linxos-installateur.desktop" \
       "$T/usr/libexec/linxos/installateur" "$T/usr/libexec/linxos/session-installation" \
       "$T/usr/libexec/linxos/installer-systeme"

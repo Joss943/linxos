@@ -40,7 +40,7 @@ systemctl disable blueman-mechanism.service 2>/dev/null || true   # démarré à
 systemctl disable unattended-upgrades.service 2>/dev/null || true
 printf 'Unattended-Upgrade::MinimalSteps "true";\n' > /etc/apt/apt.conf.d/52-linxos-etapes
 chmod 755 /usr/libexec/linxos/sonde-memoire /usr/libexec/linxos/x-sans-glamor
-chmod 755 /usr/libexec/linxos/installateur /usr/libexec/linxos/installer-systeme /usr/libexec/linxos/session-installation
+chmod 755 /usr/libexec/linxos/installateur /usr/libexec/linxos/installer-systeme /usr/libexec/linxos/session-installation /usr/lib/systemd/system-shutdown/linxos-eject-live
 
 # --- Services : le strict minimum au démarrage ---
 systemctl enable power-profiles-daemon.service systemd-oomd.service

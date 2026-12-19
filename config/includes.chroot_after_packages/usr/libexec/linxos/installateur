@@ -206,6 +206,7 @@ class Installateur(Gtk.Window):
                   "nom": "", "ident": "", "machine": "", "mdp": "", "auto": False,
                   "maj": True, "perf": self.ram < 2.5}
         self.installation = False
+        self.installe = False
 
         racine = Gtk.Box()
         self.add(racine)
@@ -362,20 +363,39 @@ class Installateur(Gtk.Window):
             return
         self.aller(self.i + 1)
 
+    def quitter_systeme(self, action):
+        # Éjecter un éventuel lecteur optique / ISO virtuelle (VirtualBox, VMware, QEMU)
+        # afin que la machine redémarre bien sur le système installé et non sur l'ISO.
+        if self.installe:
+            for dev in ("/dev/sr0", "/dev/sr1", "/dev/cdrom"):
+                if os.path.exists(dev):
+                    try:
+                        subprocess.run(["eject", "-m", dev], timeout=3, capture_output=True)
+                    except Exception:
+                        pass
+        subprocess.Popen(["systemctl", action])
+
     def fermer(self, *_):
         if self.installation:
             return True
-        d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION,
-                              text="Quitter l'installation ?")
-        d.format_secondary_text("Rien n'a été modifié sur ton ordinateur.")
-        d.add_buttons("Éteindre", 1, "Redémarrer", 2, "Revenir à l'installation", 0)
-        d.set_default_response(0)
+        if self.installe:
+            d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.INFO,
+                                  text="Lynx OS est installé")
+            d.format_secondary_text("Retire la clé USB (ou l'image ISO), puis redémarre ou éteins l'ordinateur.")
+            d.add_buttons("Éteindre", 1, "Redémarrer maintenant", 2, "Annuler", 0)
+            d.set_default_response(2)
+        else:
+            d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION,
+                                  text="Quitter l'installation ?")
+            d.format_secondary_text("Rien n'a été modifié sur ton ordinateur.")
+            d.add_buttons("Éteindre", 1, "Redémarrer", 2, "Revenir à l'installation", 0)
+            d.set_default_response(0)
         r = d.run()
         d.destroy()
         if r == 1:
-            subprocess.Popen(["systemctl", "poweroff"])
+            self.quitter_systeme("poweroff")
         elif r == 2:
-            subprocess.Popen(["systemctl", "reboot"])
+            self.quitter_systeme("reboot")
         return True
 
     # ------------------------------------------------------------ 1. Bienvenue
@@ -905,6 +925,7 @@ class Installateur(Gtk.Window):
 
     def termine(self, rc):
         self.installation = False
+        self.installe = False
         try:  # trace dans le journal du noyau (suivie par le test automatique)
             with open("/dev/kmsg", "w") as k:
                 k.write(f"linxos-installateur: installation terminee rc={rc}\n")
@@ -915,8 +936,14 @@ class Installateur(Gtk.Window):
         sous = b.get_children()[1]
         self.w_diapos.hide()
         if rc == 0:
+            self.installe = True
+            try:
+                with open("/run/linxos-installe-ok", "w") as f:
+                    f.write("1\n")
+            except Exception:
+                pass
             titre.set_text("Lynx OS est installé !")
-            sous.set_text("Retire la clé USB, puis redémarre l'ordinateur.")
+            sous.set_text("Retire la clé USB (ou laisse le lecteur virtuel s'éjecter), puis redémarre l'ordinateur.")
             self.w_barre.set_fraction(1)
             self.w_etape.set_text("Terminé.")
             self.libelles[-1].get_style_context().add_class("faite")
@@ -935,9 +962,9 @@ class Installateur(Gtk.Window):
             b.reorder_child(sw, 2)
             sw.show_all()
         be = Gtk.Button(label="Éteindre")
-        be.connect("clicked", lambda *_: subprocess.Popen(["systemctl", "poweroff"]))
+        be.connect("clicked", lambda *_: self.quitter_systeme("poweroff"))
         br = self.classe(Gtk.Button(label="Redémarrer maintenant"), "suivant")
-        br.connect("clicked", lambda *_: subprocess.Popen(["systemctl", "reboot"]))
+        br.connect("clicked", lambda *_: self.quitter_systeme("reboot"))
         self.w_fin.pack_start(be, False, False, 0)
         self.w_fin.pack_start(br, False, False, 0)
         self.w_fin.show_all()
