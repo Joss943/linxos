@@ -4,4 +4,5 @@ Name=Spotlight
 Comment=Rechercher une application
 Exec=/usr/bin/linxos-spotlight
 Icon=system-search-symbolic
+StartupWMClass=linxos-spot
 NoDisplay=true

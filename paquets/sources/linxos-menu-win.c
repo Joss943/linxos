@@ -454,7 +454,16 @@ static void ajouter_ligne_recherche(int type, int app_idx, const char *icone, co
     gtk_box_pack_start(GTK_BOX(vb), lt, FALSE, FALSE, 0);
 
     if (sous && *sous) {
-        GtkWidget *ls = gtk_label_new(sous);
+        char propre[160];
+        snprintf(propre, sizeof propre, "%s", sous);
+        char *semi = strchr(propre, ';');
+        if (semi) {
+            /* Couper la liste brute de mots-clés .desktop pour garder un sous-titre lisible */
+            while (semi > propre && semi[-1] != ' ') semi--;
+            if (semi > propre + 3) *semi = '\0';
+            else snprintf(propre, sizeof propre, "%s", g_fr ? "Application" : "Application");
+        }
+        GtkWidget *ls = gtk_label_new(propre);
         gtk_label_set_xalign(GTK_LABEL(ls), 0.0);
         gtk_label_set_ellipsize(GTK_LABEL(ls), PANGO_ELLIPSIZE_END);
         gtk_style_context_add_class(gtk_widget_get_style_context(ls), "res-sous");

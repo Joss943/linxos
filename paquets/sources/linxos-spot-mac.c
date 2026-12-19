@@ -579,7 +579,15 @@ static GtkWidget *ajouter_item(int type, int app_idx, const char *icone, const c
     gtk_box_pack_start(GTK_BOX(vb), lt, FALSE, FALSE, 0);
 
     if (sous && *sous) {
-        GtkWidget *ls = gtk_label_new(sous);
+        char propre[160];
+        snprintf(propre, sizeof propre, "%s", sous);
+        char *semi = strchr(propre, ';');
+        if (semi) {
+            while (semi > propre && semi[-1] != ' ') semi--;
+            if (semi > propre + 3) *semi = '\0';
+            else snprintf(propre, sizeof propre, "Application");
+        }
+        GtkWidget *ls = gtk_label_new(propre);
         gtk_label_set_xalign(GTK_LABEL(ls), 0.0);
         gtk_label_set_ellipsize(GTK_LABEL(ls), PANGO_ELLIPSIZE_END);
         gtk_style_context_add_class(gtk_widget_get_style_context(ls), "row-sous");
@@ -895,8 +903,10 @@ static void placer_haut_centre(GtkWidget *win) {
     if (geo.width <= 0 || geo.height <= 0) gdk_monitor_get_geometry(mon, &geo);
     int w = 0, h = 0;
     gtk_window_get_size(GTK_WINDOW(win), &w, &h);
+    if (w < 700) w = 700;
+    if (h < 446) h = 446;
     int x = geo.x + (geo.width - w) / 2;
-    int y = geo.y + (int)(geo.height * 0.17);
+    int y = geo.y + (int)(geo.height * 0.19);
     if (x < geo.x + 8) x = geo.x + 8;
     if (y + h > geo.y + geo.height - 16) y = geo.y + geo.height - h - 16;
     if (y < geo.y + 12) y = geo.y + 12;
@@ -904,10 +914,17 @@ static void placer_haut_centre(GtkWidget *win) {
     malloc_trim(0);
 }
 
+static gboolean recentrer_differe(gpointer data) {
+    GtkWidget *win = GTK_WIDGET(data);
+    if (win && gtk_widget_get_visible(win)) placer_haut_centre(win);
+    return G_SOURCE_REMOVE;
+}
+
 static gboolean sur_map(GtkWidget *win, GdkEvent *ev, gpointer data) {
     (void)ev;
     (void)data;
     placer_haut_centre(win);
+    g_timeout_add(40, recentrer_differe, win);
     gtk_window_present(GTK_WINDOW(win));
     if (g_entry) gtk_widget_grab_focus(g_entry);
     return FALSE;
@@ -917,7 +934,7 @@ static void appliquer_css(int sombre) {
     const char *css = sombre
         ? "window.spot { background-color: #1e1f26; color: #f4f5fa; font-family: Inter, sans-serif; }\n"
           "window.spot.compose { background-color: transparent; }\n"
-          ".cadre { background-color: rgba(30, 31, 38, 0.96); border: 1px solid rgba(255,255,255,0.16); border-radius: 0px; }\n"
+          ".cadre { background-color: rgba(30, 31, 38, 0.99); border: 1px solid rgba(255,255,255,0.16); border-radius: 0px; }\n"
           "window.spot.compose .cadre { border-radius: 16px; }\n"
           ".barre-haut { padding: 14px 18px 10px 18px; border-bottom: 1px solid rgba(255,255,255,0.10); }\n"
           "entry.spot-entry { background: transparent; border: none; color: #ffffff; font-size: 20px; font-weight: 400; padding: 2px 4px; box-shadow: none; }\n"
@@ -949,7 +966,7 @@ static void appliquer_css(int sombre) {
           ".vide-txt { font-size: 12.5px; color: #8c90a4; padding: 24px 12px; }\n"
         : "window.spot { background-color: #f5f6fa; color: #1d1d1f; font-family: Inter, sans-serif; }\n"
           "window.spot.compose { background-color: transparent; }\n"
-          ".cadre { background-color: rgba(246, 247, 251, 0.96); border: 1px solid rgba(0,0,0,0.14); border-radius: 0px; }\n"
+          ".cadre { background-color: rgba(246, 247, 251, 0.99); border: 1px solid rgba(0,0,0,0.14); border-radius: 0px; }\n"
           "window.spot.compose .cadre { border-radius: 16px; }\n"
           ".barre-haut { padding: 14px 18px 10px 18px; border-bottom: 1px solid rgba(0,0,0,0.09); }\n"
           "entry.spot-entry { background: transparent; border: none; color: #1d1d1f; font-size: 20px; font-weight: 400; padding: 2px 4px; box-shadow: none; }\n"
@@ -1030,7 +1047,8 @@ int main(int argc, char **argv) {
     gtk_window_set_skip_taskbar_hint(GTK_WINDOW(g_win), TRUE);
     gtk_window_set_skip_pager_hint(GTK_WINDOW(g_win), TRUE);
     gtk_window_set_keep_above(GTK_WINDOW(g_win), TRUE);
-    gtk_window_set_type_hint(GTK_WINDOW(g_win), GDK_WINDOW_TYPE_HINT_DIALOG);
+    gtk_window_set_type_hint(GTK_WINDOW(g_win), GDK_WINDOW_TYPE_HINT_UTILITY);
+    gtk_window_set_position(GTK_WINDOW(g_win), GTK_WIN_POS_CENTER);
     gtk_widget_set_size_request(g_win, 700, 446);
     gtk_style_context_add_class(gtk_widget_get_style_context(g_win), "spot");
     if (compose) {
