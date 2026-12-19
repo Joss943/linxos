@@ -93,4 +93,3 @@ case "${1:-}" in
   "") assistant_gui ;;
   *) echo "Option inconnue : $1" >&2; exit 2 ;;
 esac
-exit 0

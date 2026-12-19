@@ -2,6 +2,7 @@
 set -euo pipefail
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+trap 'echo "ECHEC diagnostic.sh ligne $LINENO : $BASH_COMMAND" >&2' ERR
 LC_ALL=C linxos-docteur --etat > "$tmp/en"
 grep -q '^UEFI boot = ' "$tmp/en"
 LC_ALL=fr_FR.UTF-8 linxos-docteur --export "$tmp/fr"
