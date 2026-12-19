@@ -266,12 +266,16 @@ jobs:
                   xdotool key super+Up; sleep 2; echo "ancrage Win+Haut : $(linxos-ancrage zone-de)" >> captures/ram.txt
                   xdotool key super+Down; sleep 2; echo "ancrage Win+Bas : $(linxos-ancrage zone-de)" >> captures/ram.txt
                   linxos-ancrage zone libre; sleep 1
-                  xdotool key super+z; sleep 3; cap 5l-windows-dispositions
-                  pgrep -x rofi >/dev/null || { echo "!! Win+Z sans effet : lancement direct" >> captures/ram.txt; linxos-dispositions & sleep 3; }
+                  xdotool key super+z; sleep 3
+                  pgrep -x linxos-snap >/dev/null || { echo "!! Win+Z sans effet : lancement direct" >> captures/ram.txt; linxos-dispositions & sleep 3; }
+                  P=$(pgrep -n -x linxos-snap); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Snap Layouts natif (linxos-snap) indisponible"; exit 1; }
+                  PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
+                  echo "Snap Layouts Windows natif : ${PM} Mo PSS" >> captures/ram.txt
+                  cap 5l-windows-dispositions
                   xdotool type --delay 60 "droite"; xdotool key Return; sleep 3; cap 5m-windows-assistant-ancrage
                   xdotool key Return; sleep 3; cap 5n-windows-ancrage-fini
                   for w in $(linxos-ancrage autres 0); do case $w in 0x*) echo "fenêtre $w : $(linxos-ancrage zone-de $w)" >> captures/ram.txt ;; esac; done
-                  pkill -x thunar; pkill -x mousepad; pkill -x rofi; sleep 1
+                  pkill -x thunar; pkill -x mousepad; pkill -x linxos-snap; pkill -x rofi; sleep 1
                   taches ctrl+shift+Escape 5h-windows-gestionnaire-taches; pkill -x linxos-taches; sleep 1
                   linxos-taches --performances & sleep 6; cap 5i-windows-performances; pkill -x linxos-taches; sleep 1
                   # Bureaux virtuels (Win+Ctrl+D, Win+Ctrl+F4), thème sombre
@@ -295,9 +299,15 @@ jobs:
                   cap 5s-windows-notifications; pkill -x linxos-rapide; pkill -x rofi; sleep 1
                   thunar /home/lynx & sleep 3; mousepad & sleep 3
                   linxos-ancrage toutes-fenetres | grep -qi 'thunar' || { echo "linxos-ancrage toutes-fenetres KO"; exit 1; }
-                  linxos-vue-taches & sleep 3; cap 5t-windows-vue-taches; pkill -x rofi; pkill -x thunar; pkill -x mousepad; sleep 1
+                  linxos-vue-taches & sleep 3
+                  P=$(pgrep -n -x linxos-vue); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Vue des tâches native (linxos-vue) indisponible"; exit 1; }
+                  PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
+                  echo "Vue des tâches Windows native : ${PM} Mo PSS" >> captures/ram.txt
+                  cap 5t-windows-vue-taches; pkill -x linxos-vue; pkill -x rofi; pkill -x thunar; pkill -x mousepad; sleep 1
                   echo "linxos-ancrage toutes-fenetres + Vue des tâches : OK" >> captures/ram.txt
-                  linxos-interface --variante sombre; sleep 5; thunar /home/lynx & sleep 4; verifier_icones We10X-dark; cap 5p-windows-sombre; pkill -x thunar
+                  linxos-interface --variante sombre; sleep 5; thunar /home/lynx & sleep 4; verifier_icones We10X-dark; cap 5p-windows-sombre
+                  linxos-dispositions & sleep 3; cap 5v-windows-dispositions-sombre; pkill -x linxos-snap; pkill -x rofi; sleep 1
+                  pkill -x thunar; sleep 1
                   linxos-demarrer & sleep 3; cap 5q-windows-demarrer-sombre; pkill -x linxos-menu; pkill -x rofi; sleep 1
                   linxos-reglages-rapides & sleep 3; cap 5r-windows-reglages-sombre; pkill -x linxos-rapide; pkill -x rofi; sleep 1
                   linxos-notifications & sleep 3; cap 5u-windows-notifications-sombre; pkill -x linxos-rapide; pkill -x rofi; sleep 1
@@ -305,7 +315,11 @@ jobs:
                 macos)
                   verifier_icones MacTahoe
                   thunar /home/lynx & sleep 5; cap 6a-macos-fichiers
-                  linxos-mission-control & sleep 3; cap 6k-macos-mission-control; pkill -x rofi; sleep 1
+                  linxos-mission-control & sleep 3
+                  P=$(pgrep -n -x linxos-vue); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Mission Control natif (linxos-vue) indisponible"; exit 1; }
+                  PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
+                  echo "Mission Control macOS natif : ${PM} Mo PSS" >> captures/ram.txt
+                  cap 6k-macos-mission-control; pkill -x linxos-vue; pkill -x rofi; sleep 1
                   xwininfo -root -tree | grep -iE "xfce4-panel|wrapper" | grep -v "10x10" > /tmp/barre-macos.txt 2>&1
                   linxos-spotlight & sleep 3; xdotool type --delay 80 "2*(3+4)"; sleep 2
                   cap 6b-macos-spotlight

@@ -107,4 +107,10 @@ linxos-terminal-profils --help | grep -q -- '--historique'
 /usr/libexec/linxos/linxos-spot --help | grep -q -- '--fichiers'
 linxos-demarrer --help | grep -q -- '--rofi'
 linxos-spotlight --help | grep -q -- '--rofi'
+# Tests Vague 6 : Snap Layouts visuels (linxos-snap) et Vue des tâches / Mission Control (linxos-vue)
+/usr/libexec/linxos/linxos-snap --help | grep -q -- '--choisir'
+/usr/libexec/linxos/linxos-vue --help | grep -q -- '--macos'
+linxos-dispositions --help | grep -q -- '--rofi'
+linxos-vue-taches --help | grep -q -- '--rofi'
+linxos-mission-control --help | grep -q -- '--rofi'
 echo LYNX_DIAGNOSTIC_OK
