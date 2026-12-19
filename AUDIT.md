@@ -328,3 +328,40 @@ Mesures complémentaires (`50513303336`) :
 | Windows BIOS 384 Mio — Session *(picom coupé)* | **196** / 141 | **35** *(−47)* | 20 146 | **114 574** | **131** | — |
 | macOS chiffré 3 Gio — Connexion | **505** / 2 473 | 0 | 56 515 | **219 483** | **269** | 46,230 s *(saisie incluse)* |
 | macOS chiffré 3 Gio — Session | **529** / 2 449 | 0 | 57 596 | **235 187** | **285** | — |
+
+## Vague 6 — Snap Layouts visuels, Vue des tâches et Mission Control natifs C/GTK3 (`602cb6e`)
+
+Validations complètes sur `sprint-v6` (fusionnée dans `review`) :
+- **Aperçu Xvfb des quatre profils** : [`50520076122`](https://github.com/Joss943/linxos/actions/runs/50520076122) (19 min 35 s, vert) — inclut les mesures et captures de **Snap Layouts visuels Windows 11 (`linxos-snap`, 8 Mo PSS, 6 schémas Fluent proportionnels clair `5l` & sombre `5v`, Assistant d’ancrage `5m`, zéro coin noir)**, **Vue des tâches Windows 11 (`linxos-vue --windows`, 10 Mo PSS, `5t`, zéro coin noir)**, **Mission Control macOS Tahoe (`linxos-vue --macos`, 11 Mo PSS, `6k`, barre globale `Mission Control`, zéro coin noir)** et **Centre Expert** agrandi (`880×690`, `2d`).
+- **Construction ISO `zstd` niveau 19 + `.torrent`** : [`50520095184`](https://github.com/Joss943/linxos/actions/runs/50520095184) (23 min 53 s, vert) — **`2 059 567 104` octets** (1,918 Gio, **+0 octet** vs Vagues 3, 4 & 5, toujours `< 2 Gio`). SHA-256 ISO `148f18b8b52f1851a09319cc746bb5816326fb56d71e5cde9f90d4da307c01c0`, `.torrent` SHA-256 `d62d4c8ab5b8a6241abb198df9b3700b8aeae3c0545481875f32d4c0b3a95945`, `btih=fcb9b160885587b4f8b5fc3fd1596722a742a989` (983 pièces de 2 Mio).
+- **Batterie QEMU complète** : [`50522705243`](https://github.com/Joss943/linxos/actions/runs/50522705243) (24 min 47 s, vert) — installation graphique **106 s**, chiffrée **70 s**, UEFI 4 Gio **632 Mio / 0 swap** (`picom` actif), BIOS 1 Gio **442 Mio / 0 swap**, macOS chiffré **530 Mio / 0 swap**, restauration Btrfs réelle (`LYNX_SNAPSHOT_BOOT_OK`, `LYNX_DIAGNOSTIC_OK`, `LYNX_RESTAURATION_OK`), pare-feu `policy drop`, AppArmor actif, Brave Origin `159.1.101.63`.
+
+### Sessions Xvfb au repos (hors Xvfb, `50520076122`)
+
+| Interface | 0.5.0-beta.1 (`49423962575`) | Vague 5 (`50513303336`) | Vague 6 (`50520076122`) | Avec Xvfb | Écart vs bêta 1 |
+|---|---:|---:|---:|---:|---:|
+| Expert | 106 076 Kio (103,6 Mio) | 101 423 Kio (99,0 Mio) | **101 993 Kio (99,6 Mio)** | 194 310 Kio | **−4,0 Mio (−3,9 %)** |
+| Windows 11 | 130 281 Kio (127,2 Mio) | 107 233 Kio (104,7 Mio) | **107 132 Kio (104,6 Mio)** | 200 348 Kio | **−22,6 Mio (−17,8 %)** |
+| macOS Tahoe | 135 393 Kio (132,2 Mio) | 123 728 Kio (120,8 Mio) | **124 050 Kio (121,1 Mio)** | 216 830 Kio | **−11,1 Mio (−8,4 %)** |
+| Lite | 79 564 Kio (77,7 Mio) | 76 449 Kio (74,7 Mio) | **76 161 Kio (74,4 Mio)** | 143 854 Kio | **−3,3 Mio (−4,3 %)** |
+
+Mesures des 6 surfaces natives C/GTK3 à la demande (`50520076122`, **toutes à 0 Kio au repos et zéro coin noir**) :
+- `linxos-snap` (Snap Layouts visuels 6 schémas + Assistant d’ancrage) : **8 Mo PSS** ouvert.
+- `linxos-vue --windows` (Vue des tâches Windows 11) : **10 Mo PSS** ouvert.
+- `linxos-vue --macos` (Mission Control macOS Tahoe) : **11 Mo PSS** ouvert.
+- `linxos-rapide` (Réglages rapides `440 px` & Notifications + Calendrier `404 px`) : **12 Mo PSS** ouvert.
+- `linxos-spot` (Spotlight macOS + aperçu latéral en direct `700 px`) : **14 Mo PSS** ouvert.
+- `linxos-menu` (Menu Démarrer Windows 11 `670 px`) : **15 Mo PSS** ouvert.
+- `linxos-coins` (opt-in) : **346 Kio PSS** ; `linxos-clipd` (opt-in) : **329 Kio PSS** ; `linxos-notifyd` : **0 Kio repos / 3 654 Kio actif** ; `rust-glass` (Vulkan logiciel) : **144 Mo PSS** ; `greeter` : **66–67 Mo PSS**.
+
+### Système installé dans QEMU (`50522705243`)
+
+| VM et état | RAM utilisée / disponible (Mio) | Échange (Mio) | PSS socle (Kio) | PSS graphique (Kio) | Total programmes (Mio) | Démarrage |
+|---|---:|---:|---:|---:|---:|---:|
+| Windows UEFI 4 Gio — Connexion | **539** / 3 376 | 0 | 53 482 | **139 345** | **188** | 6,192 s *(record 4,853 s sur `50502334704`)* |
+| Windows UEFI 4 Gio — Session *(picom actif)* | **632** / 3 283 | 0 | 54 974 | **232 659** | **280** | — |
+| Windows BIOS 1 Gio — Connexion | **335** / 631 | 0 | 52 794 | **139 807** | **188** | 6,288 s *(record 5,169 s sur `50502334704`)* |
+| Windows BIOS 1 Gio — Session *(picom actif)* | **442** / 524 | **0** | 54 363 | **243 579** | **290** | — |
+| Windows BIOS 384 Mio — Connexion | **160** / 177 | 21 | 29 443 | **109 044** | **135** | 6,005 s *(record 4,777 s sur `50502334704`)* |
+| macOS chiffré 3 Gio — Connexion | **499** / 2 479 | 0 | 53 412 | **213 324** | **260** | 42,034 s *(saisie incluse)* |
+| macOS chiffré 3 Gio — Session | **530** / 2 448 | 0 | 56 999 | **234 956** | **285** | — |

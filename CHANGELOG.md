@@ -1,6 +1,13 @@
 # Notes de version
 
-## Non publié (branche `review` — Vagues 3, 4 & 5, `9b38368`) · 19 décembre 2026
+## Non publié (branche `review` — Vagues 3 à 6, `602cb6e`) · 19 décembre 2026
+
+### Snap Layouts visuels, Vue des tâches et Mission Control natifs C/GTK3 — Vague 6 (0 Kio repos, +0 octet ISO)
+
+- **Snap Layouts visuels Windows 11 & Assistant d’ancrage natifs C/GTK3 (`linxos-snap`, 8 Mo PSS ouvert, 0 Kio repos, zéro coin noir)** : 6 schémas géométriques Fluent proportionnels cliquables (50/50, 66/33, 33/33/33, 50+quarts, 4 quarts, haut/bas) clair et sombre + pilules rapides (Focus 74 %, Agrandir, Centrer, Grille, Colonnes, Origine) + filtre clavier en direct + Assistant d’ancrage natif (`--choisir`), repli `--rofi`.
+- **Vue des tâches Windows 11 (`Win+Tab`) & Mission Control macOS Tahoe (`Ctrl+Haut`) natifs C/GTK3 (`linxos-vue`, 10–11 Mo PSS ouvert, 0 Kio repos, zéro coin noir)** : cartes visuelles des fenêtres ouvertes avec vraies icônes d’applications We10X / MacTahoe, bande interactive des bureaux virtuels (en bas sous Windows 11) ou **Espaces / Spaces** (en haut sous macOS, barre globale affichant **`Mission Control`** via `linxos-vue.desktop`), suppression définitive du faux champ « Recherche Spotlight », repli `--rofi`.
+- **Centre Expert agrandi (`880×690`)** : affichage complet des réglages sans troncature en bas de fenêtre.
+- **Validations Vague 6 (`50520076122`, `50520095184`, `50522705243`)** : Expert **99,6 Mio**, Windows 11 **104,6 Mio** (−17,8 %), macOS Tahoe **121,1 Mio** (−8,4 %), Lite **74,4 Mio** ; QEMU UEFI 4 Gio **632 Mio / 0 swap** (`picom` actif), BIOS 1 Gio **442 Mio / 0 swap**, macOS chiffré **530 Mio / 0 swap**, restauration Btrfs + pare-feu + AppArmor 100 % verts ; ISO inchangée à **`2 059 567 104` octets** (**1,918 Gio**).
 
 ### Menus natifs C/GTK3 et refonte site — Vague 5 (0 Kio au repos, +0 octet ISO)
 

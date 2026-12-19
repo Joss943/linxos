@@ -138,3 +138,9 @@ Le profil Lite utilise déjà le fond Lynx. Son script reste identique. Pour ret
   - *Choix* : migrer `depot.yml` vers `public.ecr.aws/docker/library/rust:1-trixie` avec cache `rust/linxos-verre/target`, élargir `iso.yml` aux branches `sprint-*`, et moderniser `web/index.html` (100 % statique, zéro tracker/CDN, sélecteur interactif de vues par interface, lightbox plein écran et tableaux RAM/QEMU mesurés).
   - *Observation Pages* : l’environnement GitHub `github-pages` n’autorise actuellement que la branche `main` ; conformément à la règle interdisant de modifier `main` sans autorisation explicite, toutes les évolutions sont livrées sur `origin/review` en attendant le feu vert utilisateur pour la publication finale.
 
+### Vague 6 — Snap Layouts visuels, Vue des tâches et Mission Control natifs C/GTK3 (`sprint-v6`)
+
+- **Élimination des derniers menus Rofi à coins noirs (`linxos-snap` et `linxos-vue`)** :
+  - *Choix* : compiler `/usr/libexec/linxos/linxos-snap` (11 car. ≤ 15, **8 Mo PSS**, 6 schémas visuels Fluent cliquables + Assistant d’ancrage `--choisir`) et `/usr/libexec/linxos/linxos-vue` (10 car. ≤ 15, **10 Mo PSS** en mode `--windows` Vue des tâches et **11 Mo PSS** en mode `--macos` Mission Control avec `linxos-vue.desktop` / `StartupWMClass=linxos-vue` affichant `Mission Control`), tous à **0 Kio au repos**, **zéro coin noir** et **+0 octet ISO**, avec repli `--rofi` conservé.
+  - *Raison* : offre une fidélité graphique cohérente sur l’ensemble des surfaces Windows 11 et macOS Tahoe (zéro faux texte « Recherche Spotlight » dans Mission Control, vraies icônes d’applications dans Vue des tâches / Mission Control, vrais schémas géométriques Fluent dans Snap Layouts) tout en agrandissant `linxos-centre-expert` à `880×690` pour supprimer la troncature en bas de fenêtre.
+

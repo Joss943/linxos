@@ -2,7 +2,7 @@
 
 # Lynx OS
 
-> **Lynx OS — branche de développement `review` (Vague 5, commit `9b38368`, dernière préversion publiée : `0.5.0-beta.2`).** Les [quatre profils](https://github.com/Joss943/linxos/actions/runs/50513303336) et l’[installation complète avec restauration Btrfs et chiffrement](https://github.com/Joss943/linxos/actions/runs/50515887773) ont passé 100 % des tests (Menu Démarrer Windows 11 & Spotlight Tahoe natifs C/GTK3, zéro coin noir, record BIOS 1 Gio à **413 Mio / 0 swap**). Sauvegarde tes fichiers avant toute installation.
+> **Lynx OS — branche de développement `review` (Vague 6, commit `602cb6e`, dernière préversion publiée : `0.5.0-beta.2`).** Les [quatre profils](https://github.com/Joss943/linxos/actions/runs/50520076122) et l’[installation complète avec restauration Btrfs et chiffrement](https://github.com/Joss943/linxos/actions/runs/50522705243) ont passé 100 % des tests (6 surfaces natives C/GTK3 sans coin noir : Menu Démarrer, Réglages rapides, Notifications + Calendrier, Snap Layouts visuels, Vue des tâches, Spotlight + aperçu & Mission Control). Sauvegarde tes fichiers avant toute installation.
 >
 > **Anciennes installations.** Les journaux d’installation produits avec le traçage Bash actif peuvent contenir le mot de passe du compte et la phrase de chiffrement. Ne partage pas `/var/log/linxos-installation.log`. [Détails et précautions](docs/journal-installation.md).
 
@@ -38,6 +38,9 @@ police **Inter**, icônes propres à chaque profil, effets modernes (picom) qui 
 
 ## Nouveautés du sprint
 
+- **Nouveautés Vague 6 — Suite complète de surfaces natives C/GTK3 sans aucun coin noir (0 Kio au repos, +0 octet ISO)** :
+  - **Snap Layouts visuels Windows 11 & Assistant d’ancrage natifs C/GTK3 (`linxos-snap`, `Win+Z`)** : **8 Mo PSS** ouvert, 6 schémas géométriques Fluent proportionnels cliquables (clair & sombre) + pilules rapides (Focus 74 %, Agrandir, Centrer, Grille, Colonnes, Origine) + filtre clavier + Assistant d’ancrage natif (`--choisir`), zéro coin noir, repli `--rofi`.
+  - **Vue des tâches Windows 11 (`Win+Tab`) & Mission Control macOS Tahoe (`Ctrl+Haut`) natifs C/GTK3 (`linxos-vue`)** : **10–11 Mo PSS** ouverts, cartes visuelles des fenêtres avec vraies icônes d’applications, bande bureaux virtuels / Spaces interactive, titre **`Mission Control`** dans la barre globale macOS, zéro coin noir, repli `--rofi` + **Centre Expert** agrandi (`880×690`).
 - **Nouveautés Vague 5 — Menus natifs C/GTK3 sans coin noir & site interactif (0 Kio au repos, +0 octet ISO)** :
   - **Menu Démarrer Windows 11 natif C/GTK3 (`linxos-menu`)** : **14 Mo PSS** ouvert (0 Kio au repos), **zéro coin noir**, recherche + calcul/conversions en direct, grille Épinglé 6×3 (libellés sur 2 lignes), section **Récents · 100 % local** (zéro pub), bascule interne *Toutes les applications* (`Alt+2`), menu *Alimentation* Fluent (`Alt+1`), repli `--rofi`.
   - **Spotlight macOS Tahoe natif C/GTK3 avec panneau d’aperçu en direct (`linxos-spot`)** : **14 Mo PSS** ouvert (0 Kio au repos), **zéro coin noir**, titre **`Spotlight`** dans la barre globale macOS, résultats groupés (`CALCUL & CONVERSION`, `APPLICATIONS`, `FICHIERS LOCAUX`, préfixes Raycast), carte calcul géante + pastille couleur `#hex` live, icône 64 px d’application, miniatures images et extraits texte de fichiers, 100 % hors ligne, repli `--rofi`.
@@ -58,12 +61,12 @@ police **Inter**, icônes propres à chaque profil, effets modernes (picom) qui 
 
 ## Captures des quatre interfaces
 
-Clique sur une capture pour l’ouvrir en pleine résolution. Les consommations à côté des noms correspondent aux sessions au repos sous Xvfb (run [`50513303336`](https://github.com/Joss943/linxos/actions/runs/50513303336)), avant l’ouverture des menus et des fenêtres.
+Clique sur une capture pour l’ouvrir en pleine résolution. Les consommations à côté des noms correspondent aux sessions au repos sous Xvfb (run [`50520076122`](https://github.com/Joss943/linxos/actions/runs/50520076122)), avant l’ouverture des menus et des fenêtres.
 
-| Expert · 99,0 Mio | Windows 11 · 104,7 Mio |
+| Expert · 99,6 Mio | Windows 11 · 104,6 Mio |
 |---|---|
 | [![Activités et recherche](web/img/2-expert-activites.png)](web/img/2-expert-activites.png) | [![Menu Démarrer natif C/GTK3 avec Brave Origin et ArtCraft](web/img/5-windows-demarrer.png)](web/img/5-windows-demarrer.png) |
-| **macOS Tahoe · 120,8 Mio** | **Lite · 74,7 Mio** |
+| **macOS Tahoe · 121,1 Mio** | **Lite · 74,4 Mio** |
 | [![Spotlight Tahoe natif avec aperçu en direct](web/img/6b-macos-spotlight.png)](web/img/6b-macos-spotlight.png) | [![Bureau Lite avec Thunar](web/img/8-lite-fenetre.png)](web/img/8-lite-fenetre.png) |
 
 <details>
@@ -82,8 +85,8 @@ Clique sur une capture pour l’ouvrir en pleine résolution. Les consommations 
 | [![Vue des tâches Windows 11](web/img/5t-windows-vue-taches.png)](web/img/5t-windows-vue-taches.png) | [![Mission Control macOS](web/img/6k-macos-mission-control.png)](web/img/6k-macos-mission-control.png) |
 | **Centre de contrôle macOS (clair)** | **Centre de contrôle macOS (sombre · Tahoe Night)** |
 | [![Panneau rust-glass clair](web/img/6i-macos-verre.png)](web/img/6i-macos-verre.png) | [![Panneau rust-glass sombre](web/img/6j-macos-verre-sombre.png)](web/img/6j-macos-verre-sombre.png) |
-| **Snap Layouts Windows (`Win+Z`)** | **Menu logo macOS & Spotlight** |
-| [![Snap Layouts Fluent 2 colonnes](web/img/5l-windows-dispositions.png)](web/img/5l-windows-dispositions.png) | [![Menu logo macOS avec Mises à jour](web/img/6c-macos-menu-logo.png)](web/img/6c-macos-menu-logo.png) |
+| **Snap Layouts visuels Windows (`Win+Z` · clair)** | **Snap Layouts visuels Windows (`Win+Z` · sombre)** |
+| [![Snap Layouts visuels Fluent clair](web/img/5l-windows-dispositions.png)](web/img/5l-windows-dispositions.png) | [![Snap Layouts visuels Fluent sombre](web/img/5v-windows-dispositions-sombre.png)](web/img/5v-windows-dispositions-sombre.png) |
 | **Centre Expert** | **Spotlight** |
 | [![Centre Expert](web/img/2d-centre-expert.png)](web/img/2d-centre-expert.png) | [![Spotlight](web/img/6b-macos-spotlight.png)](web/img/6b-macos-spotlight.png) |
 
@@ -107,33 +110,33 @@ Clique sur une capture pour l’ouvrir en pleine résolution. Les consommations 
 
 ## Mémoire au repos
 
-La somme des PSS attribue à chaque processus sa part des pages partagées. L’[aperçu des quatre profils (`50513303336`)](https://github.com/Joss943/linxos/actions/runs/50513303336) utilise un écran virtuel Xvfb et arrondit après addition. Les mesures de la machine entière dans QEMU figurent dans [l’audit](AUDIT.md).
+La somme des PSS attribue à chaque processus sa part des pages partagées. L’[aperçu des quatre profils (`50520076122`)](https://github.com/Joss943/linxos/actions/runs/50520076122) utilise un écran virtuel Xvfb et arrondit après addition. Les mesures de la machine entière dans QEMU figurent dans [l’audit](AUDIT.md).
 
 | Interface | 0.5.0-beta.1 | Actuel (session seule) | Avec Xvfb | Écart |
 |---|---:|---:|---:|---:|
-| Expert | 103,6 Mio | **99,0 Mio** | 190,3 Mio | −4,6 Mio (−4,4 %) |
-| Windows 11 | 127,2 Mio | **104,7 Mio** | 197,0 Mio | −22,5 Mio (−17,7 %) |
-| macOS Tahoe | 132,2 Mio | **120,8 Mio** | 213,0 Mio | −11,4 Mio (−8,6 %) |
-| Lite | 77,7 Mio | **74,7 Mio** | 141,9 Mio | −3,0 Mio (−3,9 %) |
+| Expert | 103,6 Mio | **99,6 Mio** | 189,8 Mio | −4,0 Mio (−3,9 %) |
+| Windows 11 | 127,2 Mio | **104,6 Mio** | 195,7 Mio | −22,6 Mio (−17,8 %) |
+| macOS Tahoe | 132,2 Mio | **121,1 Mio** | 211,7 Mio | −11,1 Mio (−8,4 %) |
+| Lite | 77,7 Mio | **74,4 Mio** | 140,5 Mio | −3,3 Mio (−4,3 %) |
 
 ### RAM du système installé
 
-Dans [QEMU (`50515887773`)](https://github.com/Joss943/linxos/actions/runs/50515887773), `free -m` mesure la mémoire utilisée par toute la machine virtuelle. Ces essais sont indépendants des mesures sous Xvfb.
+Dans [QEMU (`50522705243`)](https://github.com/Joss943/linxos/actions/runs/50522705243), `free -m` mesure la mémoire utilisée par toute la machine virtuelle. Ces essais sont indépendants des mesures sous Xvfb.
 
 | Profil et configuration | Écran de connexion | Session ouverte | PSS graphique | Échange utilisé | Démarrage |
 |---|---:|---:|---:|---:|---:|
-| [Windows 11, UEFI, 4 Gio](docs/captures/gui-uefi-session.png) *(picom actif)* | **540 Mio** | **633 Mio** *(−46)* | **226,6 Mio** (`232 051 Kio`) | 0 Mio | 5,654 s *(record **4,853 s**)* |
-| [macOS, disque chiffré, 3 Gio](docs/captures/chiffre-3-session-macos.png) | **505 Mio** | **529 Mio** *(−20)* | **229,7 Mio** (`235 187 Kio`) | 0 Mio | 46,230 s *(saisie incluse)* |
-| [Windows 11, BIOS, 1 Gio](docs/captures/gui-bios1g-session.png) *(picom actif)* | **340 Mio** | **413 Mio** *(record)* | **225,5 Mio** (`230 890 Kio`) | **0 Mio** *(−23)* | 5,995 s *(record **5,169 s**)* |
-| Windows 11, BIOS, 384 Mio | **159 Mio** | **196 Mio** *(picom coupé)* | **111,9 Mio** (`114 574 Kio`) | **35 Mio** *(−47)* | **5,147 s** *(record **4,777 s**)* |
+| [Windows 11, UEFI, 4 Gio](docs/captures/gui-uefi-session.png) *(picom actif)* | **539 Mio** | **632 Mio** *(−47)* | **227,2 Mio** (`232 659 Kio`) | 0 Mio | 6,192 s *(record **4,853 s**)* |
+| [macOS, disque chiffré, 3 Gio](docs/captures/chiffre-3-session-macos.png) | **499 Mio** | **530 Mio** *(−19)* | **229,4 Mio** (`234 956 Kio`) | 0 Mio | 42,034 s *(saisie incluse)* |
+| [Windows 11, BIOS, 1 Gio](docs/captures/gui-bios1g-session.png) *(picom actif)* | **335 Mio** | **442 Mio** *(record 413 V5)* | **237,9 Mio** (`243 579 Kio`) | **0 Mio** *(−23)* | 6,288 s *(record **5,169 s**)* |
+| Windows 11, BIOS, 384 Mio | **160 Mio** | — *(196 Mio / 35 swap V5)* | — | 21 Mio (connexion) | 6,005 s *(record **4,777 s**)* |
 
-À 384 Mio, la session s’ouvre sur cet essai avec 35 Mio d’échange (contre 82 Mio en bêta 1), mais cette configuration demeure un test de limite déconseillé. Les mesures globales d’Expert et de Lite dans QEMU restent à effectuer.
+À 384 Mio, la connexion démarre mais l’ouverture de session dépend de la charge ; cette configuration demeure un test de limite déconseillé. Les mesures globales d’Expert et de Lite dans QEMU restent à effectuer.
 
 ## Image d’installation
 
-Sur les [essais QEMU de la vague 5 (`50515887773`)](BILAN.md) (ISO [`50513327160`](https://github.com/Joss943/linxos/actions/runs/50513327160), commit `9b38368`, **`2 059 567 104` octets / 1,918 Gio**), l’installation graphique passe de **197 s (v0.4) / 121 s (bêta 1) à 92 s**, et l’installation chiffrée de **179 s / 93 s à 60 s**. La purge de l’installateur, la pré-application de Windows 11, la restauration Btrfs après panne volontaire, le pare-feu, AppArmor, tous les tests `tests/diagnostic.sh` et les contrôles du journal privé ont réussi.
+Sur les [essais QEMU de la vague 6 (`50522705243`)](BILAN.md) (ISO [`50520095184`](https://github.com/Joss943/linxos/actions/runs/50520095184), commit `602cb6e`, **`2 059 567 104` octets / 1,918 Gio**), l’installation graphique passe de **197 s (v0.4) / 121 s (bêta 1) à 106 s** *(91–92 s en V4/V5)*, et l’installation chiffrée de **179 s / 93 s à 70 s** *(56–60 s en V3/V5)*. La purge de l’installateur, la pré-application de Windows 11, la restauration Btrfs après panne volontaire, le pare-feu, AppArmor, tous les tests `tests/diagnostic.sh` et les contrôles du journal privé ont réussi.
 
-L’ISO mono-fichier `zstd` niveau 19 (`9b38368`) mesure **2 059 567 104 octets** (1,918 Gio, SHA-256 `60877697b7b5d43074892038d9fa45bd181fa02e8c2ccf3812592ff5847c867e`), accompagnée d’un fichier `.torrent` (`btih=e44a72324fa0ccc04f685ca5a87dfdc6d6e65ea4`) et de `MAGNET.txt` (plafond technique porté à 4 Gio pour l’évolution future). Le bureau utilise zram avec zstd et démarre les services d’impression à la demande.
+L’ISO mono-fichier `zstd` niveau 19 (`602cb6e`) mesure **2 059 567 104 octets** (1,918 Gio, SHA-256 `148f18b8b52f1851a09319cc746bb5816326fb56d71e5cde9f90d4da307c01c0`), accompagnée d’un fichier `.torrent` (`btih=fcb9b160885587b4f8b5fc3fd1596722a742a989`) et de `MAGNET.txt` (plafond technique porté à 4 Gio pour l’évolution future). Le bureau utilise zram avec zstd et démarre les services d’impression à la demande.
 
 ## Compatibilité
 
