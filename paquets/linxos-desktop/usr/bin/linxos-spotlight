@@ -1,20 +1,50 @@
 #!/bin/bash
-# Lynx OS : lanceur universel hors ligne façon Spotlight / Raycast.
-#   linxos-spotlight             applications + calculatrice/conversions + préfixes :
-#                                  « f texte » ou « ~/ » : recherche de fichiers
-#                                  « > » : palette de commandes
-#                                  « cb » : historique du presse-papiers
-#                                  « 2*(3+4) », « 25 c in f », « 255 in hex » : calcul & copie
+# Lynx OS : lanceur universel hors ligne façon Spotlight Tahoe / Raycast.
+# Par défaut : interface native C/GTK3 avec résultats groupés et panneau d'aperçu en direct
+# (linxos-spot, 0 Kio au repos, zéro coin noir). Repli Rofi conservé via --rofi.
+#   linxos-spotlight                      applications + calcul/conversions en direct + fichiers + préfixes
 #   linxos-spotlight --fichiers [filtre]  recherche instantanée de fichiers (Alt+1 : aperçu rapide)
+#   linxos-spotlight --recents            fichiers récemment modifiés
 #   linxos-spotlight --calcul             calculatrice et convertisseur hors ligne
+#   linxos-spotlight --rofi               forcer le repli Rofi
 set -u
-pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
+
+FORCE_ROFI=0
+ARGS=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --help|-h)
+      echo "linxos-spotlight [--fichiers [filtre] | --recents | --calcul | --rofi]"
+      exit 0 ;;
+    --rofi) FORCE_ROFI=1 ;;
+    *) ARGS+=("$1") ;;
+  esac
+  shift
+done
+
+if [ "${#ARGS[@]}" -eq 0 ]; then
+  if pkill -u "$(id -u)" -x linxos-spot 2>/dev/null || pkill -u "$(id -u)" -x rofi 2>/dev/null; then
+    exit 0
+  fi
+else
+  pkill -u "$(id -u)" -x linxos-spot 2>/dev/null || true
+  pkill -u "$(id -u)" -x rofi 2>/dev/null || true
+fi
+
 CONF="$HOME/.config/linxos"
 icones=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo Adwaita)
 I=$(cat "$CONF/interface" 2>/dev/null || echo expert)
 VAR=$(cat "$CONF/variante-appliquee" 2>/dev/null || echo clair)
 
-# Adaptation clair/sombre pour Spotlight sur macOS (sombre par défaut ailleurs)
+# Mode natif C/GTK3 avec panneau d'aperçu en direct (clair sur macOS clair, sombre sinon)
+if [ "$FORCE_ROFI" = 0 ] && [ -x /usr/libexec/linxos/linxos-spot ]; then
+  SOMBRE_FLAG=1
+  if [ "$I" = macos ] && [ "$VAR" = clair ]; then SOMBRE_FLAG=0; fi
+  if [ "$I" = windows ] && [ "$VAR" = clair ]; then SOMBRE_FLAG=0; fi
+  exec env LINXOS_SPOT_SOMBRE="$SOMBRE_FLAG" /usr/libexec/linxos/linxos-spot "${ARGS[@]}"
+fi
+
+# Repli Rofi
 STYLE=""
 if [ "$I" = macos ] && [ "$VAR" = clair ]; then
   STYLE='* { fond: #f5f5f7f2; texte: #1d1d1f; discret: #6e6e73; accent: #007affd9; } mainbox { border-color: #00000022; } listview { border-color: #00000014; } element selected { text-color: #ffffff; }'
@@ -35,7 +65,6 @@ chercher_fichiers() {
     -kb-cancel "Escape,Control+g,Super_L,Super_R")
   rc=$?
   [[ "$out" =~ ^[0-9]+$ ]] || exit 0
-  # Extraire le chemin absolu après \x1finfo\x1f et avant \x1fmeta\x1f
   local ligne="${LIGNES[$out]}"
   local chemin="${ligne#*$'\x1f'info$'\x1f'}"
   chemin="${chemin%%$'\x1f'*}"
@@ -48,9 +77,12 @@ chercher_fichiers() {
   exit 0
 }
 
-if [ "${1:-}" = --fichiers ]; then
-  chercher_fichiers "${2:-}"
-elif [ "${1:-}" = --recents ]; then
+ARG1="${ARGS[0]:-}"
+ARG2="${ARGS[1]:-}"
+
+if [ "$ARG1" = --fichiers ]; then
+  chercher_fichiers "$ARG2"
+elif [ "$ARG1" = --recents ]; then
   mapfile -t LIGNES < <(linxos-lanceur recents 15)
   if [ "${#LIGNES[@]}" -eq 0 ]; then
     notify-send "Lynx" "Aucun fichier récent." 2>/dev/null || true
@@ -72,9 +104,9 @@ fi
 
 liste() { [ "${1:-}" = --calcul ] || linxos-lanceur liste intelligents; }
 aide="Calcul, %, couleurs (#hex), heure tokyo, mdp, uuid · Alt+1 fichiers · Alt+2 commandes · Alt+3 récents"
-[ "${1:-}" = --calcul ] && aide="Calculatrice, conversions, horloges, couleurs, mdp et UUID hors ligne (Entrée copie)"
+[ "$ARG1" = --calcul ] && aide="Calculatrice, conversions, horloges, couleurs, mdp et UUID hors ligne (Entrée copie)"
 
-choix=$(liste "${1:-}" | rofi -dmenu -i -format 'i f' -p "" -show-icons -icon-theme "$icones" \
+choix=$(liste "$ARG1" | rofi -dmenu -i -format 'i f' -p "" -show-icons -icon-theme "$icones" \
   -mesg "$aide" -kb-custom-1 "Alt+1" -kb-custom-2 "Alt+2" -kb-custom-3 "Alt+3" \
   -theme /usr/share/linxos/rofi/spotlight.rasi ${STYLE:+-theme-str "$STYLE"} \
   -kb-cancel "Escape,Control+g,Super_L,Super_R")
@@ -82,18 +114,17 @@ rc=$?
 case "$rc" in
   10) chercher_fichiers "" ;;
   11) exec /usr/bin/linxos-palette ;;
-  12) exec "$0" --recents ;;
+  12) exec "$0" --rofi --recents ;;
   0) ;;
   *) exit 0 ;;
 esac
 
 index=${choix%% *}
 expression=${choix#* }
-if [[ "${1:-}" != --calcul && "$index" =~ ^[0-9]+$ ]]; then
+if [[ "$ARG1" != --calcul && "$index" =~ ^[0-9]+$ ]]; then
   exec linxos-lanceur lancer intelligents "$index"
 fi
 
-# Routage par préfixes façon Raycast / Alfred
 case "$expression" in
   "f "*|"F "*) chercher_fichiers "${expression:2}" ;;
   "~/"*|/*) chercher_fichiers "${expression#\~/}" ;;
