@@ -1,18 +1,52 @@
 #!/bin/sh
-# Lynx OS : vue « Activités » (applications + fenêtres). Un second appui la ferme.
-#   linxos-activites            grille des applications (Activités, Launchpad)
-#   linxos-activites --fenetres fenêtres ouvertes (Vue des tâches)
+# Lynx OS : vue « Activités » (Expert) et Launchpad / Applications (macOS Tahoe).
+# Par défaut : grille native C/GTK3 (linxos-grille, 0 Kio au repos, zéro coin noir).
+# Repli Rofi conservé via --rofi.
+#   linxos-activites            grille des applications (Activités Expert, Launchpad macOS)
+#   linxos-activites --fenetres fenêtres ouvertes (Vue des tâches / Mission Control)
+#   linxos-activites --rofi     force le repli Rofi
 # Sur l'interface Windows 11 : jamais de vue GNOME — redirection vers le menu Windows / Vue des tâches.
-if [ "$(cat "${HOME:-/root}/.config/linxos/interface" 2>/dev/null || echo expert)" = windows ]; then
-  [ "${1:-}" = --fenetres ] && exec /usr/bin/linxos-vue-taches
+FORCE_ROFI=0
+MODE=drun
+for arg in "$@"; do
+  case "$arg" in
+    --help|-h)
+      echo "Usage : linxos-activites [--fenetres] [--rofi] — Activités Expert / Launchpad macOS (jamais sur Windows 11)"
+      exit 0 ;;
+    --fenetres) MODE=window ;;
+    --rofi) FORCE_ROFI=1 ;;
+  esac
+done
+
+IFACE=$(cat "${HOME:-/root}/.config/linxos/interface" 2>/dev/null || echo expert)
+if [ "$IFACE" = windows ]; then
+  [ "$MODE" = window ] && exec /usr/bin/linxos-vue-taches
   exec /usr/bin/linxos-demarrer
 fi
-pkill -x rofi 2>/dev/null && exit 0
+
+if pkill -u "$(id -u)" -x linxos-grille 2>/dev/null || pkill -u "$(id -u)" -x rofi 2>/dev/null; then
+  exit 0
+fi
+
+if [ "$FORCE_ROFI" = 0 ]; then
+  if [ "$MODE" = window ] && [ -x /usr/libexec/linxos/linxos-vue ]; then
+    [ "$IFACE" = macos ] && exec /usr/bin/linxos-mission-control
+    exec env LINXOS_VUE_SOMBRE=1 /usr/libexec/linxos/linxos-vue --macos
+  fi
+  if [ "$MODE" = drun ] && [ -x /usr/libexec/linxos/linxos-grille ]; then
+    if [ "$IFACE" = macos ]; then
+      VAR=$(cat "${HOME:-/root}/.config/linxos/variante-appliquee" 2>/dev/null || echo clair)
+      SOMBRE=0; [ "$VAR" = sombre ] && SOMBRE=1
+      exec env LINXOS_GRILLE_SOMBRE="$SOMBRE" /usr/libexec/linxos/linxos-grille --macos
+    fi
+    exec env LINXOS_GRILLE_SOMBRE=1 /usr/libexec/linxos/linxos-grille --expert
+  fi
+fi
+
 ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo Qogir-Dark)
-MODE=drun; [ "${1:-}" = --fenetres ] && MODE=window
-# Limiter les ajustements de la grille Qogir-Dark à la vue Activités d’Expert.
+# Limiter les ajustements de la grille Qogir-Dark à la vue Activités d'Expert.
 set --
-if [ "$ICONES" = Qogir-Dark ] && [ "$(cat "$HOME/.config/linxos/interface" 2>/dev/null || echo expert)" = expert ]; then
+if [ "$ICONES" = Qogir-Dark ] && [ "$IFACE" = expert ]; then
   set -- -theme-str '
     window { background-color: #202024f7; }
     inputbar { background-color: #ffffff19; border: 0; border-radius: 28px; }
