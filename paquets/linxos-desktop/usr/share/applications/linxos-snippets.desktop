@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Extraits de texte (Snippets)
+Name[en]=Text Snippets
+Comment=Copier instantanément des modèles et commandes hors ligne (TOML)
+Comment[en]=Instantly copy offline text templates and commands (TOML)
+Exec=/usr/bin/linxos-snippets
+Icon=edit-paste
+Categories=Utility;
+Keywords=snippets;extraits;modeles;texte;presse-papiers;

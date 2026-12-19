@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Historique du presse-papiers
+Name[en]=Clipboard History
+Comment=Historique en mémoire RAM uniquement (Win+V, jamais enregistré sur disque)
+Comment[en]=RAM-only clipboard history (Win+V, never persisted to disk)
+Exec=/usr/bin/linxos-presse-papiers
+Icon=edit-paste
+Categories=Utility;
+Keywords=presse-papiers;clipboard;copier;coller;historique;

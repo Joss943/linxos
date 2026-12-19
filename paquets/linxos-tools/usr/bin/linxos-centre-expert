@@ -194,6 +194,8 @@ class Centre(Gtk.Window):
         self.ligne(lb, "Marge de mosaïque (pixels)", "Espace entre les fenêtres en mosaïque, grille ou colonnes (0 = bord à bord).", spin_marge)
         self.bouton(lb, "Espaces de travail enregistrés", "Enregistrer et restaurer la disposition de tes applications.", "Gérer",
                     lambda: lancer("/usr/bin/linxos-espaces"))
+        self.bouton(lb, "Règles de fenêtres (TOML)", "Placer automatiquement chaque application sur son bureau et sa zone.", "Appliquer",
+                    lambda: lancer("/usr/bin/linxos-regles-fenetres", "--appliquer"))
         self.bouton(lb, "Routines enchaînables (TOML)", "Exécuter un enchaînement d'actions (~/.config/linxos/actions.toml).", "Ouvrir",
                     lambda: lancer("/usr/bin/linxos-actions", "--menu"))
         self.bouton(lb, "Extraits de texte (snippets TOML)", "Copier des modèles et commandes (~/.config/linxos/snippets.toml).", "Ouvrir",
@@ -206,11 +208,12 @@ class Centre(Gtk.Window):
                     lambda: lancer("/usr/bin/linxos-presse-papiers", "--effacer"))
         lb = self.section(p, "Touche Super seule")
         actuel = xfconf("xfce4-keyboard-shortcuts", "/commands/custom/Super_L", "/usr/bin/linxos-activites")
-        opts = [("/usr/bin/linxos-activites", "Vue d'ensemble (Activités)"),
+        opts = [("/usr/bin/linxos-demarrer", "Menu Démarrer (Windows 11)"),
+                ("/usr/bin/linxos-activites", "Vue d'ensemble (Activités Expert)"),
                 ("/usr/bin/linxos-palette", "Palette de commandes"),
-                ("/usr/bin/linxos-spotlight", "Recherche universelle")]
+                ("/usr/bin/linxos-spotlight", "Recherche universelle (Spotlight)")]
         self.choix(lb, "Action", None, opts, actuel if actuel in dict(opts) else opts[0][0],
-                   lambda v: raccourci("Super_L", v))
+                   lambda v: (raccourci("Super_L", v), raccourci("Super_R", v)))
         lb = self.section(p, "Raccourcis Expert")
         for touches, quoi in [("Super+Maj+P", "palette de commandes"), ("Super+T / Super+Maj+G", "mosaïque / grille des fenêtres"),
                               ("Super+Maj+W", "espaces de travail enregistrés"), ("Super+Maj+A / Super+Maj+K", "routines TOML / snippets"),
@@ -252,6 +255,8 @@ class Centre(Gtk.Window):
                               self.etat.get("ssh") == "oui", lambda v: self.systeme("ssh", "oui" if v else "non"))
         self.bouton(lb, "Partage de connexion", "Point d'accès Wi-Fi avec QR code.", "Ouvrir",
                     lambda: lancer("/usr/bin/linxos-partage-connexion"))
+        self.bouton(lb, "Partage local de fichiers (LAN + QR)", "Envoyer un fichier à un téléphone ou un PC proche sans cloud.", "Partager",
+                    lambda: lancer("/usr/bin/linxos-partage-local"))
 
     def page_systeme(self):
         p = self.page("systeme", "Mémoire et performances")
@@ -284,7 +289,11 @@ class Centre(Gtk.Window):
             self.choix(lb, "Profil d'alimentation", "Équilibre entre autonomie, silence et performances.",
                        [("power-saver", "Économie d'énergie"), ("balanced", "Équilibré"), ("performance", "Performances")],
                        pprof, lambda v: lancer("powerprofilesctl", "set", v))
-        lb = self.section(p, "Analyse")
+        lb = self.section(p, "Analyse et optimisation")
+        self.bouton(lb, "Assistant intelligent Lynx OS", "Analyse RAM, disque, batterie, pare-feu et correctifs en 1 clic.", "Ouvrir",
+                    lambda: lancer("/usr/bin/linxos-assistant"))
+        self.bouton(lb, "Gestionnaire de démarrage", "Activer ou désactiver les applications lancées à l'ouverture de session.", "Gérer",
+                    lambda: lancer("/usr/bin/linxos-demarrage"))
         self.bouton(lb, "Diagnostic matériel hors ligne", "Processeur, GPU, Vulkan, zram, batterie et stockage.", "Afficher",
                     lambda: lancer("xfce4-terminal", "--title=Matériel", "--geometry=100x36", "-x", "sh", "-c",
                                    "/usr/bin/linxos-docteur --materiel; echo; /usr/bin/linxos-docteur --batterie; echo; read -r -p 'Entrée pour fermer ' _"))
@@ -318,9 +327,13 @@ class Centre(Gtk.Window):
                     "Ouvrir", lambda: lancer("/usr/bin/linxos-restauration"))
         self.bouton(lb, "Restauration fichier par fichier", "Explorer un instantané Btrfs et récupérer un seul fichier (façon Time Machine).",
                     "Explorer", lambda: lancer("/usr/bin/linxos-restaurer-fichier"))
-        self.bouton(lb, "Synchroniser / exporter mon profil Lynx", "Exporte tes réglages, snippets et routines en une archive hors ligne.",
-                    "Aide CLI", lambda: lancer("xfce4-terminal", "--title=Profil Lynx", "--geometry=96x22", "-x", "sh", "-c",
-                                               "/usr/bin/linxos-profil-sync --help; echo; echo 'Exemple : linxos-profil-sync --exporter ~/mon-profil.tar.zst --chiffrer'; echo; read -r -p 'Entrée pour fermer ' _"))
+        self.bouton(lb, "Synchroniser / exporter mon profil Lynx", "Exporte ou importe tes réglages, snippets et routines (.tar.zst, AES-256 optionnel).",
+                    "Ouvrir", lambda: lancer("/usr/bin/linxos-profil-sync", "--gui"))
+        self.bouton(lb, "Créer une clé USB de secours", "Écrire une ISO Lynx OS sur une clé USB amovible avec vérification.",
+                    "Ouvrir", lambda: lancer("/usr/bin/linxos-cle-secours"))
+        self.bouton(lb, "Guide de réparation chroot Btrfs / GRUB", "Étapes complètes pour réparer le démarrage ou les paquets sans réinstaller.",
+                    "Afficher", lambda: lancer("xfce4-terminal", "--title=Réparation chroot", "--geometry=102x30", "-x", "sh", "-c",
+                                               "/usr/bin/linxos-docteur --reparer-chroot; echo; read -r -p 'Entrée pour fermer ' _"))
         lb = self.section(p, "Santé et mises à jour")
         self.bouton(lb, "Diagnostic complet (Docteur)", "Une vingtaine de vérifications, avec correctifs sûrs.", "Lancer",
                     lambda: lancer("xfce4-terminal", "--title=Diagnostic", "--geometry=100x40", "-x",

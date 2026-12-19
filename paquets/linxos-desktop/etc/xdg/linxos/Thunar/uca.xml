@@ -44,4 +44,19 @@
 	<text-files/>
 	<video-files/>
 </action>
+<action>
+	<icon>network-wireless-hotspot-symbolic</icon>
+	<name>Partager sur le réseau local (QR)</name>
+	<submenu></submenu>
+	<unique-id>1700000001-4</unique-id>
+	<command>/usr/bin/linxos-partage-local --envoyer %f</command>
+	<description>Partager ce fichier sur le réseau local par QR code, sans cloud</description>
+	<range>1</range>
+	<patterns>*</patterns>
+	<audio-files/>
+	<image-files/>
+	<other-files/>
+	<text-files/>
+	<video-files/>
+</action>
 </actions>

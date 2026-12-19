@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Sauvegarde de profil Lynx
+Name[en]=Lynx Profile Sync
+Comment=Exporter ou importer tes réglages Lynx hors ligne (.tar.zst, chiffrement AES-256)
+Comment[en]=Export or import Lynx settings offline (.tar.zst, optional AES-256 encryption)
+Exec=/usr/bin/linxos-profil-sync --gui
+Icon=document-save-as
+Categories=System;Settings;
+Keywords=profil;sync;export;import;migration;sauvegarde;

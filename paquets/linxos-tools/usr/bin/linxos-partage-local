@@ -1,0 +1,108 @@
+#!/bin/bash
+# Lynx OS : partage direct de fichiers sur le réseau local (sans cloud, 0 Mo au repos).
+# Ouvre un serveur HTTP éphémère protégé par un jeton aléatoire à usage unique + QR code.
+#   linxos-partage-local --envoyer FICHIER
+#   linxos-partage-local                  sélecteur de fichier graphique (Zenity)
+set -u
+
+case "${1:-}" in
+  --help|-h)
+    echo "Usage : linxos-partage-local [--envoyer FICHIER] — partage direct sur le réseau local (QR code, sans cloud)"
+    exit 0 ;;
+esac
+
+FICHIER=""
+if [ "${1:-}" = --envoyer ]; then
+  FICHIER="${2:-}"
+elif [ -n "${1:-}" ] && [ -e "$1" ]; then
+  FICHIER="$1"
+else
+  FICHIER=$(zenity --file-selection --title="Choisir un fichier à partager sur le réseau local" \
+    --filename="${HOME:-/root}/") || exit 0
+fi
+
+[ -f "$FICHIER" ] && [ -r "$FICHIER" ] || {
+  echo "Fichier introuvable ou illisible : $FICHIER" >&2
+  exit 1
+}
+
+IP=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}')
+[ -n "$IP" ] || IP=$(hostname -I 2>/dev/null | awk '{print $1}')
+if [ -z "$IP" ]; then
+  zenity --error --width=420 --title="Partage local" \
+    --text="Aucune adresse IP réseau local détectée.\nConnecte-toi au Wi-Fi ou au réseau local (ou active le point d'accès QR)." 2>/dev/null || \
+    echo "Aucune adresse IP réseau local détectée." >&2
+  exit 1
+fi
+
+TOKEN=$(od -An -tx1 -N12 /dev/urandom | tr -d ' \n')
+PORT=$(( 42000 + ($(od -An -tu2 -N2 /dev/urandom | tr -d ' ') % 10000) ))
+NOM=$(basename -- "$FICHIER")
+TMP=$(mktemp -d)
+SRV_PID=""
+REGLE_HANDLE=""
+
+nettoyer() {
+  [ -n "$SRV_PID" ] && kill "$SRV_PID" 2>/dev/null || true
+  if [ -n "$REGLE_HANDLE" ]; then
+    pkexec nft delete rule inet linxos entree handle "$REGLE_HANDLE" 2>/dev/null || true
+  fi
+  rm -rf "$TMP"
+}
+trap nettoyer EXIT INT TERM
+
+mkdir -p "$TMP/$TOKEN"
+ln -s -- "$(readlink -f "$FICHIER")" "$TMP/$TOKEN/$NOM"
+
+# Ouvrir temporairement le port éphémère sur le réseau local uniquement si nftables actif
+if command -v nft >/dev/null 2>&1 && systemctl is-active --quiet linxos-parefeu.service 2>/dev/null; then
+  REGLE_HANDLE=$(pkexec nft --echo --handle add rule inet linxos entree tcp dport "$PORT" accept 2>/dev/null \
+    | sed -n 's/.*# handle \([0-9]*\).*/\1/p' | head -1)
+fi
+
+python3 -c '
+import functools, http.server, os, socketserver, sys
+root, token, port = sys.argv[1], sys.argv[2], int(sys.argv[3])
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def list_directory(self, path):
+        self.send_error(403)
+        return None
+    def translate_path(self, path):
+        if not path.startswith("/" + token + "/"):
+            return os.path.join(root, "__interdit__")
+        return super().translate_path(path)
+    def log_message(self, fmt, *args):
+        pass
+h = functools.partial(Handler, directory=root)
+socketserver.TCPServer.allow_reuse_address = True
+with socketserver.TCPServer(("0.0.0.0", port), h) as httpd:
+    httpd.serve_forever()
+' "$TMP" "$TOKEN" "$PORT" &
+SRV_PID=$!
+
+NOM_URL=$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$NOM")
+URL="http://${IP}:${PORT}/${TOKEN}/${NOM_URL}"
+QR_TXT=""
+if command -v qrencode >/dev/null 2>&1; then
+  QR_TXT=$(qrencode -t UTF8 -m 1 "$URL" 2>/dev/null || true)
+fi
+
+if [ -n "${DISPLAY:-}" ] && command -v zenity >/dev/null 2>&1; then
+  {
+    echo "Fichier partagé localement (aucun cloud, lien temporaire) :"
+    echo "  $NOM"
+    echo
+    echo "Adresse à ouvrir sur le téléphone ou l'autre PC (même Wi-Fi) :"
+    echo "  $URL"
+    echo
+    if [ -n "$QR_TXT" ]; then
+      echo "$QR_TXT"
+    fi
+    echo "Ferme cette fenêtre pour arrêter immédiatement le partage et refermer le port."
+  } | zenity --text-info --title="Partage local — $NOM" --width=680 --height=560 --font="JetBrains Mono 10" 2>/dev/null || true
+else
+  echo "Partage local actif : $URL"
+  [ -n "$QR_TXT" ] && printf '%s\n' "$QR_TXT"
+  read -r -p "Appuie sur Entrée pour arrêter le partage… " _
+fi
+exit 0

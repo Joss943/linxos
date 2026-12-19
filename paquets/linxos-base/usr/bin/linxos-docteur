@@ -8,6 +8,30 @@ set -uo pipefail
 case "${1:-}" in
   --etat|--materiel|--securite|--disque|--batterie|--journaux-anciens|--ports|--historique|--export|--help)
     exec /usr/libexec/linxos/linxos-diagnostic "$@" ;;
+  --reparer-chroot)
+    cat <<'CHROOT'
+=== Réparation guidée Lynx OS (chroot Btrfs / GRUB / initramfs) ===
+
+1. Depuis la clé USB de secours ou un terminal de récupération, identifie la partition Btrfs « lynx » :
+     lsblk -f
+2. Monte le sous-volume système @ et les systèmes virtuels :
+     sudo mount -o subvol=@ /dev/sdX3 /mnt
+     for d in dev dev/pts proc sys run; do sudo mount --bind /$d /mnt/$d; done
+     # En UEFI, monte aussi la partition EFI :
+     sudo mount /dev/sdX2 /mnt/boot/efi
+3. Entre dans le système installé :
+     sudo chroot /mnt /bin/bash
+4. Commandes utiles dans le chroot :
+   • Réparer les paquets cassés :     dpkg --configure -a && apt-get -f install
+   • Reconstruire l'initramfs :       update-initramfs -u -k all
+   • Réinstaller GRUB (UEFI) :        grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=lynx
+   • Réinstaller GRUB (BIOS) :        grub-install --target=i386-pc /dev/sdX
+   • Mettre à jour le menu GRUB :     grub-mkconfig -o /boot/grub/grub.cfg
+   • Revenir sur un instantané :      /usr/sbin/linxos-instantane lister
+5. Quitte puis démonte proprement :
+     exit && sudo umount -R /mnt && sudo reboot
+CHROOT
+    exit 0 ;;
 esac
 export LC_ALL=C.UTF-8
 MODE=${1:-}

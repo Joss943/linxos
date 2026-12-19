@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Espaces de travail
+Name[en]=Workspaces
+Comment=Enregistrer et restaurer la disposition de tes fenêtres et applications
+Comment[en]=Save and restore application window layouts
+Exec=/usr/bin/linxos-espaces
+Icon=preferences-desktop-display
+Categories=Utility;System;
+Keywords=espaces;workspaces;fenetres;disposition;sauvegarder;

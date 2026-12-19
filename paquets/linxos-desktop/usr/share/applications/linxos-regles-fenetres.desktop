@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Règles de fenêtres
+Name[en]=Window Rules
+Comment=Placer automatiquement chaque application sur son bureau et sa zone (TOML)
+Comment[en]=Automatically place applications on workspaces and zones (TOML)
+Exec=/usr/bin/linxos-regles-fenetres --appliquer
+Icon=preferences-system-windows
+Categories=Settings;DesktopSettings;
+Keywords=regles;fenetres;bureau;zone;mosaique;

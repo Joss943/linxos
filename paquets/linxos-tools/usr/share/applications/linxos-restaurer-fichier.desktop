@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Restaurer un fichier (Btrfs)
+Name[en]=Restore a File (Btrfs)
+Comment=Explorer les instantanés Btrfs et restaurer un fichier précis (façon Time Machine)
+Comment[en]=Browse Btrfs snapshots and restore a single file (Time Machine style)
+Exec=/usr/bin/linxos-restaurer-fichier
+Icon=document-revert
+Categories=System;Utility;
+Keywords=time machine;snapshot;instantane;btrfs;recuperer;fichier;

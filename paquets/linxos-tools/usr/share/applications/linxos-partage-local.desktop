@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Partage local (QR)
+Name[en]=Local File Share (QR)
+Comment=Partager un fichier sur le réseau local sans cloud avec QR code
+Comment[en]=Share a file over local network without cloud using a QR code
+Exec=/usr/bin/linxos-partage-local
+Icon=network-wireless-hotspot-symbolic
+Categories=Network;Utility;
+Keywords=partage;local;lan;qr;envoyer;fichier;airdrop;

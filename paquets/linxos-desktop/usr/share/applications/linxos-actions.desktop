@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Routines & raccourcis
+Name[en]=Routines & Shortcuts
+Comment=Exécuter des suites d'actions automatisées hors ligne (TOML)
+Comment[en]=Run offline automated action chains (TOML)
+Exec=/usr/bin/linxos-actions --menu
+Icon=system-run
+Categories=Utility;
+Keywords=routines;actions;shortcuts;automatisation;toml;

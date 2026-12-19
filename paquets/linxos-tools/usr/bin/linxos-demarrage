@@ -1,0 +1,108 @@
+#!/bin/bash
+# Lynx OS : gestionnaire des applications au démarrage et analyse du temps de boot.
+# Zéro processus résident : gère ~/.config/autostart/*.desktop (Hidden=true/false) et systemd-analyze.
+#   linxos-demarrage --lister
+#   linxos-demarrage --activer ID
+#   linxos-demarrage --desactiver ID
+#   linxos-demarrage --temps
+#   linxos-demarrage                   interface graphique (Zenity)
+set -u
+USER_AUTO="${XDG_CONFIG_HOME:-${HOME:-/root}/.config}/autostart"
+
+lister() {
+  local -A vus=()
+  local d f id nom etat hidden
+  for d in "$USER_AUTO" /etc/xdg/linxos/autostart /etc/xdg/autostart; do
+    [ -d "$d" ] || continue
+    for f in "$d"/*.desktop; do
+      [ -f "$f" ] || continue
+      id=$(basename "$f" .desktop)
+      [ -n "${vus[$id]:-}" ] && continue
+      vus[$id]=1
+      # Ignorer les composants système vitaux (session, polkit, compositeur)
+      case "$id" in linxos-session|linxos-polkit|linxos-bienvenue|at-spi-*|xdg-user-dirs*) continue ;; esac
+      nom=$(sed -n 's/^Name\[fr\]=//p; s/^Name=//p' "$f" | head -1)
+      [ -n "$nom" ] || nom="$id"
+      hidden=$(sed -n 's/^Hidden=//p' "$f" | tail -1 | tr '[:upper:]' '[:lower:]')
+      etat="actif"
+      [ "$hidden" = true ] && etat="desactive"
+      printf '%s\t%s\t%s\n' "$etat" "$id" "$nom"
+    done
+  done | sort -t$'\t' -k3
+}
+
+regler() {
+  local id="${1:-}" mode="${2:-}"
+  [[ "$id" =~ ^[A-Za-z0-9._@-]+$ ]] || { echo "Identifiant invalide : $id" >&2; exit 2; }
+  local src="" d
+  for d in "$USER_AUTO" /etc/xdg/linxos/autostart /etc/xdg/autostart; do
+    [ -f "$d/$id.desktop" ] && { src="$d/$id.desktop"; break; }
+  done
+  [ -n "$src" ] || { echo "Application au démarrage introuvable : $id" >&2; exit 1; }
+  mkdir -p "$USER_AUTO"
+  [ "$src" != "$USER_AUTO/$id.desktop" ] && cp -f "$src" "$USER_AUTO/$id.desktop"
+  local val="false"
+  [ "$mode" = desactiver ] && val="true"
+  if grep -q '^Hidden=' "$USER_AUTO/$id.desktop"; then
+    sed -i "s/^Hidden=.*/Hidden=$val/" "$USER_AUTO/$id.desktop"
+  else
+    printf '\nHidden=%s\n' "$val" >> "$USER_AUTO/$id.desktop"
+  fi
+  echo "$id : $mode"
+}
+
+temps_boot() {
+  if command -v systemd-analyze >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
+    systemd-analyze 2>/dev/null || true
+    echo
+    echo "=== Services les plus longs au démarrage ==="
+    systemd-analyze blame 2>/dev/null | head -n 20 || true
+  else
+    echo "systemd-analyze indisponible dans cet environnement."
+  fi
+}
+
+interface_gui() {
+  local lignes=() etat id nom chk
+  while IFS=$'\t' read -r etat id nom; do
+    [ -n "$id" ] || continue
+    chk=$([ "$etat" = actif ] && echo TRUE || echo FALSE)
+    lignes+=("$chk" "$id" "$nom")
+  done < <(lister)
+  if [ "${#lignes[@]}" -eq 0 ]; then
+    zenity --info --width=400 --title="Gestionnaire de démarrage" --text="Aucune application au démarrage configurable."
+    exit 0
+  fi
+  local boot_resume
+  boot_resume=$(systemd-analyze 2>/dev/null | head -1 || echo "Démarrage système")
+  local coches
+  coches=$(zenity --list --checklist --width=640 --height=420 \
+    --title="Gestionnaire de démarrage — Lynx OS" \
+    --text="$boot_resume\n\nCoche les programmes autorisés à démarrer à l'ouverture de session :" \
+    --column="Actif" --column="Identifiant" --column="Programme" \
+    --hide-column=2 --print-column=2 --separator="|" "${lignes[@]}") || exit 0
+  local -A voulus=()
+  IFS='|' read -ra arr <<<"$coches"
+  for id in "${arr[@]}"; do [ -n "$id" ] && voulus[$id]=1; done
+  while IFS=$'\t' read -r etat id nom; do
+    [ -n "$id" ] || continue
+    if [ -n "${voulus[$id]:-}" ] && [ "$etat" = desactive ]; then
+      regler "$id" activer >/dev/null
+    elif [ -z "${voulus[$id]:-}" ] && [ "$etat" = actif ]; then
+      regler "$id" desactiver >/dev/null
+    fi
+  done < <(lister)
+  notify-send -a "Lynx OS" -t 3000 "Gestionnaire de démarrage" "Réglages enregistrés (appliqués à la prochaine session)." 2>/dev/null || true
+}
+
+case "${1:-}" in
+  --help|-h)
+    echo "Usage : linxos-demarrage [--lister | --activer ID | --desactiver ID | --temps]" ;;
+  --lister) lister ;;
+  --activer) regler "${2:-}" activer ;;
+  --desactiver) regler "${2:-}" desactiver ;;
+  --temps) temps_boot ;;
+  "") interface_gui ;;
+  *) echo "Option inconnue : $1" >&2; exit 2 ;;
+esac
+exit 0

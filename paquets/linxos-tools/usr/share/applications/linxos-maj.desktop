@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Mises à jour Lynx OS
+Name[en]=Lynx OS Updates
+Comment=Vérifier et installer les mises à jour avec instantané Btrfs automatique
+Comment[en]=Check and install updates with automatic Btrfs snapshot
+Exec=/usr/bin/linxos-maj
+Icon=system-software-update
+Categories=System;Settings;
+Keywords=update;maj;paquets;apt;flatpak;securite;
