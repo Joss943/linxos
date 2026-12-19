@@ -1,11 +1,29 @@
 #!/bin/bash
-# Lynx OS : aperçu rapide de fichiers hors ligne (façon Quick Look / GNOME Sushi).
-# Aucun processus permanent : s'ouvre à la demande, Échap ou Q pour fermer.
+# Lynx OS : aperçu rapide de fichiers hors ligne (façon Quick Look / GNOME Sushi),
+# identique sur les quatre interfaces (Expert, Windows 11, macOS Tahoe, Lite).
+# Par défaut : visionneuse native C/GTK3 (linxos-apercu, 0 Kio au repos, zéro coin noir).
+# Repli externe conservé via --externe.
 set -u
-CIBLE="${1:-}"
-[ -n "$CIBLE" ] && [ -e "$CIBLE" ] || exit 1
-NOM=$(basename -- "$CIBLE")
+EXTERNE=0
+CIBLE=""
+for arg in "$@"; do
+  case "$arg" in
+    --help|-h)
+      echo "Usage : linxos-apercu [--externe] <fichier|dossier> — Aperçu rapide hors ligne (Quick Look)"
+      exit 0 ;;
+    --externe) EXTERNE=1 ;;
+    *) CIBLE="$arg" ;;
+  esac
+done
 
+[ -n "$CIBLE" ] && [ -e "$CIBLE" ] || exit 1
+
+if [ "$EXTERNE" = 0 ] && [ -x /usr/libexec/linxos/linxos-apercu ]; then
+  pkill -u "$(id -u)" -x linxos-apercu 2>/dev/null || true
+  exec /usr/libexec/linxos/linxos-apercu "$CIBLE"
+fi
+
+NOM=$(basename -- "$CIBLE")
 if [ -d "$CIBLE" ]; then
   {
     echo "Dossier : $CIBLE"
