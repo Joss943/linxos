@@ -91,6 +91,12 @@ PNGRGB
       # Vue des tâches Windows 11 & Mission Control macOS Tahoe natifs (C + GTK3, zéro coin noir)
       gcc -Os -s -Wall -Wno-deprecated-declarations -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-vue" \
         "$ROOT/paquets/sources/linxos-vue-ui.c" $(pkg-config --cflags --libs gtk+-3.0)
+      # Launchpad / Applications macOS Tahoe & Vue Activités Expert natifs (C + GTK3, zéro coin noir)
+      gcc -Os -s -Wall -Wno-deprecated-declarations -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-grille" \
+        "$ROOT/paquets/sources/linxos-grille-ui.c" $(pkg-config --cflags --libs gtk+-3.0)
+      # Aperçu rapide unifié sur les 4 interfaces (Quick Look C + GTK3, zéro coin noir)
+      gcc -Os -s -Wall -Wno-deprecated-declarations -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-apercu" \
+        "$ROOT/paquets/sources/linxos-apercu-ui.c" $(pkg-config --cflags --libs gtk+-3.0)
       rsvg-convert -w 300 "$d/usr/share/linxos/logo-texte.svg" -o "$d/usr/share/linxos/logo-texte.png"
       rsvg-convert -w 128 -h 128 "$d/usr/share/icons/hicolor/scalable/apps/linxos-logo.svg" \
         -o "$d/usr/share/plymouth/themes/linxos/watermark.png" ;;

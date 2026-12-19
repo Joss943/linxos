@@ -179,7 +179,18 @@ jobs:
               case $I in
                 expert)
                   verifier_icones Qogir-Dark
-                  linxos-activites & sleep 5; verifier_rofi Qogir-Dark; cap 2-expert-activites; pkill -x rofi; sleep 1
+                  linxos-activites & sleep 4
+                  P=$(pgrep -n -x linxos-grille); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Activités Expert native (linxos-grille) indisponible"; exit 1; }
+                  PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
+                  echo "Activités Expert native : ${PM} Mo PSS" >> captures/ram.txt
+                  cap 2-expert-activites; pkill -x linxos-grille; sleep 1
+                  linxos-activites --rofi & sleep 3; verifier_rofi Qogir-Dark; pkill -x rofi; sleep 1
+                  linxos-apercu /home/lynx/Documents/note-lynx.txt & sleep 3
+                  P=$(pgrep -n -x linxos-apercu); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Quick Look natif (linxos-apercu) indisponible"; exit 1; }
+                  PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
+                  echo "Aperçu rapide texte (Quick Look) : ${PM} Mo PSS" >> captures/ram.txt
+                  cap 2g-apercu-rapide; xdotool key Escape; sleep 2
+                  ! pgrep -u lynx -x linxos-apercu >/dev/null || { echo "Quick Look : Échap sans effet"; pkill -x linxos-apercu; exit 1; }
                   # Mosaïque (Super+T), grille, espaces, presse-papiers C, palette (Super+Maj+P), Centre Expert
                   linxos-lanceur fichiers note-lynx | grep -q "note-lynx.txt" || { echo "Recherche fichiers hors ligne KO"; exit 1; }
                   echo "Recherche fichiers hors ligne : OK" >> captures/ram.txt
@@ -320,6 +331,17 @@ jobs:
                   PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
                   echo "Mission Control macOS natif : ${PM} Mo PSS" >> captures/ram.txt
                   cap 6k-macos-mission-control; pkill -x linxos-vue; pkill -x rofi; sleep 1
+                  linxos-activites & sleep 4
+                  P=$(pgrep -n -x linxos-grille); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Launchpad macOS natif (linxos-grille) indisponible"; exit 1; }
+                  PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
+                  echo "Launchpad / Applications macOS natif : ${PM} Mo PSS" >> captures/ram.txt
+                  cap 6m-macos-launchpad; pkill -x linxos-grille; sleep 1
+                  linxos-apercu /usr/share/linxos/logo-texte.png & sleep 3
+                  P=$(pgrep -n -x linxos-apercu); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Quick Look image macOS indisponible"; exit 1; }
+                  PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
+                  echo "Aperçu rapide image macOS (Quick Look) : ${PM} Mo PSS" >> captures/ram.txt
+                  cap 6o-macos-apercu-image; xdotool key space; sleep 2
+                  ! pgrep -u lynx -x linxos-apercu >/dev/null || { echo "Quick Look macOS : Espace sans effet"; pkill -x linxos-apercu; exit 1; }
                   xwininfo -root -tree | grep -iE "xfce4-panel|wrapper" | grep -v "10x10" > /tmp/barre-macos.txt 2>&1
                   linxos-spotlight & sleep 3; xdotool type --delay 80 "2*(3+4)"; sleep 2
                   cap 6b-macos-spotlight
@@ -374,6 +396,7 @@ jobs:
                   linxos-taches & sleep 6; cap 6f-macos-moniteur-activite; pkill -x linxos-taches; sleep 1
                   linxos-interface --variante sombre; sleep 5; thunar /home/lynx & sleep 4; verifier_icones MacTahoe-dark; cap 6g-macos-sombre
                   linxos-spotlight & sleep 3; xdotool type --delay 80 "#38a3f0 in rgb"; sleep 2; cap 6l-macos-spotlight-sombre; pkill -x linxos-spot; pkill -x rofi; sleep 1
+                  linxos-activites & sleep 4; cap 6n-macos-launchpad-sombre; pkill -x linxos-grille; sleep 1
                   LINXOS_VERRE=test linxos-reglages-rapides & panel_d=$!
                   sleep 8; cap 6j-macos-verre-sombre; xdotool key Escape; sleep 2; kill "$panel_d" 2>/dev/null || true
                   pkill -x thunar
@@ -443,7 +466,7 @@ jobs:
           echo "--- lite"; cat /tmp/lite.log || true
           ls -l captures
           # Le contrôle échoue s'il manque une capture ou une mesure
-          for c in 1-expert 2-expert-activites 2b-expert-mosaique 2c-expert-palette 2d-centre-expert 2f-expert-grille 4-windows 5-windows-demarrer 5h-windows-gestionnaire-taches 5i-windows-performances 5k-windows-ancrage-gauche 5l-windows-dispositions 5m-windows-assistant-ancrage 5q-windows-demarrer-sombre 5r-windows-reglages-sombre 5s-windows-notifications 5u-windows-notifications-sombre 6-macos 6b-macos-spotlight 6l-macos-spotlight-sombre 6i-macos-verre 6j-macos-verre-sombre 6e-macos-forcer-quitter 6f-macos-moniteur-activite 7-lite 9-connexion-windows 9b-connexion-windows 9-connexion-macos 9-connexion-expert; do
+          for c in 1-expert 2-expert-activites 2b-expert-mosaique 2c-expert-palette 2d-centre-expert 2f-expert-grille 2g-apercu-rapide 4-windows 5-windows-demarrer 5h-windows-gestionnaire-taches 5i-windows-performances 5k-windows-ancrage-gauche 5l-windows-dispositions 5m-windows-assistant-ancrage 5q-windows-demarrer-sombre 5r-windows-reglages-sombre 5s-windows-notifications 5u-windows-notifications-sombre 6-macos 6b-macos-spotlight 6l-macos-spotlight-sombre 6m-macos-launchpad 6n-macos-launchpad-sombre 6o-macos-apercu-image 6i-macos-verre 6j-macos-verre-sombre 6e-macos-forcer-quitter 6f-macos-moniteur-activite 7-lite 9-connexion-windows 9b-connexion-windows 9-connexion-macos 9-connexion-expert; do
             [ -s "captures/$c.png" ] || { echo "Capture manquante : $c"; exit 1; }
           done
           for c in 7-lite 8-lite-fenetre; do
@@ -471,6 +494,10 @@ jobs:
           grep -q "Espaces de travail : OK" captures/ram.txt || { echo "Test espaces manquant"; exit 1; }
           grep -q "Presse-papiers linxos-clipd : OK" captures/ram.txt || { echo "Test linxos-clipd manquant"; exit 1; }
           grep -q "Notifications linxos-notifyd : OK" captures/ram.txt || { echo "Test linxos-notifyd manquant"; exit 1; }
+          grep -Eq "Activités Expert native : [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Activités native manquante"; exit 1; }
+          grep -Eq "Launchpad / Applications macOS natif : [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Launchpad macOS manquante"; exit 1; }
+          grep -Eq "Aperçu rapide texte \(Quick Look\) : [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Quick Look texte manquante"; exit 1; }
+          grep -Eq "Aperçu rapide image macOS \(Quick Look\) : [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Quick Look image manquante"; exit 1; }
 
       - uses: actions/upload-artifact@v4
         if: always()

@@ -515,6 +515,7 @@ int main(int argc, char **argv) {
         GtkWidget *b_go = gtk_button_new_with_label(
             g_est_media ? (g_fr ? "Lire avec MPV (Entrée)" : "Play with MPV (Enter)")
                         : (g_fr ? "Ouvrir avec l'application par défaut (Entrée)" : "Open with default app (Enter)"));
+        gtk_widget_set_can_focus(b_go, FALSE);
         gtk_style_context_add_class(gtk_widget_get_style_context(b_go), "btn-pri");
         gtk_widget_set_halign(b_go, GTK_ALIGN_CENTER);
         g_signal_connect(b_go, "clicked", G_CALLBACK(sur_ouvrir), NULL);
@@ -573,17 +574,20 @@ int main(int argc, char **argv) {
     gtk_box_pack_start(GTK_BOX(entete), tvb, TRUE, TRUE, 0);
 
     GtkWidget *b_cp = gtk_button_new_with_label(g_fr ? "Copier chemin" : "Copy path");
+    gtk_widget_set_can_focus(b_cp, FALSE);
     gtk_style_context_add_class(gtk_widget_get_style_context(b_cp), "btn-sec");
     g_signal_connect(b_cp, "clicked", G_CALLBACK(sur_copier_chemin), NULL);
     gtk_box_pack_start(GTK_BOX(entete), b_cp, FALSE, FALSE, 0);
 
     GtkWidget *b_open = gtk_button_new_with_label(
         g_est_media ? (g_fr ? "Lire" : "Play") : (g_fr ? "Ouvrir" : "Open"));
+    gtk_widget_set_can_focus(b_open, FALSE);
     gtk_style_context_add_class(gtk_widget_get_style_context(b_open), "btn-pri");
     g_signal_connect(b_open, "clicked", G_CALLBACK(sur_ouvrir), NULL);
     gtk_box_pack_start(GTK_BOX(entete), b_open, FALSE, FALSE, 0);
 
     GtkWidget *b_cls = gtk_button_new_with_label("✕");
+    gtk_widget_set_can_focus(b_cls, FALSE);
     gtk_style_context_add_class(gtk_widget_get_style_context(b_cls), "btn-sec");
     g_signal_connect(b_cls, "clicked", G_CALLBACK(sur_fermer), NULL);
     gtk_box_pack_start(GTK_BOX(entete), b_cls, FALSE, FALSE, 0);
