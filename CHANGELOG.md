@@ -1,6 +1,17 @@
 # Notes de version
 
-## Non publié (branche `review` — Vagues 3 à 6, `602cb6e`) · 19 décembre 2026
+## Non publié (branche `review` — Vague 7, `81c116a`) · 19 décembre 2026
+
+### Launchpad / Applications, Activités Expert, Quick Look unifié et passe RAM — Vague 7 (0 Kio repos, +0 octet ISO)
+
+- **Launchpad / Applications macOS Tahoe & Vue Activités Expert natifs C/GTK3 (`linxos-grille`, 14–16 Mo PSS ouvert, 0 Kio repos, zéro coin noir)** : carte givrée Tahoe clair/sombre (`6m`, `6n`, barre globale **`Applications`** via `linxos-grille.desktop`) ou Qogir-Dark Expert (`2-expert-activites` avec bandeau interactif des 4 bureaux virtuels `Alt+1..4`), recherche + calcul live, filtres par catégories (`Toutes`, `Internet`, `Bureautique`, `Multimédia`, `Système`, `Outils`, touche `Tab`), 3 rangées pleines sans troncature, repli `--rofi` conservé ; Windows 11 conserve son garde-fou strict redirigeant `linxos-activites` vers `linxos-demarrer`.
+- **Quick Look unifié natif C/GTK3 sur les 4 interfaces (`linxos-look` / `linxos-apercu`, 13–14 Mo PSS ouvert, 0 Kio repos, zéro coin noir)** : aperçu instantané hors ligne adapté au thème actif (Windows 11, macOS Tahoe, Expert, Lite) — images `GdkPixbuf` avec dimensions px (`6o`, barre globale **`Aperçu rapide`**), texte/code monospace (`2g`), dossiers, archives (`zip`/`tar`/`7z`), PDF, médias MPV et hexadécimal ; `Espace`/`Échap`/`q` ferme instantanément, `Entrée` ouvre, bouton *Copier chemin*, repli `--externe`.
+- **Passe RAM profonde sans perte fonctionnelle (Lite visuellement intact)** : seuils glibc `MALLOC_MMAP_THRESHOLD_=65536` / `MALLOC_TRIM_THRESHOLD_=32768` (`60linxos-xdg`, `linxos-lite-session`, `greeter`), détournement réversible de `gphoto2.monitor` sans `gphoto2` (`udisks2` et `mtp` Android préservés, −1,5 Mio sur Windows 11), `show-thumbnails=false` par défaut dans `xfce4-desktop.xml`, et `malloc_trim(0)` différé dans `linxos-moniteur`.
+- **Validations Vague 7 (`50536920752`, `50536942550`, `50539547663` & `50536642916`)** : **records Xvfb** Expert **98,3 Mio** (−5,1 %), Windows 11 **103,4 Mio** (103,2 sur `50534063623`, −18,7 %), macOS Tahoe **120,3–121,2 Mio** (−8,3 à −9,0 %), Lite **74,1 Mio** (−4,6 %) ; **record QEMU macOS chiffré 3 Gio `515 Mio / 0 swap`** (−34 Mio vs bêta 1), BIOS 1 Gio **433 Mio / 0 swap**, UEFI 4 Gio **629–640 Mio / 0 swap** (boot **4,973 s** sur `50536642916`), BIOS 384 Mio session ouverte **193 Mio / 36 swap** ; ISO inchangée à **`2 059 567 104` octets** (**1,918 Gio**).
+
+## [0.5.0 bêta 3](https://github.com/Joss943/linxos/releases/tag/0.5.0-beta.3) · 19 décembre 2026 (Vagues 3 à 6, `602cb6e`)
+
+Publication officielle de l’ISO validée Vague 6 (`1,918 Gio` + `.torrent` WebSeed BEP-19) et déploiement du nouveau site interactif + dépôt APT signé (`0.1.21`) sur [joss943.github.io/linxos/](https://joss943.github.io/linxos/).
 
 ### Snap Layouts visuels, Vue des tâches et Mission Control natifs C/GTK3 — Vague 6 (0 Kio repos, +0 octet ISO)
 
