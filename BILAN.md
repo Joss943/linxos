@@ -4,51 +4,51 @@ La branche `review` réunit `sprint-24h`, `sprint-interfaces` et `sprint-systeme
 
 **Point important pour les anciennes installations.** La trace de l’ancien installateur pouvait enregistrer le mot de passe du compte et la phrase LUKS. Ne pas partager le journal. Lire les [précautions](docs/journal-installation.md). La correction couvre les nouvelles installations.
 
-## Image et essais système — Vague 2 (`55665df` / `4a24e5f`, branche `sprint-v2` → `review`)
+## Image et essais système — Vague 3 (`f29fc63`, branche `sprint-v3` → `review`)
 
-Les trois validations complètes sur la vague 2 (`sprint-v2` fusionnée dans `review`) sont **100 % vertes** :
-- **Aperçu des quatre interfaces (Xvfb)** : [`49898062112`](https://github.com/Joss943/linxos/actions/runs/49898062112) (18 min 55 s) — inclut `cargo test --offline` sur `linxos-lanceur` et `linxos-diagnostic`, et la mesure du nouveau panneau Windows 11 natif C/GTK3 `linxos-rapide` (440 px, 12 Mo PSS).
-- **Construction ISO mono-fichier `zstd` niveau 19 + `.torrent`** : [`49896949334`](https://github.com/Joss943/linxos/actions/runs/49896949334) (17 min 07 s)
-- **Batterie QEMU complète** : [`49900600504`](https://github.com/Joss943/linxos/actions/runs/49900600504) (23 min 39 s) — installation graphique, UEFI 4 Gio, BIOS 1 Gio, restauration Btrfs réelle (`LYNX_SNAPSHOT_BOOT_OK`, `LYNX_DIAGNOSTIC_OK`, `LYNX_RESTAURATION_OK`), installation chiffrée macOS 3 Gio.
+Les trois validations complètes sur la vague 3 (`sprint-v3` fusionnée dans `review`, prête pour une publication `0.5.0-beta.3` sur feu vert utilisateur) sont **100 % vertes** :
+- **Aperçu des quatre interfaces (Xvfb)** : [`50493543224`](https://github.com/Joss943/linxos/actions/runs/50493543224) (16 min 29 s) — garde-fous Windows 11 sans menu GNOME, Vue des tâches Windows 11 (`5t`), Mission Control macOS (`6k`), fonds d'écran sombres dédiés Windows 11 & macOS Tahoe, Xlib natif sans `xdotool`, 15 nouveaux `.desktop` et `cargo test --offline`.
+- **Construction ISO mono-fichier `zstd` niveau 19 + `.torrent`** : [`50493562206`](https://github.com/Joss943/linxos/actions/runs/50493562206) (17 min 20 s)
+- **Batterie QEMU complète** : [`50495941978`](https://github.com/Joss943/linxos/actions/runs/50495941978) (21 min 27 s) — installation graphique, vérification purge installateur et pré-application Windows 11, UEFI 4 Gio, BIOS 1 Gio, restauration Btrfs réelle (`LYNX_SNAPSHOT_BOOT_OK`, `LYNX_DIAGNOSTIC_OK`, `LYNX_RESTAURATION_OK`), installation chiffrée macOS 3 Gio.
 
-SHA-256 de l’image `55665df` (`2 055 536 640` octets / 1,914 Gio) et de son `.torrent` (`btih=71a770702245648b9be0a77d02aa955f82ddba2a`) :
+SHA-256 de l’image `f29fc63` (`2 059 567 104` octets / 1,918 Gio) et de son `.torrent` (`btih=25df5aa2443251902f8ec30f258acbd6bc280f2b`) :
 
 ```text
-4f1b57c731c9d36e8146236cebc2faedb015098c180b5ffda1c5ab3fc22493df  linxos-amd64.hybrid.iso
-587826e4c5de2461b013608acf245e73c2c93e755f6f0d699e456d2fd28ee219  linxos-amd64.hybrid.iso.torrent
+95d56fa9e301812e9e1fd3103e29d7e494bfa6e7724ac4a7c14d6ddc16baab8b  linxos-amd64.hybrid.iso
+f431e4aa477e86f38096128a0352942e72500f3acc56aed48717e454a42b37bc  linxos-amd64.hybrid.iso.torrent
 ```
 
-Comparaison réelle avant (`0.5.0-beta.1`, `611db6c`, runs `49423962575` / `49423963703`) et après Vague 2 (`55665df`/`4a24e5f`, runs `49898062112` / `49900600504`) :
+Comparaison réelle avant (`0.5.0-beta.1`, `611db6c`, runs `49423962575` / `49423963703`) et après Vague 3 (`f29fc63`, runs `50493543224` / `50495941978`) :
 
-| Mesure | `0.5.0-beta.1` | Vague 1 (`621fe71`) | Final Vague 2 (`55665df`) | Écart vs bêta 1 |
+| Mesure | `0.5.0-beta.1` | `0.5.0-beta.2` (Vague 2) | Final Vague 3 (`f29fc63`) | Écart vs bêta 1 |
 |---|---:|---:|---:|---:|
-| ISO amd64, octets | 1 927 495 680 (`xz`) | 2 055 536 640 (`zstd-19`) | **2 055 536 640** (`zstd-19` + `.torrent`) | +6,64 % *(1,914 Gio < 2 Gio)* |
-| Installation graphique (QEMU) | 121 s *(197 s v0.4)* | 91 s | **92 s** | **−24,0 %** *(−53,3 % vs v0.4)* |
-| Installation chiffrée LUKS2 | 93 s *(179 s v0.4)* | 71 s | **64 s** | **−31,2 %** *(−64,2 % vs v0.4)* |
-| Démarrage UEFI 4 Gio | 5,907 s | 6,052 s *(5,407 s)* | **5,451 s** | **−456 ms (−7,7 %)** |
-| Windows UEFI 4 Gio — Session (`used` / PSS graph. / prog.) | 679 / 272,2 / 317 Mio *(sans picom)* | 631 / 231,6 / 279 Mio | **640 / 231,6 / 279 Mio** *(picom actif)* | **−39 / −40,6 / −38 Mio** |
-| macOS chiffré 3 Gio — Session (`used` / PSS graph. / prog.) | 549 / 272,5 / 321 Mio | 527 / 234,8 / 285 Mio | **528 / 234,6 / 285 Mio** | **−21 / −37,9 / −36 Mio** |
-| Windows BIOS 1 Gio — Session / Swap | 404 Mio / 23 Mio swap | 441 Mio / 0 Mio swap | **423 Mio / 0 Mio swap** *(279 Mo prog., picom actif)* | **−23 Mio swap** |
-| Windows BIOS 384 Mio — Connexion (`used` / prog.) | 167 / 150 Mio | 161 / 135 Mio | **161 / 129 Mio** | **−6 / −21 Mio** |
+| ISO amd64, octets | 1 927 495 680 (`xz`) | 2 055 536 640 (`zstd-19`) | **2 059 567 104** (`zstd-19` + `.torrent`) | +6,85 % *(1,918 Gio < 2 Gio)* |
+| Installation graphique (QEMU) | 121 s *(197 s v0.4)* | 92 s | **92 s** | **−24,0 %** *(−53,3 % vs v0.4)* |
+| Installation chiffrée LUKS2 | 93 s *(179 s v0.4)* | 64 s | **56 s** | **−39,8 %** *(−68,7 % vs v0.4)* |
+| Démarrage UEFI 4 Gio | 5,907 s | 5,451 s | **5,088 s** | **−819 ms (−13,9 %)** |
+| Windows UEFI 4 Gio — Session (`used` / PSS graph. / prog.) | 679 / 272,2 / 317 Mio *(sans picom)* | 640 / 231,6 / 279 Mio | **633 / 225,0 / 278 Mio** *(picom actif)* | **−46 / −47,2 / −39 Mio** |
+| macOS chiffré 3 Gio — Session (`used` / PSS graph. / prog.) | 549 / 272,5 / 321 Mio | 528 / 229,1 / 285 Mio | **531 / 229,4 / 284 Mio** | **−18 / −43,1 / −37 Mio** |
+| Windows BIOS 1 Gio — Session / Swap | 404 Mio / 23 Mio swap | 423 Mio / 0 Mio swap | **423 Mio / 0 Mio swap** *(280 Mo prog., picom actif)* | **−23 Mio swap** |
+| Windows BIOS 384 Mio — Connexion (`used` / prog.) | 167 / 150 Mio | 161 / 129 Mio | **166 / 139 Mio** *(boot 4,927 s)* | **−1 / −11 Mio** |
 
 ## Mémoire des bureaux (sessions Xvfb au repos, hors Xvfb)
 
-| Profil | `0.5.0-beta.1` (`49423962575`) | Vague 1 (`49659182940`) | Final Vague 2 (`49898062112`) | Gain vs bêta 1 |
+| Profil | `0.5.0-beta.1` (`49423962575`) | `0.5.0-beta.2` (`49898062112`) | Final Vague 3 (`50493543224`) | Gain vs bêta 1 |
 |---|---:|---:|---:|---:|
-| **Expert** | 103,6 Mio (`106 076 Kio`) | 98,3 Mio (`100 609 Kio`) | **99,0 Mio** (`101 421 Kio`) | **−4,6 Mio (−4,4 %)** |
-| **Windows 11** | 127,2 Mio (`130 281 Kio`) | 104,9 Mio (`107 373 Kio`) | **104,4 Mio** (`106 906 Kio`) | **−22,8 Mio (−17,9 %)** |
-| **macOS Tahoe** | 132,2 Mio (`135 393 Kio`) | 121,4 Mio (`124 269 Kio`) | **120,1 Mio** (`123 028 Kio`) | **−12,1 Mio (−9,2 %)** |
-| **Lite** *(identité inchangée)* | 77,7 Mio (`79 564 Kio`) | 74,5 Mio (`76 258 Kio`) | **74,4 Mio** (`76 168 Kio`) | **−3,3 Mio (−4,3 %)** |
+| **Expert** | 103,6 Mio (`106 076 Kio`) | 99,0 Mio (`101 421 Kio`) | **99,6 Mio** (`101 990 Kio`) | **−4,0 Mio (−3,9 %)** |
+| **Windows 11** | 127,2 Mio (`130 281 Kio`) | 104,4 Mio (`106 906 Kio`) | **104,5 Mio** (`107 020 Kio`) | **−22,7 Mio (−17,8 %)** |
+| **macOS Tahoe** | 132,2 Mio (`135 393 Kio`) | 120,1 Mio (`123 028 Kio`) | **120,5 Mio** (`123 410 Kio`) | **−11,7 Mio (−8,9 %)** |
+| **Lite** *(identité inchangée)* | 77,7 Mio (`79 564 Kio`) | 74,4 Mio (`76 168 Kio`) | **74,4 Mio** (`76 204 Kio`) | **−3,3 Mio (−4,2 %)** |
 | **Écran de connexion (`greeter`)** | 72–73 Mio | 66–67 Mio | **66–67 Mio** | **−6 Mio** *(−44 Mio vs v0.4)* |
 
 ## Bugs fermés et nouvelles fonctions livrées
 
-- **Bugs inventoriés ([BUGS.md](BUGS.md))** : 11 recensés, **10 corrigés et validés en CI/QEMU** + correctifs vague 2 (nommage binaire `linxos-rapide` ≤ 15 car., `setlocale(LC_NUMERIC, "C")` pour le volume en locale FR, visibilité *Mises à jour logicielles…* dans `pomme.menu`, miroir `public.ecr.aws` en CI).
-- **Optimisation mémoire** : `linxos-notifyd` (C/Cairo, 0 Kio repos), `linxos-clipd` (C/Xlib, 339 Kio, opt-in), `dm-tool lock` sans `light-locker`, PipeWire/WirePlumber désactivés pour `lightdm`, `greeter` tampon unique, PNG 48×48 Corbeille We10X (retire `librsvg-2.so` de `xfdesktop`), détournement greffons `tumblerd` + `afc.monitor`, `lxpolkit` isolé, `malloc` 256K/128K, `journald` 16M, caches Enlightenment Lite.
-- **Intelligence locale hors ligne (Vague 2)** : `linxos-calcul-mode` enrichi (pourcentages naturels, couleurs CSS `#hex`/`rgb`/`hsl`, horloges mondiales 24 villes, générateur cryptographique mots de passe `/dev/urandom` & UUID v4, décalages de dates & semaine ISO), classement adaptatif par fréquence (`liste intelligents`) et fichiers récents (`recents`) dans `linxos-lanceur`, assistant système proactif `linxos-assistant` (0 Mo repos), règles TOML de placement de fenêtres `linxos-regles-fenetres`, bascule énergie secteur/batterie sans démon via `udev` (`85-linxos-alimentation.rules`), action Thunar « Copier le chemin ».
-- **Fidélité Windows 11 et macOS Tahoe (Vagues 1 & 2)** : panneau natif C/GTK3 **`linxos-rapide`** (`Win+A`, 12 Mo PSS ouvert / 0 Kio repos, tuiles 3×3 Fluent bleu `#0067c0`/`#4cc2ff`, curseurs volume/luminosité, barre énergie, coins 12 px), menu Démarrer avec vue **Récents ›** locale (`Alt+3`) et calculs inline, Snap Layouts `Win+Z` en grille 2 colonnes Fluent, Centre de notifications (`Win+N`), `rust-glass` 0.4.0 clair lumineux + sombre avec curseurs et pied batterie/énergie, barre Tahoe transparente + dock verre clair/sombre, **Mission Control** (`Ctrl+Haut`), menu logo *Mises à jour logicielles…*.
-- **Fonctionnalités avancées et Cockpit Expert ([docs/outils-expert.md](docs/outils-expert.md))** : snippets TOML (`Super+Maj+K`), 96 emojis (`Win+.`), routines TOML (`linxos-actions`), capture unifiée (`linxos-capture`), espaces de travail (`linxos-espaces`), mosaïque/grille (`linxos-ancrage`), Cockpit Expert (sécurité, profils réseau `linxos-profil-reseau`, Conteneurs & VM), `linxos-maj`, `linxos-restaurer-fichier`, `linxos-energie`, `linxos-profil-sync`, diagnostic `--securite`/`--disque`/`--batterie`/`--materiel`, températures/batterie dans `linxos-taches`, génération `.torrent` + `MAGNET.txt`.
-- **Pistes écartées et documentées ([DECISIONS.md](DECISIONS.md))** : `GTK_THEME=Default` sur `xfsettingsd`, retrait `fileman` dans Lite, KSM global, `LD_PRELOAD` `malloc_trim`, drop-in `systemd-binfmt` inefficace.
+- **Bugs inventoriés ([BUGS.md](BUGS.md))** : 19 recensés (dont 4 P0), **17 corrigés et validés en CI/QEMU** (`BUG-14` Windows 11 zéro menu GNOME + Vue des tâches dédiée, `BUG-15` anti-relance installateur + éjection ISO + entrée disque dur live, `BUG-16` Xlib natif sans `xdotool` dans `linxos-ancrage.c`, `BUG-17` index Mission Control `1/2`, `BUG-18` 15 lanceurs `.desktop` + boutons barre des tâches Windows 11, `BUG-19` codes retour `linxos-cle-secours`/`linxos-demarrage`).
+- **Optimisation mémoire** : `linxos-notifyd` (C/Cairo, 0 Kio repos), `linxos-clipd` (C/Xlib, 325 Kio, opt-in), `dm-tool lock` sans `light-locker`, PipeWire/WirePlumber désactivés pour `lightdm`, `greeter` tampon unique, PNG 48×48 Corbeille We10X (retire `librsvg-2.so` de `xfdesktop`), détournement greffons `tumblerd` + `afc.monitor`, `lxpolkit` isolé, `malloc` 256K/128K, `journald` 16M, caches Enlightenment Lite.
+- **Fonctionnalités Vague 3 & compatibilité (0 Mio au repos)** : créateur de clé USB de secours (`linxos-cle-secours`), partage local pair-à-pair QR sans cloud (`linxos-partage-local` + action Thunar), gestionnaire de démarrage graphique (`linxos-demarrage`), bascule automatique de profil réseau par SSID Wi-Fi (`80-linxos-profil-ssid`), assistant graphique `linxos-profil-sync --gui`, guide de réparation chroot (`linxos-docteur --reparer-chroot`), **15 lanceurs `.desktop`** rendant tous les outils visibles dans les menus, et paquets prêts à l'emploi (`exfatprogs`, `ntfs-3g`, `mtp-tools`, `gparted`, `file`, `sound-theme-freedesktop`, polices Office `fonts-liberation` / `carlito` / `caladea`).
+- **Fidélité Windows 11 et macOS Tahoe (Vagues 1 à 3)** : **Windows 11 100 % sans menu GNOME** (`Super_L`/`Super_R` → Démarrer, `Win+Tab` → `linxos-vue-taches`, boutons cliquables Réglages rapides & Notifications dans la barre des tâches, panneau natif C/GTK3 `linxos-rapide` 12 Mo PSS, **fond d'écran sombre Dark Bloom automatique**), **macOS Tahoe** (`rust-glass` 0.4.0 clair/sombre, barre transparente + dock verre clair/sombre, **fond nocturne Tahoe Night automatique**, **Mission Control** `1/N` avec liste des fenêtres ouvertes via Xlib natif, menu logo avec *Mises à jour logicielles…*).
+- **Intelligence locale & Cockpit Expert ([docs/outils-expert.md](docs/outils-expert.md))** : `linxos-calcul-mode` enrichi (pourcentages, couleurs CSS, horloges 24 villes, mots de passe `/dev/urandom`, UUID v4, dates), classement adaptatif par fréquence et fichiers récents dans `linxos-lanceur`, `linxos-assistant`, `linxos-regles-fenetres` (avec menu interactif), `85-linxos-alimentation.rules` (`udev`), snippets TOML (`Super+Maj+K`), 96 emojis (`Win+.`), routines TOML (`linxos-actions`), capture unifiée (`linxos-capture`), espaces (`linxos-espaces`), mosaïque/grille (`linxos-ancrage`), `linxos-maj`, `linxos-restaurer-fichier`, `linxos-energie`, `linxos-profil-reseau`, `linxos-profil-sync`, diagnostic complet, températures/batterie dans `linxos-taches`, génération `.torrent` + `MAGNET.txt`.
+- **Pistes écartées et documentées ([DECISIONS.md](DECISIONS.md))** : `GTK_THEME=Default` sur `xfsettingsd`, retrait `fileman` dans Lite, KSM global, `LD_PRELOAD` `malloc_trim`, drop-in `systemd-binfmt` inefficace, `gvfs-fuse` (lancerait `gvfsd-fuse` en permanence).
 
 ### Historique antérieur (`0.5.0-beta.1`)
 
