@@ -1,0 +1,74 @@
+/* Lynx OS : Vue des tâches Windows 11 (Win+Tab) — fenêtres ouvertes et bureaux virtuels */
+* {
+    font: "Inter 10";
+    background-color: transparent;
+    text-color: #1b1b1f;
+}
+window {
+    transparency: "real";
+    location: center; anchor: center;
+    width: 640px;
+    background-color: transparent;
+    border: 0; padding: 0;
+}
+mainbox {
+    background-color: #f3f4f7f7;
+    border: 1px; border-color: #0000001f;
+    border-radius: 12px;
+    padding: 18px;
+    spacing: 10px;
+    children: [ inputbar, message, listview ];
+}
+inputbar {
+    background-color: #ffffff;
+    border: 1px; border-color: #00000018;
+    border-radius: 8px;
+    padding: 8px 12px;
+    spacing: 8px;
+    children: [ prompt, entry ];
+}
+prompt {
+    text-color: #0067c0;
+    font: "Inter Semi-Bold 10";
+    vertical-align: 0.5;
+}
+entry {
+    placeholder: "Filtrer les fenêtres ouvertes ou choisir un bureau…";
+    placeholder-color: #5f5f68;
+    vertical-align: 0.5;
+}
+message {
+    padding: 2px 4px;
+}
+textbox {
+    font: "Inter 9";
+    text-color: #5f5f68;
+}
+listview {
+    columns: 1; lines: 9;
+    fixed-height: false;
+    scrollbar: false;
+    spacing: 4px;
+}
+element {
+    padding: 8px 12px;
+    border-radius: 7px;
+    spacing: 10px;
+    cursor: pointer;
+}
+element normal.normal, element alternate.normal {
+    background-color: transparent;
+    text-color: inherit;
+}
+element selected.normal {
+    background-color: #0067c022;
+    text-color: #1b1b1f;
+}
+element-icon {
+    size: 22px;
+    cursor: inherit;
+}
+element-text {
+    vertical-align: 0.5;
+    cursor: inherit;
+}

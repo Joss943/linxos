@@ -24,7 +24,7 @@ if [ "$VAR" = sombre ]; then
 fi
 SOMBRE_LISTE=""
 if [ "$VAR" = sombre ]; then
-  SOMBRE_LISTE='* { text-color: #f3f3f7; } window { background-color: #202026f5; border-color: #ffffff24; } element selected { background-color: #4cc2ff2e; }'
+  SOMBRE_LISTE='* { text-color: #f3f3f7; } mainbox { background-color: #202026f5; border-color: #ffffff24; } element selected { background-color: #4cc2ff2e; }'
 fi
 
 alim() {

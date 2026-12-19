@@ -3,10 +3,13 @@
 window {
     transparency: "real";
     location: south; anchor: south; x-offset: 200px; y-offset: -108px;
-    width: 220px; background-color: #f6f6f8f5; border: 1px; border-color: #00000022;
-    border-radius: 8px; padding: 6px;
+    width: 220px; background-color: transparent; border: 0; padding: 0;
 }
-mainbox { children: [ listview ]; }
+mainbox {
+    background-color: #f6f6f8f5; border: 1px; border-color: #00000022;
+    border-radius: 10px; padding: 6px;
+    children: [ listview ];
+}
 listview { lines: 5; fixed-height: false; scrollbar: false; spacing: 1px; }
 element { padding: 8px 14px; border-radius: 4px; cursor: pointer; }
 element selected { background-color: #0067c01f; }

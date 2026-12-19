@@ -276,7 +276,7 @@ else
   if [ -d "$SRC_IF" ]; then
     mkdir -p "$H/.config/xfce4/xfconf/xfce-perchannel-xml" "$H/.config/xfce4/panel"
     [ -f "$SRC_IF/xfce4-panel.xml" ] && cp -a "$SRC_IF/xfce4-panel.xml" "$H/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
-    for f in "$SRC_IF"/launcher-* "$SRC_IF"/docklike-*.rc; do
+    for f in "$SRC_IF"/launcher-* "$SRC_IF"/*.rc; do
       [ -e "$f" ] && cp -a "$f" "$H/.config/xfce4/panel/"
     done
   fi

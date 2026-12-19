@@ -70,4 +70,28 @@ linxos-profil-sync --verifier "$tmp/profil.tar.zst" | grep -q 'linxos/interface'
 HOME="$tmp/h2" XDG_CONFIG_HOME="$tmp/h2/.config" linxos-profil-sync --importer "$tmp/profil.tar.zst"
 grep -Fx 'expert' "$tmp/h2/.config/linxos/interface"
 grep -Fx '4' "$tmp/h2/.config/linxos/mosaique-marge"
+linxos-profil-sync --help | grep -q -- '--gui'
+# Tests Vague 3 : outils complétés, raccourcis/lanceurs .desktop, chroot, clé USB, démarrage
+LC_ALL=fr_FR.UTF-8 linxos-docteur --reparer-chroot | grep -q 'chroot'
+linxos-vue-taches --help | grep -q 'Vue des tâches'
+linxos-partage-local --help | grep -q 'partage'
+linxos-cle-secours --help | grep -q -- '--lister-usb'
+dd if=/dev/zero of="$tmp/fake.iso" bs=1 count=34000 2>/dev/null
+printf 'CD001' | dd of="$tmp/fake.iso" bs=1 seek=32769 conv=notrunc 2>/dev/null
+linxos-cle-secours --verifier "$tmp/fake.iso" | grep -q 'ISO valide'
+if linxos-cle-secours --verifier "$tmp/profil.tar.zst" >/dev/null 2>&1; then exit 1; fi
+mkdir -p "$tmp/h3/.config/autostart"
+printf '[Desktop Entry]\nType=Application\nName=Test Auto\nExec=/bin/true\n' > "$tmp/h3/.config/autostart/test-auto.desktop"
+HOME="$tmp/h3" XDG_CONFIG_HOME="$tmp/h3/.config" linxos-demarrage --lister | grep -q 'test-auto'
+HOME="$tmp/h3" XDG_CONFIG_HOME="$tmp/h3/.config" linxos-demarrage --desactiver test-auto | grep -q 'desactive'
+grep -q '^Hidden=true$' "$tmp/h3/.config/autostart/test-auto.desktop"
+HOME="$tmp/h3" XDG_CONFIG_HOME="$tmp/h3/.config" linxos-demarrage --activer test-auto | grep -q 'active'
+grep -q '^Hidden=false$' "$tmp/h3/.config/autostart/test-auto.desktop"
+test -x /etc/NetworkManager/dispatcher.d/80-linxos-profil-ssid
+for d in linxos-maj linxos-assistant linxos-restaurer-fichier linxos-profil-reseau \
+         linxos-profil-sync linxos-demarrage linxos-partage-local linxos-cle-secours \
+         linxos-energie linxos-capture linxos-espaces linxos-actions linxos-snippets \
+         linxos-regles-fenetres linxos-presse-papiers; do
+  test -f "/usr/share/applications/${d}.desktop"
+done
 echo LYNX_DIAGNOSTIC_OK

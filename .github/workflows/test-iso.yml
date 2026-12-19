@@ -119,6 +119,14 @@ jobs:
           cat captures/disque-gui.txt
           grep -q "raison=installation" captures/disque-gui.txt || { echo "Instantané d'installation absent"; exit 1; }
           grep -q "menuentry 'Instantané 1" captures/disque-gui.txt || { echo "Instantané absent du menu de démarrage"; exit 1; }
+          # Vérifier que l'installateur et son hook d'éjection sont bien purgés du système installé
+          ! sudo test -e /mnt/g/etc/systemd/system/linxos-installation.service || { echo "linxos-installation.service encore présent sur le disque installé"; exit 1; }
+          ! sudo test -e /mnt/g/etc/systemd/system/graphical.target.wants/linxos-installation.service || { echo "Lien graphical.target linxos-installation encore présent"; exit 1; }
+          ! sudo test -e /mnt/g/usr/lib/systemd/system-shutdown/linxos-eject-live || { echo "Hook linxos-eject-live encore présent sur le disque installé"; exit 1; }
+          # Vérifier que l'interface choisie (Windows 11) et sa barre sont pré-appliquées avant le 1er démarrage
+          sudo grep -Fx windows /mnt/g/home/test/.config/linxos/interface || { echo "Interface Windows non pré-enregistrée"; exit 1; }
+          sudo grep -q 'reglages-rapides.desktop' /mnt/g/home/test/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml || { echo "Bouton Réglages rapides absent de la barre Windows"; exit 1; }
+          sudo grep -q 'notifications.desktop' /mnt/g/home/test/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml || { echo "Bouton Notifications absent de la barre Windows"; exit 1; }
           CALC=$(sudo chroot /mnt/g /usr/libexec/linxos/linxos-calcul-mode --eval '2*(3+4)')
           [ "$(sudo chroot /mnt/g /usr/libexec/linxos/linxos-calcul-mode --eval 'π × 2 ÷ π')" = 2 ] || exit 1
           echo "QEMU installée : 2*(3+4) = $CALC" | tee captures/calcul-qemu.txt
