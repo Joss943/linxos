@@ -16,6 +16,7 @@ FORCE_ROFI=0
 etat() { [ "$1" = 1 ] && echo "oui" || echo "non"; }
 
 wifi=0;  [ "$(LC_ALL=C nmcli radio wifi 2>/dev/null)" = enabled ] && wifi=1
+wifi_ssid=$(LC_ALL=C nmcli -t -f active,ssid dev wifi 2>/dev/null | awk -F: '$1=="yes" && $2!=""{print $2; exit}')
 bt=0;    bluetoothctl show 2>/dev/null | grep -q "Powered: yes" && bt=1
 avion=0; [ -f "$CONF/mode-avion" ] && avion=1
 nuit=0;  [ -f "$CONF/eclairage-nocturne" ] && nuit=1; [ -f "$CONF/eclairage-auto" ] && nuit=2
@@ -69,7 +70,7 @@ libelles=(
   "Ne pas déranger · $(etat $dnd)"
   "Performances · $(etat $perf)"
   "Moniteur · $(etat $mon)"
-  "Son · ${son:-?}${muet}"
+  "Son · ${son:-50%}${muet}"
   "Thème · $(case $var in sombre) echo sombre ;; auto) echo auto ;; *) echo clair ;; esac)"
   "Point d’accès…"
   "Réseau…"
@@ -81,7 +82,7 @@ if [[ "${LANG:-}" != fr* ]]; then
     "Wi-Fi · $(state "$wifi")" "Bluetooth · $(state "$bt")"
     "Airplane mode · $(state "$avion")" "Night light · $([ "$nuit" = 2 ] && echo auto || state "$nuit")"
     "Do not disturb · $(state "$dnd")" "Performance · $(state "$perf")"
-    "Monitor · $(state "$mon")" "Sound · ${son:-?}${muet:+ (muted)}"
+    "Monitor · $(state "$mon")" "Sound · ${son:-50%}${muet:+ (muted)}"
     "Theme · $(case "$var" in sombre) echo dark ;; auto) echo auto ;; *) echo light ;; esac)"
     "Hotspot…" "Network settings…" "All settings…"
   )
@@ -139,6 +140,7 @@ rapide_win() {
   LINXOS_RAPIDE_BAT="$bat_info" \
   LINXOS_RAPIDE_PROFIL="$pprof_fr" \
   LINXOS_RAPIDE_THEME="$theme_lbl" \
+  LINXOS_RAPIDE_WIFI="${wifi_ssid:-Wi-Fi}" \
     /usr/libexec/linxos/linxos-rapide
   local rc=$?
   [[ $rc = 0 || $rc = 143 ]]

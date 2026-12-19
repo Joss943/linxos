@@ -1,12 +1,16 @@
 #!/bin/bash
-# Lynx OS : Centre de notifications à la demande (Win+N sous Windows 11).
-# Lit le journal xfce4-notifyd (SQLite ou texte), gère Ne pas déranger et l'effacement.
-# Zéro processus permanent.
+# Lynx OS : Centre de notifications et calendrier à la demande (Win+N sous Windows 11).
+# Sous Windows 11 : panneau natif C/GTK3 Fluent (linxos-rapide --notifications, 0 Kio au repos)
+# avec cartes de notifications, Ne pas déranger, Tout effacer et calendrier mensuel interactif.
+# Repli Rofi (--rofi ou autres interfaces). Zéro processus permanent.
 set -u
 pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
+pkill -u "$(id -u)" -x linxos-rapide 2>/dev/null && exit 0
 CONF="$HOME/.config/linxos"
 I=$(cat "$CONF/interface" 2>/dev/null || echo windows)
 VAR=$(cat "$CONF/variante-appliquee" 2>/dev/null || echo clair)
+FORCE_ROFI=0
+[ "${1:-}" = --rofi ] && FORCE_ROFI=1
 dnd=0
 if [ -f "$CONF/ne-pas-deranger" ] || [ "$(xfconf-query -c xfce4-notifyd -p /do-not-disturb 2>/dev/null)" = true ]; then
   dnd=1
@@ -15,44 +19,76 @@ fi
 LOG_DB="$HOME/.cache/xfce4/notifyd/log.sqlite"
 LOG_TXT="$HOME/.cache/xfce4/notifyd/log"
 
-ENTREES=()
-if [ -f "$LOG_DB" ]; then
-  while IFS= read -r l; do
-    [ -n "$l" ] && ENTREES+=("$l")
-  done < <(python3 -c '
+extraire_tsv() {
+  if [ -f "$LOG_DB" ]; then
+    python3 -c '
 import sqlite3, sys
 try:
   con = sqlite3.connect(sys.argv[1])
-  for ts, app, summary, body in con.execute("SELECT timestamp, app_name, summary, body FROM notifications ORDER BY id DESC LIMIT 15"):
+  for ts, app, summary, body in con.execute("SELECT timestamp, app_name, summary, body FROM notifications ORDER BY id DESC LIMIT 12"):
     t = (ts or "")[11:16]
-    msg = (summary or "").strip()
-    if body:
-      b = " ".join(str(body).split())[:70]
-      msg = f"{msg} — {b}" if msg else b
-    print(f"[{t}] {app}: {msg}"[:110])
+    a = " ".join(str(app or "Lynx OS").split())[:32]
+    s = " ".join(str(summary or "").split())[:90]
+    b = " ".join(str(body or "").split())[:140]
+    print(f"{t}\t{a}\t{s}\t{b}")
 except Exception:
   pass
-' "$LOG_DB" 2>/dev/null)
-elif [ -f "$LOG_TXT" ]; then
-  while IFS= read -r l; do
-    [ -n "$l" ] && ENTREES+=("$l")
-  done < <(awk '
-    function flush() {
-      if (s != "" || b != "") {
-        m = s
-        if (b != "") m = (m != "" ? m " — " b : b)
-        p = (t != "" ? "[" t "] " : "") (a != "" ? a ": " : "") m
-        print substr(p, 1, 110)
+' "$LOG_DB" 2>/dev/null
+  elif [ -f "$LOG_TXT" ]; then
+    awk '
+      function clean(x) { gsub(/[\t\r\n]+/, " ", x); return x }
+      function flush() {
+        if (s != "" || b != "") {
+          printf "%s\t%s\t%s\t%s\n", clean(t), clean(a != "" ? a : "Lynx OS"), substr(clean(s), 1, 90), substr(clean(b), 1, 140)
+        }
+        t=""; a=""; s=""; b=""
       }
-      t=""; a=""; s=""; b=""
-    }
-    /^\[[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}/ { flush(); t=substr($0, 13, 5); next }
-    /^app_name=/ { a=substr($0, 10); next }
-    /^summary=/ { s=substr($0, 9); next }
-    /^body=/ { b=substr($0, 6); next }
-    END { flush() }
-  ' "$LOG_TXT" | tail -n 15 | tac)
+      /^\[[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}/ { flush(); t=substr($0, 13, 5); next }
+      /^app_name=/ { a=substr($0, 10); next }
+      /^summary=/ { s=substr($0, 9); next }
+      /^body=/ { b=substr($0, 6); next }
+      END { flush() }
+    ' "$LOG_TXT" | tail -n 12 | tac
+  fi
+}
+
+# Panneau natif Windows 11 C/GTK3 (notifications + calendrier Fluent, zéro coin noir)
+if [ "$FORCE_ROFI" = 0 ] && [ "$I" = windows ] && [ -x /usr/libexec/linxos/linxos-rapide ]; then
+  TMP_N=$(mktemp)
+  trap 'rm -f "$TMP_N"' EXIT
+  extraire_tsv > "$TMP_N"
+  DATE_LBL=$(date '+%A %d %B %Y' | awk '{print toupper(substr($0,1,1)) substr($0,2)}')
+  SOMBRE_BIT=$([ "$VAR" = sombre ] && echo 1 || echo 0)
+  act=$(LINXOS_RAPIDE_SOMBRE="$SOMBRE_BIT" \
+        LINXOS_NOTIF_DND="$dnd" \
+        LINXOS_NOTIF_DATE="$DATE_LBL" \
+        LINXOS_NOTIF_FILE="$TMP_N" \
+        /usr/libexec/linxos/linxos-rapide --notifications)
+  rm -f "$TMP_N"
+  case "$act" in
+    dnd)
+      if [ "$dnd" = 1 ]; then
+        rm -f "$CONF/ne-pas-deranger"
+        xfconf-query -c xfce4-notifyd -p /do-not-disturb -n -t bool -s false
+      else
+        touch "$CONF/ne-pas-deranger"
+        xfconf-query -c xfce4-notifyd -p /do-not-disturb -n -t bool -s true
+      fi ;;
+    clear)
+      rm -f "$LOG_DB" "$LOG_TXT" ;;
+    settings)
+      exec /usr/bin/linxos-reglages-rapides ;;
+  esac
+  exit 0
 fi
+
+ENTREES=()
+while IFS=$'\t' read -r t a s b; do
+  [ -n "$s" ] || [ -n "$b" ] || continue
+  m="$s"
+  [ -n "$b" ] && m="${m:+$m — }$b"
+  ENTREES+=("${t:+[$t] }${a:+$a: }${m:0:110}")
+done < <(extraire_tsv)
 
 if [ "${#ENTREES[@]}" -eq 0 ]; then
   ENTREES=("Aucune notification récente.")
