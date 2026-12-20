@@ -8,11 +8,19 @@
 set -u
 
 disque_racine() {
-  local src="${1:-}" cur parent
+  local src="${1:-}" cur real disk parent
   [ -n "$src" ] || src=$(findmnt -no SOURCE / 2>/dev/null || true)
-  # Sur Btrfs, findmnt renvoie /dev/sdX3[/@] : retirer le suffixe de sous-volume
+  # Sur Btrfs, findmnt renvoie /dev/sdX3[/@] ou /dev/mapper/lynx_crypt[/@] : retirer [/@]
   cur=$(printf '%s' "$src" | sed 's/\[.*\]//')
-  # Remonter jusqu'au disque physique (gère aussi /dev/mapper/lynx_crypt -> /dev/sdX4 -> /dev/sdX)
+  # Remonter jusqu'au disque physique (gère Btrfs, LUKS2 /dev/mapper/*, LVM, NVMe)
+  if [ -n "$cur" ] && [ -b "$cur" ]; then
+    real=$(readlink -f "$cur" 2>/dev/null || printf '%s' "$cur")
+    disk=$(lsblk -srnpo NAME,TYPE "$real" 2>/dev/null | awk '$2=="disk"{print $1; exit}')
+    if [ -n "$disk" ]; then
+      printf '%s\n' "$disk"
+      return 0
+    fi
+  fi
   while [ -n "$cur" ]; do
     parent=$(lsblk -npo PKNAME "$cur" 2>/dev/null | head -1)
     [ -n "$parent" ] && [ "$parent" != "$cur" ] || break
