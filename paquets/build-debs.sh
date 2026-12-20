@@ -100,9 +100,18 @@ PNGRGB
       # Palette de commandes Expert native (C + GTK3, catégories + calcul live, zéro coin noir)
       gcc -Os -s -Wall -Wno-deprecated-declarations -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-pal" \
         "$ROOT/paquets/sources/linxos-palette-ui.c" $(pkg-config --cflags --libs gtk+-3.0)
+      # Presse-papiers & Émojis unifiés natifs (C + GTK3, épingles RAM + 120+ émojis/symboles, zéro coin noir)
+      gcc -Os -s -Wall -Wno-deprecated-declarations -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-clip" \
+        "$ROOT/paquets/sources/linxos-clip-ui.c" $(pkg-config --cflags --libs gtk+-3.0)
       # Enveloppe d'arrêt rapide pour tumblerd (libc seule, libère la RAM après 20 s d'inactivité)
       gcc -Os -s -Wall -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-tumblerd" \
         "$ROOT/paquets/sources/linxos-tumblerd.c"
+      # Pré-rendre linxos-logo en PNG 24x24 et 48x48 (évite la rastérisation SVG répétée dans le panneau)
+      for sz in 24 48; do
+        mkdir -p "$d/usr/share/icons/hicolor/${sz}x${sz}/apps"
+        rsvg-convert -w "$sz" -h "$sz" "$d/usr/share/icons/hicolor/scalable/apps/linxos-logo.svg" \
+          -o "$d/usr/share/icons/hicolor/${sz}x${sz}/apps/linxos-logo.png"
+      done
       rsvg-convert -w 300 "$d/usr/share/linxos/logo-texte.svg" -o "$d/usr/share/linxos/logo-texte.png"
       rsvg-convert -w 128 -h 128 "$d/usr/share/icons/hicolor/scalable/apps/linxos-logo.svg" \
         -o "$d/usr/share/plymouth/themes/linxos/watermark.png" ;;

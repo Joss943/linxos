@@ -1,12 +1,23 @@
 #!/bin/bash
-# Lynx OS : sélecteur d'émojis hors ligne (Win+. / Super+.).
-# Utilise le catalogue intégré dans linxos-lanceur (Rust, 0 Mo au repos).
+# Lynx OS : sélecteur d'émojis et symboles hors ligne (Win+. / Super+.).
+# Utilise l'interface native C/GTK3 linxos-clip (0 Kio au repos, zéro coin noir)
+# alimentée par le catalogue intégré dans linxos-lanceur (Rust), avec repli --rofi.
 set -u
 case "${1:-}" in
   --help|-h)
-    echo "Usage : linxos-emojis [FILTRE] — sélecteur d'émojis hors ligne (copie dans le presse-papiers)"
+    echo "Usage : linxos-emojis [--rofi] [FILTRE] — sélecteur d'émojis et symboles hors ligne"
     exit 0 ;;
 esac
+
+if [ "${1:-}" != "--rofi" ] && [ -x /usr/libexec/linxos/linxos-clip ]; then
+  pkill -u "$(id -u)" -x linxos-clip 2>/dev/null && exit 0
+  if [ -n "${1:-}" ]; then
+    exec /usr/libexec/linxos/linxos-clip --emojis --filtre "$1"
+  fi
+  exec /usr/libexec/linxos/linxos-clip --emojis
+fi
+
+[ "${1:-}" = "--rofi" ] && shift
 pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
 CONF="$HOME/.config/linxos"
 I=$(cat "$CONF/interface" 2>/dev/null || echo expert)
@@ -29,5 +40,4 @@ em="${ligne#*$'\x1f'info$'\x1f'}"
 em="${em%%$'\x1f'*}"
 [ -n "$em" ] || exit 0
 printf '%s' "$em" | xclip -selection clipboard >/dev/null 2>&1 || true
-notify-send -a "Lynx OS" -t 2000 "Émoji copié" "$em" 2>/dev/null || true
 exit 0

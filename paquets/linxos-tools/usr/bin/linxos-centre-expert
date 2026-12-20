@@ -52,7 +52,7 @@ def lancer(*cmd):
 class Centre(Gtk.Window):
     def __init__(self):
         super().__init__(title="Centre Expert")
-        self.set_default_size(880, 690)
+        self.set_default_size(900, 720)
         self.set_position(Gtk.WindowPosition.CENTER)
         self.set_icon_name("preferences-system")
         self.connect("destroy", Gtk.main_quit)
@@ -85,13 +85,13 @@ class Centre(Gtk.Window):
     # --- construction ---------------------------------------------------------
     def page(self, nom, titre):
         defil = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
-        b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=18)
+        b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, margin=14)
         defil.add(b)
         self.pile.add_titled(defil, nom, titre)
         return b
 
     def section(self, page, texte):
-        l = Gtk.Label(xalign=0, margin_top=10)
+        l = Gtk.Label(xalign=0, margin_top=6)
         l.set_markup(f"<b>{GLib.markup_escape_text(texte)}</b>")
         page.pack_start(l, False, False, 0)
         lb = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
@@ -101,7 +101,7 @@ class Centre(Gtk.Window):
         return lb
 
     def ligne(self, lb, titre, aide, widget):
-        r = Gtk.Box(spacing=12, margin=10)
+        r = Gtk.Box(spacing=12, margin_start=12, margin_end=12, margin_top=6, margin_bottom=6)
         t = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         t.pack_start(Gtk.Label(label=titre, xalign=0), False, False, 0)
         if aide:
@@ -198,12 +198,16 @@ class Centre(Gtk.Window):
                     lambda: lancer("/usr/bin/linxos-regles-fenetres", "--appliquer"))
         self.bouton(lb, "Routines enchaînables (TOML)", "Exécuter un enchaînement d'actions (~/.config/linxos/actions.toml).", "Ouvrir",
                     lambda: lancer("/usr/bin/linxos-actions", "--menu"))
+        self.bouton(lb, "Palette de commandes Expert", "Actions, catégories, raccourcis et calculatrice live (Super+Maj+P).", "Ouvrir",
+                    lambda: lancer("/usr/bin/linxos-palette"))
         self.bouton(lb, "Extraits de texte (snippets TOML)", "Copier des modèles et commandes (~/.config/linxos/snippets.toml).", "Ouvrir",
                     lambda: lancer("/usr/bin/linxos-snippets"))
-        lb = self.section(p, "Presse-papiers (en RAM uniquement)")
-        self.interrupteur(lb, "Historique du presse-papiers", "Démon ultra-léger (< 1 Mo), effacé automatiquement à l'arrêt.",
+        lb = self.section(p, "Presse-papiers & Émojis (en RAM uniquement)")
+        self.interrupteur(lb, "Historique du presse-papiers", "Démon ultra-léger (< 400 Ko), effacé automatiquement à l'arrêt.",
                           os.path.exists(os.path.join(CONF, "historique-presse-papiers")),
-                          lambda v: lancer("/usr/bin/linxos-presse-papiers") if v else lancer("/usr/bin/linxos-presse-papiers", "--desactiver"))
+                          lambda v: lancer("/usr/bin/linxos-presse-papiers", "--activer" if v else "--desactiver"))
+        self.bouton(lb, "Presse-papiers & Émojis (Super+Maj+V / Super+.)", "Ouvrir l'historique RAM, les épingles et les 120+ émojis/symboles.", "Ouvrir",
+                    lambda: lancer("/usr/bin/linxos-presse-papiers"))
         self.bouton(lb, "Effacer l'historique", "Vide immédiatement le presse-papiers et sa mémoire temporaire.", "Effacer",
                     lambda: lancer("/usr/bin/linxos-presse-papiers", "--effacer"))
         lb = self.section(p, "Touche Super seule")
@@ -232,6 +236,9 @@ class Centre(Gtk.Window):
                    [("maison", "Maison"), ("bureau", "Bureau"), ("public", "Public (mode renforcé)")],
                    self.etat.get("profil_reseau", "maison"),
                    lambda v: self.systeme("profil-reseau", v))
+        self.bouton(lb, "Profil automatique par réseau Wi-Fi (SSID)",
+                    "Associer le SSID Wi-Fi actuel à un profil (/etc/linxos/reseau-profils.toml).", "Associer",
+                    lambda: lancer("/usr/bin/linxos-profil-reseau", "--associer-ssid"))
         lb = self.section(p, "Noms de domaine (DNS)")
         self.choix(lb, "Serveur DNS", "Quad9 (Suisse) bloque aussi les domaines malveillants connus.",
                    [("quad9", "Quad9 (par défaut)"), ("cloudflare", "Cloudflare"), ("mullvad", "Mullvad"),
@@ -333,7 +340,7 @@ class Centre(Gtk.Window):
                     "Ouvrir", lambda: lancer("/usr/bin/linxos-restauration"))
         self.bouton(lb, "Restauration fichier par fichier", "Explorer un instantané Btrfs et récupérer un seul fichier (façon Time Machine).",
                     "Explorer", lambda: lancer("/usr/bin/linxos-restaurer-fichier"))
-        self.bouton(lb, "Synchroniser / exporter mon profil Lynx", "Exporte ou importe tes réglages, snippets et routines (.tar.zst, AES-256 optionnel).",
+        self.bouton(lb, "Synchroniser / exporter mon profil Lynx", "Exporte ou importe tes réglages, snippets et routines (.tar.zst, OpenPGP AES-256 authentifié).",
                     "Ouvrir", lambda: lancer("/usr/bin/linxos-profil-sync", "--gui"))
         self.bouton(lb, "Créer une clé USB de secours", "Écrire une ISO Lynx OS sur une clé USB amovible avec vérification.",
                     "Ouvrir", lambda: lancer("/usr/bin/linxos-cle-secours"))

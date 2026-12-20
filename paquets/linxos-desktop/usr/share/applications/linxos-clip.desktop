@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Presse-papiers
+Name[en]=Clipboard
+Exec=/usr/bin/linxos-presse-papiers
+Icon=edit-paste
+NoDisplay=true
+StartupWMClass=linxos-clip
