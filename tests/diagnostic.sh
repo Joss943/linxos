@@ -159,4 +159,14 @@ env -u HOME linxos-a-propos --help | grep -q -- '--zenity'
 env -u HOME linxos-notifications --help | grep -q -- '--rofi'
 test -f /usr/share/applications/linxos-apropos.desktop
 test -f /usr/share/applications/linxos-rapide.desktop
+# Tests Vague 11 : boot rapide, I/O schedulers, initramfs zstd, WirePlumber audio/BT, Gaming linxos-exe, BUG-11 Finder, batterie
+grep -q '^vm\.dirty_ratio = 8$' /etc/sysctl.d/99-linxos-ram.conf
+test -s /etc/udev/rules.d/60-linxos-ioschedulers.rules
+test -s /etc/security/limits.d/90-linxos-esync.conf
+grep -q '^COMPRESS=zstd$' /etc/initramfs-tools/conf.d/linxos.conf
+test -s /etc/wireplumber/wireplumber.conf.d/50-linxos-audio.conf
+linxos-exe --help | grep -q -- '--jeu'
+linxos-ancrage --help | grep -q 'toujours-dessus'
+test -f /usr/share/applications/org.xfce.xfdesktop.desktop
+grep -q 'batterie-seuil' /usr/sbin/linxos-entretien
 echo LYNX_DIAGNOSTIC_OK

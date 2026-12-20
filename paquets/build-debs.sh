@@ -13,6 +13,7 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 # Outils Rust (bibliothèque standard seulement, sans code non sûr)
 cargo test --locked --offline --manifest-path "$ROOT/rust/linxos-diagnostic/Cargo.toml" --target-dir "$WORK/cargo"
 cargo test --offline --manifest-path "$ROOT/rust/linxos-lanceur/Cargo.toml" --target-dir "$WORK/cargo"
+cargo test --offline --manifest-path "$ROOT/rust/linxos-exe/Cargo.toml" --target-dir "$WORK/cargo"
 for r in linxos-exe linxos-lanceur linxos-diagnostic; do
   CARGO_TARGET_DIR="$WORK/cargo" cargo build --offline --release --manifest-path "$ROOT/rust/$r/Cargo.toml"
 done
