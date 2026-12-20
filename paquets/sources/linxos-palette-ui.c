@@ -516,7 +516,7 @@ static void appliquer_css(void) {
     const char *css_sombre =
         "window, window.background { background-color: transparent; }\n"
         ".carte {\n"
-        "  background-color: rgba(20, 24, 32, 0.96);\n"
+        "  background-color: rgba(20, 24, 32, 0.97);\n"
         "  border-radius: 14px;\n"
         "  border: 1px solid rgba(255, 255, 255, 0.14);\n"
         "  color: #edf2fa;\n"
@@ -625,7 +625,7 @@ int main(int argc, char **argv) {
     GdkVisual *vis = gdk_screen_get_rgba_visual(scr);
     if (vis) gtk_widget_set_visual(g_win, vis);
 
-    const int W = 740, H = 536;
+    const int W = 740, H = 548;
     gtk_window_set_default_size(GTK_WINDOW(g_win), W, H);
     gtk_widget_set_size_request(g_win, W, H);
 
@@ -662,6 +662,7 @@ int main(int argc, char **argv) {
         "Taper une commande, un outil ou un calcul (ex. mosaïque, btrfs, 25 c in f, uuid)…");
     gtk_style_context_add_class(gtk_widget_get_style_context(g_entry), "champ");
     g_signal_connect(g_entry, "changed", G_CALLBACK(on_entry_changed), NULL);
+    g_signal_connect(g_entry, "key-press-event", G_CALLBACK(on_key_press), NULL);
     gtk_box_pack_start(GTK_BOX(entete), g_entry, TRUE, TRUE, 0);
 
     g_count = gtk_label_new("");
