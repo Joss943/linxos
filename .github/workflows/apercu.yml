@@ -288,6 +288,7 @@ jobs:
                   PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
                   echo "Réglages rapides Windows : grille ${WIDTH}px, ${PM} Mo PSS" >> captures/ram.txt
                   pkill -x linxos-rapide; pkill -x rofi; sleep 1
+                  xdotool mousemove 100 100
                   linxos-menu-rapide & sleep 3
                   P=$(pgrep -n -x linxos-winx); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Menu rapide Win+X natif (linxos-winx) indisponible"; exit 1; }
                   W=$(xdotool search --onlyvisible --pid "$P" | tail -1); WIDTH=$(xdotool getwindowgeometry --shell "$W" | awk -F= "/^WIDTH=/{print \$2}")
@@ -447,6 +448,7 @@ jobs:
                   grep -Fx 11 captures/verre-action.txt || { echo "Dernière tuile sans effet"; exit 1; }
                   xdotool mousemove 900 600
                   xfce4-popup-applicationsmenu & sleep 3; cap 6c-macos-menu-logo; xdotool key Escape; sleep 1
+                  xdotool mousemove 100 100
                   linxos-a-propos & sleep 3
                   P=$(pgrep -n -x linxos-apropos); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Fenêtre À propos native (linxos-apropos) indisponible"; exit 1; }
                   W=$(xdotool search --onlyvisible --pid "$P" | tail -1); WIDTH=$(xdotool getwindowgeometry --shell "$W" | awk -F= "/^WIDTH=/{print \$2}")

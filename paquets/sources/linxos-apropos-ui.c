@@ -56,22 +56,13 @@ static void lire_conf(const char *nom, char *out, size_t sz, const char *def) {
 }
 
 static void lire_version_os(char *ver, size_t vsz) {
-    snprintf(ver, vsz, "0.5");
-    FILE *f = fopen("/etc/os-release", "r");
-    if (!f) return;
-    char l[256];
-    while (fgets(l, sizeof l, f)) {
-        if (!strncmp(l, "VERSION_ID=", 11)) {
-            char *p = l + 11;
-            trim_fin(p);
-            if (*p == '"' || *p == '\'') p++;
-            size_t n = strlen(p);
-            if (n > 0 && (p[n - 1] == '"' || p[n - 1] == '\'')) p[n - 1] = '\0';
-            if (*p) snprintf(ver, vsz, "%s", p);
-            break;
-        }
+    /* Lire une version Lynx explicite si présente, sinon version courante 0.5 bêta
+     * (ne jamais confondre avec VERSION_ID=13 de la base Debian 13 dans /etc/os-release). */
+    if (lire_ligne_fic("/etc/linxos-version", ver, vsz) ||
+        lire_ligne_fic("/usr/share/linxos/version", ver, vsz)) {
+        return;
     }
-    fclose(f);
+    snprintf(ver, vsz, "0.5 bêta");
 }
 
 static void lire_machine(char *out, size_t sz, int fr) {
@@ -309,7 +300,7 @@ static void ajouter_ligne(GtkGrid *grille, int row, const char *cle, const char 
     gtk_widget_set_hexpand(lv, TRUE);
     gtk_label_set_ellipsize(GTK_LABEL(lv), PANGO_ELLIPSIZE_END);
     gtk_label_set_max_width_chars(GTK_LABEL(lv), 30);
-    gtk_widget_set_tooltip_text(lv, val);
+    if (strlen(val) > 30) gtk_widget_set_tooltip_text(lv, val);
 
     gtk_grid_attach(grille, lk, 0, row, 1, 1);
     gtk_grid_attach(grille, lv, 1, row, 1, 1);
