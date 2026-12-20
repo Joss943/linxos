@@ -206,7 +206,7 @@
     <div class="badges-hero">
       <span class="beta">0.5.0 · Bêta 4</span>
       <span class="pill-hero">Debian 13 « Trixie » · 64 bits</span>
-      <span class="pill-hero">Vague 7 · 8 surfaces C/GTK3 · Validée CI + QEMU</span>
+      <span class="pill-hero">Vague 8 · 9 surfaces C/GTK3 · Audit 12/12 &amp; Rollback LUKS2</span>
     </div>
     <h1>Lyn<span>x</span> OS</h1>
     <p class="accroche">Un Linux ultra-léger, moderne et sans télémétrie pour les vieux PC comme pour les récents.
@@ -222,9 +222,9 @@
     <p class="petit">PC 64 bits · BIOS et UEFI · ISO unique 1,92 Gio (+ WebSeed BitTorrent) · Brave Origin, ArtCraft et Wine 32/64 inclus.</p>
 
     <div class="kpis" aria-label="Mesures réelles vérifiées">
-      <div class="kpi"><strong>74,1 – 121,2 Mio</strong><span>RAM session au repos (PSS)</span></div>
-      <div class="kpi"><strong>4,85 – 4,97 s</strong><span>Démarrage UEFI mesuré (QEMU)</span></div>
-      <div class="kpi"><strong>67 – 92 s</strong><span>Installation complète (zstd-19)</span></div>
+      <div class="kpi"><strong>74,0 – 120,1 Mio</strong><span>RAM session au repos (PSS)</span></div>
+      <div class="kpi"><strong>4,41 – 4,96 s</strong><span>Démarrage BIOS / UEFI (QEMU)</span></div>
+      <div class="kpi"><strong>56 – 92 s</strong><span>Installation complète (zstd-19)</span></div>
       <div class="kpi"><strong>0 % télémétrie</strong><span>100 % libre, local et hors ligne</span></div>
     </div>
   </div>
@@ -264,7 +264,7 @@
       </div>
       <div class="vitrine-info">
         <h3>Windows 11</h3>
-        <span class="ram">103,4 Mio PSS · −18,7 % vs bêta 1</span>
+        <span class="ram">100,3 Mio PSS · −21,1 % vs bêta 1</span>
         <ul>
           <li><b>Menu Démarrer natif C/GTK3 (15 Mo ouvert, 0 Kio repos)</b> : recherche + calcul en direct, grille Épinglé 6×3, <b>Récents 100 % locaux</b> (zéro pub), <i>Toutes les apps</i>, <i>Alimentation</i>, <b>zéro coin noir</b> et <b>zéro menu GNOME</b>.</li>
           <li><b>Réglages rapides (Win+A) &amp; Notifications + Calendrier (Win+N) natifs C/GTK3</b> : 12 Mo ouverts, tuiles 3×3 avec SSID Wi-Fi, curseurs volume/luminosité, Ne pas déranger et calendrier interactif.</li>
@@ -294,7 +294,7 @@
       </div>
       <div class="vitrine-info">
         <h3>macOS Tahoe</h3>
-        <span class="ram">121,2 Mio PSS · −8,3 % vs bêta 1</span>
+        <span class="ram">120,1 Mio PSS · −9,2 % vs bêta 1</span>
         <ul>
           <li><b>Spotlight &amp; Launchpad / Applications natifs C/GTK3 (14 Mo ouverts, 0 Kio repos)</b> : résultats groupés + aperçu en direct, pastille couleur live, grille Launchpad clair/sombre par catégories (barre globale <i>Applications</i>), <b>zéro coin noir</b>, 100 % hors ligne.</li>
           <li><b>Mission Control (11 Mo), Quick Look unifié (13 Mo) &amp; Centre de contrôle rust-glass</b> : bande Spaces en haut, aperçu instantané d’images/fichiers (Espace), effets Liquid Glass clair &amp; sombre avec curseurs et repli Rofi.</li>
@@ -314,17 +314,17 @@
           <button type="button" aria-pressed="false" data-src="img/2g-apercu-rapide.png" data-cap="Expert — Quick Look unifié natif C/GTK3 (texte/code)">Quick Look</button>
           <button type="button" aria-pressed="false" data-src="img/1-expert.png" data-cap="Expert — Bureau, dock Qogir Dark et moniteur léger">Dock &amp; Moniteur</button>
           <button type="button" aria-pressed="false" data-src="img/2d-centre-expert.png" data-cap="Expert — Cockpit Centre Expert">Cockpit Expert</button>
-          <button type="button" aria-pressed="false" data-src="img/2c-expert-palette.png" data-cap="Expert — Palette de commandes (Super+Maj+P)">Palette</button>
+          <button type="button" aria-pressed="false" data-src="img/2c-expert-palette.png" data-cap="Expert — Palette de commandes native C/GTK3 (12 Mo PSS, 7 catégories, Super+Maj+P)">Palette native</button>
           <button type="button" aria-pressed="false" data-src="img/2b-expert-mosaique.png" data-cap="Expert — Mosaïque maître/pile (Super+T)">Mosaïque</button>
           <button type="button" aria-pressed="false" data-src="img/2f-expert-grille.png" data-cap="Expert — Disposition en grille">Grille</button>
         </div>
       </div>
       <div class="vitrine-info">
         <h3>Expert</h3>
-        <span class="ram">98,3 Mio PSS · −5,1 % vs bêta 1</span>
+        <span class="ram">99,0 Mio PSS · −4,4 % vs bêta 1</span>
         <ul>
-          <li><b>Poste power-user façon GNOME</b> : barre « Activités », <b>Vue Activités native C/GTK3</b> (bandeau 4 bureaux Alt+1–4, catégories, calcul live, Qogir Dark), dock et <b>coins chauds C/Xlib opt-in</b> (341 Kio).</li>
-          <li><b>Palette universelle &amp; Spotlight</b> (Super+Maj+P) : calculs, conversions, couleurs, fuseaux, mots de passe, UUID, snippets TOML (Super+Maj+K), routines TOML (Super+Maj+A).</li>
+          <li><b>Poste power-user façon GNOME</b> : barre « Activités », <b>Vue Activités native C/GTK3</b> (bandeau 4 bureaux Alt+1–4, catégories, calcul live, Qogir Dark), dock et <b>coins chauds C/Xlib opt-in</b> (336 Kio).</li>
+          <li><b>Palette universelle native C/GTK3 (<code>linxos-pal</code>, Super+Maj+P, 12 Mo ouvert / 0 Kio repos)</b> : 7 catégories (<code>Tab</code>), badges raccourcis, calculs, conversions, couleurs, fuseaux, mots de passe, UUID, snippets TOML (Super+Maj+K), routines TOML (Super+Maj+A).</li>
           <li><b>Mosaïque, règles &amp; terminal à profils</b> : Super+T, grille, règles TOML par appli, sauvegarde d’espaces, terminal déroulant Super+² avec profils <code>dev</code> / <code>cyber</code> et recherche d’historique.</li>
           <li><b>Cockpit Expert &amp; outils optionnels</b> : profils réseau auto par SSID Wi-Fi, sécurité en direct, Podman/Distrobox/Quickemu/Kali, restauration fichier Btrfs.</li>
         </ul>
@@ -338,12 +338,12 @@
         </button>
         <div class="vues" data-cible="img-lite">
           <button type="button" aria-pressed="true" data-src="img/8-lite-fenetre.png" data-cap="Lite — Enlightenment + Conflux avec Thunar">Avec Thunar</button>
-          <button type="button" aria-pressed="false" data-src="img/7-lite.png" data-cap="Lite — Bureau Enlightenment au repos (74,1 Mio PSS)">Bureau au repos</button>
+          <button type="button" aria-pressed="false" data-src="img/7-lite.png" data-cap="Lite — Bureau Enlightenment au repos (74,0 Mio PSS)">Bureau au repos</button>
         </div>
       </div>
       <div class="vitrine-info">
         <h3>Lite</h3>
-        <span class="ram">74,1 Mio PSS · identité intacte</span>
+        <span class="ram">74,0 Mio PSS · identité intacte</span>
         <ul>
           <li><b>Enlightenment + Conflux</b> : ultra-léger, sans dock, identité graphique d’origine scrupuleusement préservée.</li>
           <li><b>Conçue pour les PC anciens</b> : fonctionne même sur petites configurations avec zram zstd automatique.</li>
@@ -357,7 +357,7 @@
 <section id="nouveautes">
   <div class="large">
     <h2>Captures réelles des nouveautés</h2>
-    <p class="intro">Toutes ces images proviennent directement de la validation automatisée (run <a href="https://github.com/Joss943/linxos/actions/runs/50536920752"><code>50536920752</code></a>). Clique sur n’importe quelle capture pour l’agrandir.</p>
+    <p class="intro">Toutes ces images proviennent directement de la validation automatisée (run <a href="https://github.com/Joss943/linxos/actions/runs/50632887445"><code>50632887445</code></a>). Clique sur n’importe quelle capture pour l’agrandir.</p>
     <div class="galerie">
       <figure><a class="vignette" href="img/5-windows-demarrer.png" data-zoom="img/5-windows-demarrer.png" data-cap="Menu Démarrer Windows 11 natif C/GTK3 (clair)"><img src="img/5-windows-demarrer.png" alt="Menu Démarrer Windows 11 natif C/GTK3 clair" width="1920" height="1080" loading="lazy"></a>
         <figcaption><b>Menu Démarrer Windows 11 natif (C/GTK3)</b>14 Mo PSS ouvert, 0 Kio repos, Récents locaux, zéro coin noir.
@@ -384,9 +384,9 @@
           <div class="liens-fig"><a href="img/6j-macos-verre-sombre.png" data-zoom="img/6j-macos-verre-sombre.png" data-cap="Centre de contrôle rust-glass sombre (Tahoe Night)">Mode sombre Tahoe Night</a><a href="img/6g-macos-sombre.png" data-zoom="img/6g-macos-sombre.png" data-cap="Fichiers macOS sombre">Fichiers sombre</a></div>
         </figcaption></figure>
 
-      <figure><a class="vignette" href="img/2d-centre-expert.png" data-zoom="img/2d-centre-expert.png" data-cap="Cockpit Centre Expert"><img src="img/2d-centre-expert.png" alt="Cockpit Centre Expert" width="1920" height="1080" loading="lazy"></a>
-        <figcaption><b>Cockpit Expert, Mosaïque &amp; Coins chauds</b>Profils réseau par SSID, sécurité en direct, conteneurs/VM, restauration Btrfs.
-          <div class="liens-fig"><a href="img/2b-expert-mosaique.png" data-zoom="img/2b-expert-mosaique.png" data-cap="Mosaïque Expert (Super+T)">Mosaïque</a><a href="img/2f-expert-grille.png" data-zoom="img/2f-expert-grille.png" data-cap="Grille Expert">Grille</a><a href="img/2c-expert-palette.png" data-zoom="img/2c-expert-palette.png" data-cap="Palette Expert">Palette</a></div>
+      <figure><a class="vignette" href="img/2c-expert-palette.png" data-zoom="img/2c-expert-palette.png" data-cap="Palette de commandes Expert native C/GTK3 (12 Mo PSS, 7 catégories, zéro coin noir)"><img src="img/2c-expert-palette.png" alt="Palette de commandes Expert native C/GTK3" width="1920" height="1080" loading="lazy"></a>
+        <figcaption><b>Palette Expert native (C/GTK3) &amp; Cockpit</b>12 Mo PSS, 7 catégories, badges raccourcis, calcul live, profils SSID et Btrfs.
+          <div class="liens-fig"><a href="img/2d-centre-expert.png" data-zoom="img/2d-centre-expert.png" data-cap="Cockpit Centre Expert">Cockpit</a><a href="img/2b-expert-mosaique.png" data-zoom="img/2b-expert-mosaique.png" data-cap="Mosaïque Expert (Super+T)">Mosaïque</a><a href="img/2f-expert-grille.png" data-zoom="img/2f-expert-grille.png" data-cap="Grille Expert">Grille</a></div>
         </figcaption></figure>
 
       <figure><a class="vignette" href="img/6m-macos-launchpad.png" data-zoom="img/6m-macos-launchpad.png" data-cap="Launchpad / Applications macOS Tahoe natif C/GTK3 (clair)"><img src="img/6m-macos-launchpad.png" alt="Launchpad macOS Tahoe natif C/GTK3 clair" width="1920" height="1080" loading="lazy"></a>
@@ -415,31 +415,31 @@
     <div class="perf-grid">
       <div class="perf-box">
         <h3>Sessions graphiques au repos (Xvfb, PSS)</h3>
-        <p class="sous">Somme précise des parts mémoire (PSS) hors serveur Xvfb — run <a href="https://github.com/Joss943/linxos/actions/runs/50536920752"><code>50536920752</code></a> (Vague 7).</p>
+        <p class="sous">Somme précise des parts mémoire (PSS) hors serveur Xvfb — run <a href="https://github.com/Joss943/linxos/actions/runs/50632887445"><code>50632887445</code></a> (Vague 8).</p>
         <div class="barres">
-          <div class="barre"><span class="nom">Lite</span><div class="piste"><div class="valeur" style="width:61%"></div></div><span class="mo">74,1 Mio <small>−4,6 %</small></span></div>
-          <div class="barre"><span class="nom">Expert</span><div class="piste"><div class="valeur" style="width:81%"></div></div><span class="mo">98,3 Mio <small>−5,1 %</small></span></div>
-          <div class="barre"><span class="nom">Windows 11</span><div class="piste"><div class="valeur" style="width:85%"></div></div><span class="mo">103,4 Mio <small>−18,7 %</small></span></div>
-          <div class="barre"><span class="nom">macOS Tahoe</span><div class="piste"><div class="valeur" style="width:100%"></div></div><span class="mo">121,2 Mio <small>−8,3 %</small></span></div>
+          <div class="barre"><span class="nom">Lite</span><div class="piste"><div class="valeur" style="width:62%"></div></div><span class="mo">74,0 Mio <small>−4,8 %</small></span></div>
+          <div class="barre"><span class="nom">Expert</span><div class="piste"><div class="valeur" style="width:82%"></div></div><span class="mo">99,0 Mio <small>−4,4 %</small></span></div>
+          <div class="barre"><span class="nom">Windows 11</span><div class="piste"><div class="valeur" style="width:84%"></div></div><span class="mo">100,3 Mio <small>−21,1 %</small></span></div>
+          <div class="barre"><span class="nom">macOS Tahoe</span><div class="piste"><div class="valeur" style="width:100%"></div></div><span class="mo">120,1 Mio <small>−9,2 %</small></span></div>
         </div>
-        <p class="sous" style="margin-top:18px;margin-bottom:0">8 surfaces natives C/GTK3 à la demande (<b>0 Kio au repos, zéro coin noir</b>) : Snap Layouts <b>8 Mo</b> · Vue des tâches <b>10 Mo</b> · Mission Control <b>11 Mo</b> · Réglages &amp; Notifications <b>12 Mo</b> · Quick Look <b>13–14 Mo</b> · Spotlight <b>14 Mo</b> · Launchpad/Activités <b>14–16 Mo</b> · Menu Démarrer <b>15 Mo</b>.</p>
+        <p class="sous" style="margin-top:18px;margin-bottom:0">9 surfaces natives C/GTK3 à la demande (<b>0 Kio au repos, zéro coin noir</b>) : Snap Layouts <b>8 Mo</b> · Vue des tâches <b>10 Mo</b> · Mission Control <b>11 Mo</b> · Palette Expert <b>12 Mo</b> · Réglages &amp; Notifications <b>12 Mo</b> · Quick Look <b>13–14 Mo</b> · Spotlight <b>14 Mo</b> · Launchpad/Activités <b>14–15 Mo</b> · Menu Démarrer <b>15 Mo</b>.</p>
       </div>
 
       <div class="perf-box">
         <h3>Système complet installé dans QEMU</h3>
-        <p class="sous">Mémoire globale <code>free -m</code>, échange et démarrage — runs <a href="https://github.com/Joss943/linxos/actions/runs/50539547663"><code>50539547663</code></a> &amp; <a href="https://github.com/Joss943/linxos/actions/runs/50536642916"><code>50536642916</code></a> (Vague 7).</p>
+        <p class="sous">Mémoire globale <code>free -m</code>, échange et démarrage — run <a href="https://github.com/Joss943/linxos/actions/runs/50635143430"><code>50635143430</code></a> (Vague 8, double rollback Btrfs + LUKS2).</p>
         <table class="qemu-table">
           <thead>
             <tr><th>VM installée (session ouverte)</th><th style="text-align:right">RAM utilisée</th><th style="text-align:right">Swap</th><th style="text-align:right">Boot</th></tr>
           </thead>
           <tbody>
-            <tr><td>Windows 11 · UEFI 4 Gio <i>(picom actif)</i></td><td class="num">629 – 640 Mio</td><td class="num">0 Mio</td><td class="num">4,85 – 4,97 s</td></tr>
-            <tr><td>Windows 11 · BIOS 1 Gio <i>(picom actif)</i></td><td class="num">433 Mio</td><td class="num">0 Mio</td><td class="num">5,17 – 5,32 s</td></tr>
-            <tr><td>macOS Tahoe · Chiffré LUKS2 3 Gio</td><td class="num">515 Mio</td><td class="num">0 Mio</td><td class="num">chiffré</td></tr>
-            <tr><td>Windows 11 · BIOS 384 Mio <i>(limite)</i></td><td class="num">193 Mio*</td><td class="num">36 Mio</td><td class="num">4,78 – 5,36 s</td></tr>
+            <tr><td>Windows 11 · UEFI 4 Gio <i>(picom actif)</i></td><td class="num">619 – 637 Mio</td><td class="num">0 Mio</td><td class="num">4,85 – 4,96 s</td></tr>
+            <tr><td>Windows 11 · BIOS 1 Gio <i>(picom actif)</i></td><td class="num">429 Mio</td><td class="num">0 Mio</td><td class="num">4,41 s</td></tr>
+            <tr><td>macOS Tahoe · Chiffré LUKS2 3 Gio</td><td class="num">515 – 527 Mio</td><td class="num">0 Mio</td><td class="num">chiffré</td></tr>
+            <tr><td>Windows 11 · BIOS 384 Mio <i>(limite)</i></td><td class="num">161 Mio*</td><td class="num">18 Mio</td><td class="num">4,86 s</td></tr>
           </tbody>
         </table>
-        <p class="sous" style="margin-top:14px;margin-bottom:0">*Session ouverte 384 Mio (159 Mio à la connexion). Record UEFI <b>4,853 s</b> (<a href="https://github.com/Joss943/linxos/actions/runs/50502334704"><code>50502334704</code></a>), record macOS chiffré <b>515 Mio</b> (<a href="https://github.com/Joss943/linxos/actions/runs/50539547663"><code>50539547663</code></a>). Restauration Btrfs réelle et pare-feu <code>policy drop</code> 100 % verts.</p>
+        <p class="sous" style="margin-top:14px;margin-bottom:0">*Connexion 384 Mio (session ouverte 193–210 Mio). Record BIOS 1 Gio <b>4,413 s</b> &amp; PSS graphique UEFI <b>222,4 Mio</b> (<a href="https://github.com/Joss943/linxos/actions/runs/50635143430"><code>50635143430</code></a>). Double restauration Btrfs réelle (clair + LUKS2) et pare-feu <code>input/forward drop</code> 100 % verts.</p>
       </div>
     </div>
   </div>
@@ -513,7 +513,7 @@
     <div class="depot-card">
       <p><strong>Dépôt officiel Lynx OS :</strong> <code>https://joss943.github.io/linxos/</code> (suite <code>trixie</code>, composant <code>main</code>, signé GPG).</p>
       <p><strong>Dernière publication du dépôt :</strong> <code>@VERSION@</code> — @PAQUETS@</p>
-      <p>Les paquets <code>linxos-base</code>, <code>linxos-desktop</code>, <code>linxos-tools</code>, <code>linxos-interfaces</code> et <code>linxos-expert</code> sont testés automatiquement (installation + désinstallation propre) avant publication.</p>
+      <p>Les paquets <code>linxos-base</code>, <code>linxos-desktop</code>, <code>linxos-tools</code>, <code>linxos-interfaces</code>, <code>linxos-expert</code> et le miroir signé de la suite <b>ArtCraft</b> (<code>wordcraft</code>, <code>gridcraft</code>, <code>deckcraft</code>) sont publiés et vérifiés automatiquement avant mise en ligne.</p>
     </div>
   </div>
 </section>

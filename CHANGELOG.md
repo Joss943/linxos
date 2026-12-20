@@ -1,5 +1,25 @@
 # Notes de version
 
+## En cours sur `review` (Vague 8, `21b0f1e`) · 20 décembre 2026
+
+### Durcissement complet post-audit (`AUD-01`..`AUD-12`), Palette Expert native, `linxos-tumblerd` et rollback LUKS2 (0 Kio repos, +0 octet ISO)
+
+- **Fiabilité système & matériel (`AUD-01`..`AUD-04`, `AUD-12`)** :
+  - Reconstruction fiable du menu GRUB après restauration Btrfs via `systemd-run --no-block --collect --unit=linxos-grub-maj --on-active=10s` (`linxos-demarrage`), supprimant le marqueur uniquement après succès (`LYNX_GRUB_REFAIT_OK` prouvé en QEMU).
+  - Support GPU NVIDIA propriétaire activé dans `linxos-compositeur` (`glx`), `62linxos-gtk4` (`gl`) et `linxos-nvidia` (`options nvidia-drm modeset=1`), et correction du motif `*xe*` → `*" xe"*`.
+  - Conservation de `cryptsetup` hors chiffrement disque pour monter les clés USB/disques externes LUKS (seul `cryptsetup-initramfs` est purgé).
+  - Détection physique fiable du disque racine Btrfs/LUKS2 (`lsblk -srnpo NAME,TYPE`) et vérification de capacité cible dans `linxos-cle-secours`.
+  - **Nouveau test QEMU automatisé de rollback Btrfs sur disque chiffré LUKS2 (`tests/retour-chiffre-qemu.sh`)** : démarrage sur `Instantané 1` → restauration `/@` → redémarrage LUKS2 → vérification pare-feu, `lightdm`, `linxos-docteur`, `diagnostic.sh` et `LYNX_GRUB_REFAIT_OK` (**100 % vert**).
+- **Sécurité & mises à jour (`AUD-05`..`AUD-09`, `AUD-11`)** :
+  - Pare-feu `nftables` durci : `chain transfert` en `policy drop` (avec exceptions `10.42.0.0/16` et `podman*`/`cni-podman*`), ensemble `set partage_local` restreint au LAN RFC1918 avec expiration noyau automatique à 30 min, et écoute HTTP `linxos-partage-local` liée uniquement à l’IP LAN.
+  - Dispatcher Wi-Fi `80-linxos-profil-ssid` restreint au fichier root `/etc/linxos/reseau-profils.toml` (jamais `/home/*`) avec résolution du vrai SSID via `nmcli`, et arrêt du partage Wi-Fi sur profil `bureau`/`public`.
+  - Chiffrement authentifié OpenPGP AES-256 (`gpg --symmetric --s2k-mode 3 --s2k-digest-algo SHA512 --s2k-count 65011712`, repli `openssl -iter 600000`) dans `linxos-profil-sync` avec rétrocompatibilité et `--mdp-fichier`.
+  - `linxos-maj` : vérification APT + Flatpak unifiée sans double instantané Btrfs (`/run/linxos-instantane-apt`) ; miroir APT signé des `.deb` ArtCraft (`wordcraft`, `gridcraft`, `deckcraft`) ajouté dans `depot.yml` / `paquets/applications.sh --artcraft` ; `#![forbid(unsafe_code)]` dans `linxos-exe`.
+- **9ᵉ surface native C/GTK3 & records RAM/boot (`AUD-10`, `linxos-pal`, `linxos-tumblerd`)** :
+  - **Palette de commandes Expert native C/GTK3 (`linxos-pal`, 12 Mo PSS ouvert, 0 Kio repos, zéro coin noir)** : `740×548`, 7 pilules de catégories (`Tab`), badges colorés et raccourcis, calcul/conversions/UUID/mdp en direct, fermeture `Échap`, repli `--rofi`.
+  - **Enveloppe C `linxos-tumblerd`** libérant `tumblerd` après 16 s d’inactivité + `GIO_USE_VOLUME_MONITOR=unix` et `MALLOC_ARENA_MAX=1` ; retrait de `xfce4-notifyd` (remplacé par `org.lynxos.Notifications.service`), `light-locker` et `networking.service` redondant.
+- **Validations Vague 8 (`50632887445`, `50632868041`, `50635143430`)** : **records Xvfb** Windows 11 **`100,3 Mio`** (**−21,1 %** vs bêta 1), macOS Tahoe **`120,1 Mio`** (**−9,2 %**), Lite **`74,0 Mio`** (**−4,8 %**), Expert **`99,0 Mio`** ; **record démarrage BIOS 1 Gio `4,413 s`**, UEFI 4 Gio **`4,956 s`** / **`637 Mio`** / **PSS graphique record `222,4 Mio`**, macOS chiffré 3 Gio **`527 Mio`** / **PSS record `228,9 Mio`**, install graphique **92 s** / chiffrée **56 s**, double rollback Btrfs (clair + LUKS2) 100 % vert ; ISO inchangée à **`2 059 567 104` octets** (**1,918 Gio**).
+
 ## [0.5.0 bêta 4](https://github.com/Joss943/linxos/releases/tag/0.5.0-beta.4) · 19 décembre 2026 (Vague 7, `81c116a`)
 
 ### Launchpad / Applications, Activités Expert, Quick Look unifié et passe RAM — Vague 7 (0 Kio repos, +0 octet ISO)

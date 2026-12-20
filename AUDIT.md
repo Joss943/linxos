@@ -406,3 +406,44 @@ Mesures des **8 surfaces natives C/GTK3** à la demande (`50536920752`, **toutes
 | macOS chiffré 3 Gio — Connexion | **495** / 2 483 | 0 | 56 012 | **216 978** | **266** | 42,194 s *(saisie incluse)* |
 | macOS chiffré 3 Gio — Session | **515** / 2 462 *(record)* | **0** | 57 656 | **234 667** | **285** | — |
 
+## Vague 8 — Correctifs audit complet (`AUD-01`..`AUD-12`), Palette Expert native (`linxos-pal`), `linxos-tumblerd` et rollback Btrfs LUKS2 (`21b0f1e`)
+
+Suite à l’audit forensique complet de `0.5.0-beta.4`, les 12 points identifiés (`AUD-01` à `AUD-12` dans [BUGS.md](BUGS.md)) ont été corrigés et validés à 100 % sur `sprint-v8` (fusionnée dans `review`) :
+- **Aperçu Xvfb des quatre profils** : [`50632887445`](https://github.com/Joss943/linxos/actions/runs/50632887445) (17 min 24 s, vert) — vérifie les **9 surfaces natives C/GTK3 à 0 Kio au repos et zéro coin noir** dont la nouvelle **Palette de commandes Expert (`linxos-pal`, 12 Mo PSS ouvert, `740×548`, 7 pilules de catégories, badges raccourcis, calcul live, `2c-expert-palette.png`)**, la libération automatique de `tumblerd` au repos via l’enveloppe C **`linxos-tumblerd`** (`tumblerd libéré au repos : OK`, `Thumbnails D-Bus : OK`), et le service D-Bus autonome `org.lynxos.Notifications.service` sans `xfce4-notifyd` ni `light-locker`.
+- **Construction ISO `zstd` niveau 19 + `.torrent`** : [`50632868041`](https://github.com/Joss943/linxos/actions/runs/50632868041) (16 min 42 s, vert) — **`2 059 567 104` octets** (1 005 648 secteurs, **1,918 Gio**, **+0 octet** sur 6 vagues consécutives). SHA-256 ISO `b48e1329cc964979fcb16e048dc7fd5e3eac78324862329542de0a5191638a8e`, `.torrent` SHA-256 `688ce3db4e9696a1f2b9022a0c70d00d6ba69262c18d660311cd3c63e09f511a`, `btih=35c4238578ba86d5a6950cfb344b822e410f11c9` (983 pièces de 2 Mio).
+- **Batterie QEMU complète + nouveau test de rollback Btrfs sur disque chiffré LUKS2 (`tests/retour-chiffre-qemu.sh`)** : [`50635143430`](https://github.com/Joss943/linxos/actions/runs/50635143430) (24 min 03 s, vert) — installation graphique **92 s**, installation chiffrée **56 s** (co-record), **nouveau record démarrage BIOS 1 Gio en `4,413 s`** (retrait de `networking.service` redondant), UEFI 4 Gio **`4,956 s`** / **`637 Mio`** / **PSS graphique record `222,4 Mio`**, macOS chiffré 3 Gio **`527 Mio`** / **PSS graphique record `228,9 Mio`**, `cryptsetup` conservé hors chiffrement (`cryptsetup-initramfs` purgé), résolution physique disque racine LUKS2 validée (`lsblk -srnpo`), et **double preuve de restauration Btrfs réelle (non chiffré + chiffré LUKS2)** avec les quatre marqueurs `LYNX_SNAPSHOT_BOOT_OK`, `LYNX_DIAGNOSTIC_OK`, `LYNX_GRUB_REFAIT_OK` (`AUD-01` via `systemd-run`) et `LYNX_RESTAURATION_OK`.
+
+### Sessions Xvfb au repos (hors Xvfb, `50632887445`)
+
+| Interface | 0.5.0-beta.1 (`49423962575`) | Vague 7 (`50536920752`) | Vague 8 (`50632887445`) | Avec Xvfb | Écart vs bêta 1 |
+|---|---:|---:|---:|---:|---:|
+| Expert | 106 076 Kio (103,6 Mio) | 100 634 Kio (98,3 Mio) | **101 427 Kio (99,0 Mio)** | 192 903 Kio | **−4,6 Mio (−4,4 %)** |
+| Windows 11 *(15 proc., `linxos-tumblerd`)* | 130 281 Kio (127,2 Mio) | 105 912 Kio (103,4 Mio) | **102 715 Kio (100,3 Mio)** *(record)* | 194 928 Kio | **−26,9 Mio (−21,1 %)** |
+| macOS Tahoe | 135 393 Kio (132,2 Mio) | 124 120 Kio (121,2 Mio) | **122 961 Kio (120,1 Mio)** *(record)* | 215 023 Kio | **−12,1 Mio (−9,2 %)** |
+| Lite *(identité intacte)* | 79 564 Kio (77,7 Mio) | 75 869 Kio (74,1 Mio) | **75 820 Kio (74,0 Mio)** *(record)* | 144 503 Kio | **−3,7 Mio (−4,8 %)** |
+
+Mesures des **9 surfaces natives C/GTK3** à la demande (`50632887445`, **toutes à 0 Kio au repos et zéro coin noir**) :
+- `linxos-snap` (Snap Layouts visuels 6 schémas + Assistant d’ancrage) : **8 Mo PSS** ouvert.
+- `linxos-vue --windows` (Vue des tâches Windows 11) : **10 Mo PSS** ouvert.
+- `linxos-vue --macos` (Mission Control macOS Tahoe) : **11 Mo PSS** ouvert.
+- `linxos-pal` (**Palette de commandes Expert `740×548`, nouveau Vague 8**) : **12 Mo PSS** ouvert.
+- `linxos-rapide` (Réglages rapides `440 px` & Notifications + Calendrier `404 px`) : **12 Mo PSS** ouvert.
+- `linxos-look` (Quick Look unifié 4 interfaces : image & texte) : **13–14 Mo PSS** ouvert.
+- `linxos-spot` (Spotlight macOS + aperçu latéral en direct `700 px`) : **14 Mo PSS** ouvert.
+- `linxos-grille` (Launchpad macOS `14 Mo` & Activités Expert `15 Mo`) : **14–15 Mo PSS** ouvert.
+- `linxos-menu` (Menu Démarrer Windows 11 `670 px`) : **15 Mo PSS** ouvert.
+- `linxos-taches` (Gestionnaire des tâches / Moniteur d’activité) : **15–16 Mo PSS** ouvert.
+- `linxos-coins` (opt-in) : **336 Kio PSS** ; `linxos-clipd` (opt-in) : **338 Kio PSS** ; `linxos-notifyd` : **0 Kio repos / 3 713 Kio actif** ; `rust-glass` (Vulkan logiciel) : **142 Mo PSS** ; `greeter` : **66–67 Mo PSS**.
+
+### Système installé dans QEMU (`50635143430` sur ISO `50632868041`, commit `21b0f1e`)
+
+| VM et état | RAM utilisée / disponible (Mio) | Échange (Mio) | PSS socle (Kio) | PSS graphique (Kio) | Total programmes (Mio) | Démarrage |
+|---|---:|---:|---:|---:|---:|---:|
+| Windows UEFI 4 Gio — Connexion | **549** / 3 364 | 0 | 52 758 | **139 317** | **187** | **4,956 s** *(2,205 s noyau + 2,751 s userspace)* |
+| Windows UEFI 4 Gio — Session *(picom actif)* | **637** / 3 276 *(619 sur `50628397814`)* | **0** | 54 512 | **227 758** *(record, 222,4 Mio)* | **275** *(record)* | — |
+| Windows BIOS 1 Gio — Connexion | **341** / 623 | 0 | 53 320 | **139 644** | **188** | **4,413 s** *(record absolu, 2,348 s userspace)* |
+| Windows BIOS 1 Gio — Session *(picom actif)* | **429** / 535 | **0** | 55 066 | **228 242** *(222,9 Mio)* | **276** | — |
+| Windows BIOS 384 Mio — Connexion | **161** / 174 | 18 | 20 289 | **130 298** | **147** | **4,864 s** *(session `210 Mio / 49 swap` sur `50628397814`)* |
+| macOS chiffré 3 Gio — Connexion | **456** / 2 520 | 0 | 53 635 | **193 892** | **241** | 42,668 s *(userspace **2,922 s**, saisie incluse)* |
+| macOS chiffré 3 Gio — Session | **527** / 2 448 | **0** | 57 129 | **234 382** *(record, 228,9 Mio)* | **284** | — |
+

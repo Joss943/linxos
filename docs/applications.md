@@ -17,6 +17,9 @@ Exécuter `gio mime x-scheme-handler/https` ou `gio mime application/vnd.openxml
 
 ## Construction et mises à jour
 
-Le script [paquets/applications.sh](../paquets/applications.sh) fixe les versions et les empreintes des trois applications natives, de Brave Origin et du trousseau Brave. Une erreur de téléchargement ou de somme arrête la construction. Le dépôt APT Lynx n’héberge pas ces fichiers. Le dépôt de Brave est déclaré avec sa clé dédiée. Les versions ArtCraft sont à réviser à chaque reconstruction et ne disposent pas ici de canal APT automatique. Mettre à jour les URL, les empreintes et les tests ensemble.
+Le script [paquets/applications.sh](../paquets/applications.sh) fixe les versions et les empreintes SHA-256 des trois applications natives ArtCraft (licences MIT / Apache-2.0), de Brave Origin et du trousseau Brave. Une erreur de téléchargement ou de somme arrête la construction.
 
-La configuration dpkg exclut les trois exécutables supplémentaires `*-cli` sur l’ISO. Pour utiliser ces outils en ligne de commande, retirer les trois règles ArtCraft de `/etc/dpkg/dpkg.cfg.d/01-linxos-leger` et réinstaller les paquets concernés depuis les publications officielles. Sur une installation Debian utilisant uniquement le dépôt Lynx, ces applications sont suggérées et doivent être fournies séparément.
+- **Brave Origin** est maintenu à jour par son dépôt APT officiel (`/etc/apt/sources.list.d/brave-browser-release.sources`), signé par sa clé dédiée.
+- **WordCraft, GridCraft et DeckCraft** sont désormais également récupérés avec contrôle SHA-256 (`paquets/applications.sh --artcraft`) et publiés dans le **dépôt APT signé de Lynx OS** (`https://joss943.github.io/linxos/`) par le workflow `depot.yml`, permettant leur mise à jour automatique via `apt` et `linxos-maj` sur les ordinateurs déjà installés.
+
+La configuration dpkg exclut les trois exécutables supplémentaires `*-cli` sur l’ISO et lors des mises à jour APT. Pour utiliser ces outils en ligne de commande, retirer les trois règles ArtCraft de `/etc/dpkg/dpkg.cfg.d/01-linxos-leger` et réinstaller les paquets concernés. Sur une installation Debian utilisant uniquement le dépôt Lynx, ces applications restent suggérées et installables via `apt install wordcraft gridcraft deckcraft`.

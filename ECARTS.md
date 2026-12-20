@@ -4,7 +4,7 @@ Les captures de ce dépôt documentent Lynx. Aucun Windows 11 ni macOS Tahoe n�
 
 ## Comparaison des écrans
 
-Les références ouvrent les publications des éditeurs. Les miniatures sont les captures de Lynx sur écran virtuel 1920 × 1080 (run [`50536920752`](https://github.com/Joss943/linxos/actions/runs/50536920752)). Les dimensions et l’échelle des visuels de référence varient.
+Les références ouvrent les publications des éditeurs. Les miniatures sont les captures de Lynx sur écran virtuel 1920 × 1080 (run [`50632887445`](https://github.com/Joss943/linxos/actions/runs/50632887445)). Les dimensions et l’échelle des visuels de référence varient.
 
 | Référence publique | Capture Lynx | Différence observable |
 |---|---|---|
@@ -39,6 +39,12 @@ Les références ouvrent les publications des éditeurs. Les miniatures sont les
 | Aperçu rapide (Quick Look) | Espace / Quick Look sur macOS (et GNOME Sushi / PowerToys Peek) : aperçu instantané hors ligne sans ouvrir d’application lourde. | Script bash ouvrant `zenity`, `ristretto`, `atril` ou `mpv` séparément. | **Binaire natif C/GTK3 unifié `linxos-look` (`linxos-apercu`)** (**13–14 Mo PSS** ouvert, **0 Kio repos**, **zéro coin noir**, barre globale **`Aperçu rapide`**) : fonctionne à l’identique sur les **4 interfaces** (adapté clair/sombre Windows 11, macOS Tahoe, Expert et Lite) — images `GdkPixbuf` avec dimensions px, texte/code monospace, dossiers, archives (`zip`/`tar`/`7z`), PDF, médias MPV et hexadécimal ; `Espace`/`Échap` ferme instantanément, `Entrée` ouvre. | **Vérifié texte & image (`2g-apercu-rapide`, `6o-macos-apercu-image`)** dans [`50536920752`](https://github.com/Joss943/linxos/actions/runs/50536920752). |
 | Barre de menus | Barre globale transparente Tahoe et menu Pomme (incluant Mises à jour logicielles). [HIG barre de menus](https://developer.apple.com/design/human-interface-guidelines/the-menu-bar). | Barre XFCE globale sans Mises à jour dans le menu logo. | Barre transparente fidèle Tahoe avec ombre de lisibilité (`css_panneau()`), nom **`Centre de contrôle`** pour `rust-glass`, et ajout de *Mises à jour logicielles…* (`linxos-maj`) sous *Réglages Système…*. | Vérifié (`6-macos.png`, `6c-macos-menu-logo.png`, `6i-macos-verre.png`) dans [`50500246286`](https://github.com/Joss943/linxos/actions/runs/50500246286). Hors fenêtre ouverte, `vala-panel-appmenu` affiche `Xfdesktop` (BUG-11 documenté). |
 | Moniteur système | Aucun overlay permanent à cet emplacement dans l’interface standard. | Widget Lynx visible en haut à droite. | Masquer par défaut sur macOS ; activation manuelle persistante. | Le processus est absent au repos en mode automatique. |
+
+## Expert (power-user)
+
+| Élément | Référence / objectif | Lynx avant Vague 8 | Rapprochement | État / preuve |
+|---|---|---|---|---|
+| Palette de commandes (`Super+Maj+P`) | Palette flottante moderne façon Raycast / VS Code : catégories, badges de raccourcis, calcul live, zéro coin noir. | Liste Rofi à coins carrés sous `xrender`. | **Binaire natif C/GTK3 `linxos-pal`** (**12 Mo PSS** ouvert, **0 Kio repos**, **zéro coin noir**) : carte sombre 740×548 px, 7 pilules de catégories (`Tab`), badges colorés, badges clavier (`Super+T`, `Super+²`…), calcul/conversions/UUID/mdp en direct, fermeture `Échap`, repli `--rofi` conservé. | **Vérifié (`2c-expert-palette.png`)** dans [`50632887445`](https://github.com/Joss943/linxos/actions/runs/50632887445). |
 
 ## Protocole avant de fermer un écart
 
