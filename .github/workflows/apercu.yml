@@ -288,8 +288,22 @@ jobs:
                   PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
                   echo "Réglages rapides Windows : grille ${WIDTH}px, ${PM} Mo PSS" >> captures/ram.txt
                   pkill -x linxos-rapide; pkill -x rofi; sleep 1
-                  linxos-menu-rapide & sleep 3; cap 5e-windows-menu-rapide; pkill -x rofi; sleep 1
-                  linxos-demarrer --securite & sleep 3; cap 5g-windows-ctrl-alt-suppr; pkill -x rofi; sleep 1
+                  linxos-menu-rapide & sleep 3
+                  P=$(pgrep -n -x linxos-winx); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Menu rapide Win+X natif (linxos-winx) indisponible"; exit 1; }
+                  W=$(xdotool search --onlyvisible --pid "$P" | tail -1); WIDTH=$(xdotool getwindowgeometry --shell "$W" | awk -F= "/^WIDTH=/{print \$2}")
+                  [ "${WIDTH:-9999}" -le 390 ] || { echo "Menu rapide Win+X déborde en largeur : ${WIDTH}px"; exit 1; }
+                  PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
+                  echo "Menu rapide Win+X natif : ${WIDTH}px, ${PM} Mo PSS" >> captures/ram.txt
+                  cap 5e-windows-menu-rapide
+                  xdotool key Escape; sleep 2
+                  ! pgrep -u lynx -x linxos-winx >/dev/null || { echo "linxos-winx --menu : Échap sans effet"; pkill -x linxos-winx; exit 1; }
+                  linxos-demarrer --securite & sleep 3
+                  P=$(pgrep -n -x linxos-winx); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Écran sécurité Ctrl+Alt+Suppr natif (linxos-winx) indisponible"; exit 1; }
+                  PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
+                  echo "Écran sécurité Ctrl+Alt+Suppr natif : ${PM} Mo PSS" >> captures/ram.txt
+                  cap 5g-windows-ctrl-alt-suppr
+                  xdotool key Escape; sleep 2
+                  ! pgrep -u lynx -x linxos-winx >/dev/null || { echo "linxos-winx --securite : Échap sans effet"; pkill -x linxos-winx; exit 1; }
                   thunar /home/lynx & sleep 4; cap 5f-windows-explorateur; pkill -x thunar; sleep 1
                   # Ancrage : Win+Gauche, Win+Haut (quart), Win+Z puis Assistant d ancrage
                   mousepad & sleep 4; thunar /home/lynx & sleep 4
@@ -433,6 +447,24 @@ jobs:
                   grep -Fx 11 captures/verre-action.txt || { echo "Dernière tuile sans effet"; exit 1; }
                   xdotool mousemove 900 600
                   xfce4-popup-applicationsmenu & sleep 3; cap 6c-macos-menu-logo; xdotool key Escape; sleep 1
+                  linxos-a-propos & sleep 3
+                  P=$(pgrep -n -x linxos-apropos); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Fenêtre À propos native (linxos-apropos) indisponible"; exit 1; }
+                  W=$(xdotool search --onlyvisible --pid "$P" | tail -1); WIDTH=$(xdotool getwindowgeometry --shell "$W" | awk -F= "/^WIDTH=/{print \$2}")
+                  [ "${WIDTH:-9999}" -le 460 ] || { echo "Fenêtre À propos déborde en largeur : ${WIDTH}px"; exit 1; }
+                  PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
+                  echo "À propos de Lynx OS natif macOS : ${WIDTH}px, ${PM} Mo PSS" >> captures/ram.txt
+                  cap 6q-macos-a-propos
+                  xdotool key Escape; sleep 2
+                  ! pgrep -u lynx -x linxos-apropos >/dev/null || { echo "linxos-apropos : Échap sans effet"; pkill -x linxos-apropos; exit 1; }
+                  notify-send -a "Lynx OS" -t 1500 "macOS Tahoe" "Centre de notifications natif actif" 2>/dev/null || true
+                  sleep 2
+                  linxos-notifications & sleep 3
+                  P=$(pgrep -n -x linxos-rapide); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Centre de notifications macOS natif indisponible"; exit 1; }
+                  PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
+                  echo "Centre de notifications + calendrier macOS : ${PM} Mo PSS" >> captures/ram.txt
+                  cap 6r-macos-notifications
+                  xdotool key Escape; sleep 2
+                  ! pgrep -u lynx -x linxos-rapide >/dev/null || { echo "linxos-rapide macOS : Échap sans effet"; pkill -x linxos-rapide; exit 1; }
                   linxos-presse-papiers --activer; sleep 2
                   printf 'linxos-docteur --materiel' | xclip -selection clipboard; sleep 1
                   printf 'Lynx OS · macOS Tahoe Liquid Glass' | xclip -selection clipboard; sleep 2
@@ -518,7 +550,7 @@ jobs:
           echo "--- lite"; cat /tmp/lite.log || true
           ls -l captures
           # Le contrôle échoue s'il manque une capture ou une mesure
-          for c in 1-expert 2-expert-activites 2b-expert-mosaique 2c-expert-palette 2d-centre-expert 2f-expert-grille 2g-apercu-rapide 4-windows 5-windows-demarrer 5h-windows-gestionnaire-taches 5i-windows-performances 5k-windows-ancrage-gauche 5l-windows-dispositions 5m-windows-assistant-ancrage 5q-windows-demarrer-sombre 5r-windows-reglages-sombre 5s-windows-notifications 5u-windows-notifications-sombre 5w-windows-presse-papiers 5x-windows-emojis 6-macos 6b-macos-spotlight 6c-macos-menu-logo 6l-macos-spotlight-sombre 6m-macos-launchpad 6n-macos-launchpad-sombre 6o-macos-apercu-image 6p-macos-presse-papiers 6i-macos-verre 6j-macos-verre-sombre 6e-macos-forcer-quitter 6f-macos-moniteur-activite 7-lite 9-connexion-windows 9b-connexion-windows 9-connexion-macos 9-connexion-expert; do
+          for c in 1-expert 2-expert-activites 2b-expert-mosaique 2c-expert-palette 2d-centre-expert 2f-expert-grille 2g-apercu-rapide 4-windows 5-windows-demarrer 5e-windows-menu-rapide 5g-windows-ctrl-alt-suppr 5h-windows-gestionnaire-taches 5i-windows-performances 5k-windows-ancrage-gauche 5l-windows-dispositions 5m-windows-assistant-ancrage 5q-windows-demarrer-sombre 5r-windows-reglages-sombre 5s-windows-notifications 5u-windows-notifications-sombre 5w-windows-presse-papiers 5x-windows-emojis 6-macos 6b-macos-spotlight 6c-macos-menu-logo 6l-macos-spotlight-sombre 6m-macos-launchpad 6n-macos-launchpad-sombre 6o-macos-apercu-image 6p-macos-presse-papiers 6q-macos-a-propos 6r-macos-notifications 6i-macos-verre 6j-macos-verre-sombre 6e-macos-forcer-quitter 6f-macos-moniteur-activite 7-lite 9-connexion-windows 9b-connexion-windows 9-connexion-macos 9-connexion-expert; do
             [ -s "captures/$c.png" ] || { echo "Capture manquante : $c"; exit 1; }
           done
           for c in 7-lite 8-lite-fenetre; do
@@ -553,6 +585,10 @@ jobs:
           grep -Eq "Palette de commandes Expert native : [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Palette Expert native manquante"; exit 1; }
           grep -Eq "Presse-papiers natif Windows : [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Presse-papiers natif manquante"; exit 1; }
           grep -Eq "Émojis natif Windows : [0-9]+px, [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Émojis natif manquante"; exit 1; }
+          grep -Eq "Menu rapide Win\+X natif : [0-9]+px, [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Win+X natif manquante"; exit 1; }
+          grep -Eq "Écran sécurité Ctrl\+Alt\+Suppr natif : [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Ctrl+Alt+Suppr natif manquante"; exit 1; }
+          grep -Eq "À propos de Lynx OS natif macOS : [0-9]+px, [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS À propos natif manquante"; exit 1; }
+          grep -Eq "Centre de notifications \+ calendrier macOS : [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Notifications macOS native manquante"; exit 1; }
           grep -q "Thumbnails D-Bus (linxos-tumblerd) : OK" captures/ram.txt || { echo "Test D-Bus linxos-tumblerd manquant"; exit 1; }
 
       - uses: actions/upload-artifact@v4

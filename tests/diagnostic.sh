@@ -151,4 +151,12 @@ for ic in linxos-controle-symbolic linxos-rapide-symbolic linxos-notifs-symbolic
   test -s "/usr/share/icons/hicolor/scalable/apps/$ic.svg"
 done
 grep -q "color-scheme='classic'" /etc/dconf/db/local.d/00-linxos
+# Tests Vague 10 : Menu rapide Win+X & Sécurité Ctrl+Alt+Suppr (linxos-winx), À propos natif (linxos-apropos), Notifications unifiées
+/usr/libexec/linxos/linxos-winx --help | grep -q -- '--securite'
+/usr/libexec/linxos/linxos-apropos --help | grep -q 'propos'
+env -u HOME linxos-menu-rapide --help | grep -q -- '--rofi'
+env -u HOME linxos-a-propos --help | grep -q -- '--zenity'
+env -u HOME linxos-notifications --help | grep -q -- '--rofi'
+test -f /usr/share/applications/linxos-apropos.desktop
+test -f /usr/share/applications/linxos-rapide.desktop
 echo LYNX_DIAGNOSTIC_OK
