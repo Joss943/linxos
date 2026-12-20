@@ -30,9 +30,26 @@ struct Controls {
     volume: f32,
     last_vol_pct: i32,
     brightness: Option<f32>,
+    max_brightness: Option<u32>,
     last_lum_pct: i32,
     show_sliders: bool,
     info: String,
+}
+
+fn lire_max_luminosite() -> Option<u32> {
+    if let Ok(entries) = std::fs::read_dir("/sys/class/backlight") {
+        for e in entries.flatten() {
+            let p = e.path().join("max_brightness");
+            if let Ok(s) = std::fs::read_to_string(p) {
+                if let Ok(v) = s.trim().parse::<u32>() {
+                    if v > 0 {
+                        return Some(v);
+                    }
+                }
+            }
+        }
+    }
+    None
 }
 
 impl Controls {
@@ -43,9 +60,12 @@ impl Controls {
         }
         self.last_vol_pct = pct;
         let arg = format!("{:.2}", pct as f32 / 100.0);
+        // Lancement asynchrone pour ne jamais bloquer le thread de rendu Vulkan
         let _ = Command::new("wpctl")
             .args(["set-volume", "@DEFAULT_AUDIO_SINK@", &arg])
-            .status();
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn();
     }
 
     fn appliquer_luminosite(&mut self, val: f32) {
@@ -54,23 +74,17 @@ impl Controls {
             return;
         }
         self.last_lum_pct = pct;
-        // Essai via xfpm-power-backlight-helper (polkit sans mot de passe sur portable)
-        if let Ok(out) = Command::new("xfpm-power-backlight-helper")
-            .arg("--get-max-brightness")
-            .output()
-        {
-            if out.status.success() {
-                if let Ok(max_b) = String::from_utf8_lossy(&out.stdout).trim().parse::<u32>() {
-                    let target = ((max_b as f32 * pct as f32) / 100.0).round().max(1.0) as u32;
-                    let _ = Command::new("pkexec")
-                        .args([
-                            "/usr/sbin/xfpm-power-backlight-helper",
-                            "--set-brightness",
-                            &target.to_string(),
-                        ])
-                        .status();
-                }
-            }
+        if let Some(max_b) = self.max_brightness {
+            let target = ((max_b as f32 * pct as f32) / 100.0).round().max(1.0) as u32;
+            let _ = Command::new("pkexec")
+                .args([
+                    "/usr/sbin/xfpm-power-backlight-helper",
+                    "--set-brightness",
+                    &target.to_string(),
+                ])
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .spawn();
         }
     }
 }
@@ -90,12 +104,14 @@ impl App for Controls {
             let origin = monitor.position();
             let scale = monitor.scale_factor();
             let right = origin.x + monitor.size().width as i32;
-            // Le gestionnaire X11 recentre les fenêtres lors du premier affichage.
-            w.set_visible(true);
-            w.set_outer_position(PhysicalPosition::new(
+            let pos = PhysicalPosition::new(
                 right - w.outer_size().width as i32 - (12. * scale) as i32,
                 origin.y + (36. * scale) as i32,
-            ));
+            );
+            // Positionner avant et après l'affichage évite le saut visuel tout en couvrant xfwm4
+            w.set_outer_position(pos);
+            w.set_visible(true);
+            w.set_outer_position(pos);
         }
     }
 
@@ -274,6 +290,7 @@ fn main() -> Result<(), String> {
             volume,
             last_vol_pct: (volume * 100.0).round() as i32,
             brightness: lum_env,
+            max_brightness: if lum_env.is_some() { lire_max_luminosite() } else { None },
             last_lum_pct: lum_env.map(|v| (v * 100.0).round() as i32).unwrap_or(-1),
             show_sliders,
             info,

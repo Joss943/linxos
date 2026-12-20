@@ -486,11 +486,47 @@ static void activer_fenetre(Window w) {
     activer(w);
 }
 
+static void toujours_dessus(Window w) {
+    /* Bascule _NET_WM_STATE_ABOVE (2 = toggle), façon PowerToys Always on Top (Win+Ctrl+T) */
+    message(w, "_NET_WM_STATE", 2, (long)A("_NET_WM_STATE_ABOVE"), 0, 1, 0);
+}
+
+static void classe_bureau(const char *nom) {
+    /* Renomme la classe X11 de la fenêtre _NET_WM_WINDOW_TYPE_DESKTOP (ex. Finder sous macOS) */
+    long liste[512];
+    long n = lire_longs(root, "_NET_CLIENT_LIST", XA_WINDOW, liste, 512);
+    Atom a_desk = A("_NET_WM_WINDOW_TYPE_DESKTOP");
+    for (long i = 0; i < n; i++) {
+        long types[16];
+        long nt = lire_longs((Window)liste[i], "_NET_WM_WINDOW_TYPE", XA_ATOM, types, 16);
+        for (long j = 0; j < nt; j++) {
+            if ((Atom)types[j] == a_desk) {
+                char low[64];
+                size_t k = 0;
+                for (; nom[k] && k + 1 < sizeof low; k++)
+                    low[k] = (nom[k] >= 'A' && nom[k] <= 'Z') ? (char)(nom[k] + 32) : nom[k];
+                low[k] = '\0';
+                XClassHint *ch = XAllocClassHint();
+                if (ch) {
+                    ch->res_name = low;
+                    ch->res_class = (char *)nom;
+                    XSetClassHint(d, (Window)liste[i], ch);
+                    XFree(ch);
+                }
+            }
+        }
+    }
+}
+
 static int erreur_x(Display *dd, XErrorEvent *e) { (void)dd; (void)e; return 0; }
 
 int main(int argc, char **argv) {
     Window w;
-    if (argc < 2) { fprintf(stderr, "usage : linxos-ancrage gauche|droite|haut|bas|zone NOM [ID]|active|autres [ID]|toutes-fenetres|activer ID|envoyer-bureau ID N|zone-de [ID]\n"); return 2; }
+    if (argc < 2 || !strcmp(argv[1], "--help") || !strcmp(argv[1], "-h")) {
+        fprintf(argc < 2 ? stderr : stdout,
+                "usage : linxos-ancrage gauche|droite|haut|bas|zone NOM [ID]|toujours-dessus [ID]|classe-bureau NOM|active|autres [ID]|toutes-fenetres|activer ID|envoyer-bureau ID N|zone-de [ID]\n");
+        return argc < 2 ? 2 : 0;
+    }
     if (!(d = XOpenDisplay(NULL))) return 1;
     XSetErrorHandler(erreur_x);               /* fenêtre fermée entre-temps : sans plantage */
     root = DefaultRootWindow(d);
@@ -507,12 +543,14 @@ int main(int argc, char **argv) {
     else if (!strcmp(argv[1], "bureau") && argc > 2) message(root, "_NET_CURRENT_DESKTOP", atol(argv[2]), CurrentTime, 0, 0, 0);
     else if (!strcmp(argv[1], "bureau-courant")) { long b = 0; lire_longs(root, "_NET_CURRENT_DESKTOP", XA_CARDINAL, &b, 1); printf("%ld\n", b); }
     else if (!strcmp(argv[1], "reduire-autres")) reduire_autres();
+    else if (!strcmp(argv[1], "classe-bureau") && argc > 2) classe_bureau(argv[2]);
     else {
         int i = (!strcmp(argv[1], "zone") || !strcmp(argv[1], "ecran")) ? 3 : 2;
         w = argc > i ? lire_id(argv[i]) : fenetre_active();
         if (!w || !est_normale(w)) { XCloseDisplay(d); return 1; }
         if (!strcmp(argv[1], "zone-de")) puts(zone_de(w));
         else if (!strcmp(argv[1], "focus")) mode_focus(w);
+        else if (!strcmp(argv[1], "toujours-dessus")) toujours_dessus(w);
         else if (!strcmp(argv[1], "zone") && argc > 2) zone(w, argv[2]);
         else if (!strcmp(argv[1], "ecran") && argc > 2) ecran(w, argv[2]);
         else if (!strcmp(argv[1], "gauche") || !strcmp(argv[1], "droite") || !strcmp(argv[1], "haut") || !strcmp(argv[1], "bas"))

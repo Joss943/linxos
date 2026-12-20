@@ -63,7 +63,20 @@ fn detect(path: &Path) -> Kind {
     }
 }
 
-fn wine_prefix() -> PathBuf {
+fn safe_prefix_name(nom: &str) -> String {
+    let s: String = nom
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
+        .take(48)
+        .collect();
+    if s.is_empty() { "perso".into() } else { s }
+}
+
+fn wine_prefix(nom: Option<&str>) -> PathBuf {
+    if let Some(n) = nom {
+        let home = env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/tmp"));
+        return home.join(".local/share/linxos/prefixes").join(safe_prefix_name(n));
+    }
     if let Some(p) = env::var_os("WINEPREFIX") {
         return PathBuf::from(p);
     }
@@ -82,19 +95,36 @@ fn fail(msg: &str) -> ! {
 
 fn main() {
     let mut args = env::args_os().skip(1);
-    let Some(first) = args.next() else {
-        eprintln!("Usage : linxos-exe [--info] <programme.exe|.msi> [arguments…]");
-        exit(2);
-    };
+    let mut info_only = false;
+    let mut mode_jeu = false;
+    let mut prefixe_nom: Option<String> = None;
+    let mut target: Option<PathBuf> = None;
 
-    let info_only = first == "--info";
-    let target = if info_only {
-        match args.next() {
-            Some(t) => PathBuf::from(t),
-            None => fail("Aucun fichier indiqué."),
+    while let Some(arg) = args.next() {
+        if arg == "--help" || arg == "-h" {
+            println!("Usage : linxos-exe [--info] [--jeu] [--prefixe NOM] <programme.exe|.msi> [arguments…]");
+            println!("  --info          affiche l'architecture PE (32/64 bits ou MSI) sans lancer Wine");
+            println!("  --jeu           active GameMode (gamemoderun si disponible) avec fsync/esync");
+            println!("  --prefixe NOM   utilise un préfixe Wine isolé (~/.local/share/linxos/prefixes/NOM)");
+            exit(0);
+        } else if arg == "--info" {
+            info_only = true;
+        } else if arg == "--jeu" {
+            mode_jeu = true;
+        } else if arg == "--prefixe" {
+            match args.next() {
+                Some(v) => prefixe_nom = Some(v.to_string_lossy().into_owned()),
+                None => fail("Nom de préfixe manquant après --prefixe."),
+            }
+        } else {
+            target = Some(PathBuf::from(arg));
+            break;
         }
-    } else {
-        PathBuf::from(first)
+    }
+
+    let Some(target) = target else {
+        eprintln!("Usage : linxos-exe [--info] [--jeu] [--prefixe NOM] <programme.exe|.msi> [arguments…]");
+        exit(2);
     };
 
     if !target.is_file() {
@@ -111,15 +141,28 @@ fn main() {
     }
 
     let target = target.canonicalize().unwrap_or(target);
-    let prefix = wine_prefix();
+    let prefix = wine_prefix(prefixe_nom.as_deref());
     if let Err(e) = std::fs::create_dir_all(&prefix) {
         fail(&format!("Impossible de créer {} : {e}", prefix.display()));
     }
 
-    let mut cmd = Command::new("wine");
+    let use_gamemode = mode_jeu && Path::new("/usr/bin/gamemoderun").is_file();
+    let mut cmd = if use_gamemode {
+        let mut c = Command::new("/usr/bin/gamemoderun");
+        c.arg("wine");
+        c
+    } else {
+        Command::new("wine")
+    };
     cmd.env("WINEPREFIX", &prefix);
     if env::var_os("WINEDEBUG").is_none() {
         cmd.env("WINEDEBUG", "-all"); // pas de logs : moins de CPU et d'E/S
+    }
+    if env::var_os("WINEFSYNC").is_none() {
+        cmd.env("WINEFSYNC", "1");
+    }
+    if env::var_os("WINEESYNC").is_none() {
+        cmd.env("WINEESYNC", "1");
     }
     if let Some(dir) = target.parent() {
         cmd.current_dir(dir); // beaucoup de programmes cherchent leurs fichiers à côté d'eux
@@ -199,5 +242,11 @@ mod tests {
     fn rejects_truncated_pe() {
         let t = tempfile::Tmp::new("exe", b"MZ");
         assert_eq!(detect(&t.0), Kind::Unknown);
+    }
+
+    #[test]
+    fn sanitizes_prefix_name() {
+        assert_eq!(safe_prefix_name("../Mon Jeu_2026!"), "MonJeu_2026");
+        assert_eq!(safe_prefix_name("///"), "perso");
     }
 }

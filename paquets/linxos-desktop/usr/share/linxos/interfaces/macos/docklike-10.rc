@@ -1,6 +1,6 @@
 [user]
 pinned=/usr/share/applications/thunar.desktop;/usr/share/applications/linxos-launchpad.desktop;/usr/share/applications/brave-origin.desktop;/usr/share/applications/xfce4-terminal.desktop;/usr/share/applications/ai.storyteller.wordcraft.desktop;/usr/share/applications/ai.storyteller.gridcraft.desktop;/usr/share/applications/ai.storyteller.deckcraft.desktop;/usr/share/applications/linxos-applis.desktop;/usr/share/applications/xfce-settings-manager.desktop;
-indicatorStyle=1
+indicatorStyle=0
 indicatorOrientation=0
 noWindowsListIfSingle=true
 onlyDisplayVisible=false

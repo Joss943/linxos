@@ -20,8 +20,8 @@ lien
 # À l'ouverture de session : attendre la barre (picom ne redessine pas une
 # barre apparue après lui)
 n=0
-while ! pgrep -u "$(id -u)" -x xfce4-panel >/dev/null && [ $n -lt 20 ]; do sleep 0.5; n=$((n+1)); done
-sleep 2
+while ! pgrep -u "$(id -u)" -x xfce4-panel >/dev/null && [ $n -lt 40 ]; do sleep 0.2; n=$((n+1)); done
+sleep 0.4
 CONF="$HOME/.config/linxos/picom.conf"
 JOURNAL="$HOME/.cache/linxos-picom.log"; mkdir -p "$HOME/.cache"; : > "$JOURNAL"
 # Mode logiciel (xrender) : sans flou ni rafraîchissement partiel, qu'il dessine
@@ -30,8 +30,10 @@ logiciel() {
   L="${XDG_RUNTIME_DIR:-/tmp}/linxos-picom-logiciel.conf"
   sed -e 's/^backend = .*/backend = "xrender";/' -e 's/^vsync = .*/vsync = false;/' \
       -e 's/^use-damage = .*/use-damage = false;/' -e 's/^blur-method = .*/blur-method = "none";/' \
+      -e 's/^fading = .*/fading = false;/' -e 's/^shadow-radius = .*/shadow-radius = 12;/' \
       -e 's/blur-background = true/blur-background = false/g' \
       -e "s/match = \"class_g = 'Rofi'\"; corner-radius = [0-9]*;/match = \"class_g = 'Rofi'\"; corner-radius = 0; shadow = false;/" \
+      -e '/^animations = (/,/^);/c\animations = ();' \
       "$(readlink -f "$CONF")" > "$L"
   exec picom --config "$L" --log-level warn --log-file "$JOURNAL"
 }

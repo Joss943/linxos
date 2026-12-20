@@ -387,7 +387,7 @@ static void sur_ouvrir_alim(GtkWidget *w, gpointer data) {
 static void sur_ouvrir_parametres(GtkWidget *w, gpointer data) {
     (void)w;
     (void)data;
-    const char *cmd[] = {"/usr/bin/linxos-parametres", NULL};
+    const char *cmd[] = {"xfce4-settings-manager", NULL};
     lancer_async(cmd);
     gtk_main_quit();
 }

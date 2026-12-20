@@ -394,10 +394,8 @@ fond_ecran() {
     xfconf-query -c xfce4-desktop -p "$prop" -s "$img" 2>/dev/null
   done
   for m in $(xrandr --listmonitors 2>/dev/null | awk 'NR>1{print $NF}') 0; do
-    for ws in 0 1 2 3; do
-      xq xfce4-desktop "/backdrop/screen0/monitor$m/workspace$ws/last-image" string "$img"
-      xq xfce4-desktop "/backdrop/screen0/monitor$m/workspace$ws/image-style" int 5
-    done
+    xq xfce4-desktop "/backdrop/screen0/monitor$m/workspace0/last-image" string "$img"
+    xq xfce4-desktop "/backdrop/screen0/monitor$m/workspace0/image-style" int 5
   done
 }
 
@@ -429,6 +427,10 @@ css_panneau() {
 .xfce4-panel.panel { border-top: 1px solid rgba(255,255,255,0.10); }
 .xfce4-panel button, #docklike-plugin button { border-radius: 6px; transition: background-color 120ms ease; }
 .xfce4-panel button:hover, #docklike-plugin button:hover { background-color: rgba(255,255,255,0.11); }
+#xfwm-tabwin { background-color: rgba(32, 32, 38, 0.96); border: 1px solid rgba(255,255,255,0.14); border-radius: 12px; padding: 12px; color: #f3f3f7; -XfwmTabwinWidget-icon-size: 48; -XfwmTabwinWidget-preview-size: 160; }
+#xfwm-tabwin button { border-radius: 8px; padding: 8px; background: transparent; color: #f3f3f7; }
+#xfwm-tabwin button:hover { background-color: rgba(255,255,255,0.10); }
+#xfwm-tabwin button:checked { background-color: rgba(76, 194, 255, 0.22); border: 1px solid #4cc2ff; color: #ffffff; }
 /* linxos-panel-fin */
 CSS
       ;;
@@ -438,6 +440,10 @@ CSS
 .xfce4-panel.panel { border-top: 1px solid rgba(0,0,0,0.08); }
 .xfce4-panel button, #docklike-plugin button { border-radius: 6px; transition: background-color 120ms ease; }
 .xfce4-panel button:hover, #docklike-plugin button:hover { background-color: rgba(0,0,0,0.06); }
+#xfwm-tabwin { background-color: rgba(246, 247, 250, 0.96); border: 1px solid rgba(0,0,0,0.12); border-radius: 12px; padding: 12px; color: #1b1b1f; -XfwmTabwinWidget-icon-size: 48; -XfwmTabwinWidget-preview-size: 160; }
+#xfwm-tabwin button { border-radius: 8px; padding: 8px; background: transparent; color: #1b1b1f; }
+#xfwm-tabwin button:hover { background-color: rgba(0,0,0,0.06); }
+#xfwm-tabwin button:checked { background-color: rgba(0, 103, 192, 0.14); border: 1px solid #0067c0; color: #0a2a4a; }
 /* linxos-panel-fin */
 CSS
       ;;
@@ -468,9 +474,10 @@ CSS
   color: #ffffff;
 }
 .xfce4-panel button { border-radius: 6px; transition: background-color 140ms ease; }
-#docklike-plugin { padding: 2px 6px; }
+#docklike-plugin { padding: 2px 6px; border: 1px solid rgba(255,255,255,0.16); border-radius: 18px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.18); }
 #docklike-plugin button { border-radius: 12px; margin: 2px 2px; transition: background-color 140ms ease; }
-#docklike-plugin button:hover { background-color: rgba(255,255,255,0.16); }
+#docklike-plugin button:hover { background-color: rgba(255,255,255,0.18); }
+#docklike-plugin .menu { background-color: rgba(34, 34, 42, 0.96); border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; color: #f5f5f7; }
 /* linxos-panel-fin */
 CSS
       ;;
@@ -502,9 +509,10 @@ CSS
   color: #ffffff;
 }
 .xfce4-panel button { border-radius: 6px; transition: background-color 140ms ease; }
-#docklike-plugin { padding: 2px 6px; }
+#docklike-plugin { padding: 2px 6px; border: 1px solid rgba(255,255,255,0.42); border-radius: 18px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.58); }
 #docklike-plugin button { border-radius: 12px; margin: 2px 2px; transition: background-color 140ms ease; }
 #docklike-plugin button:hover { background-color: rgba(255,255,255,0.34); }
+#docklike-plugin .menu { background-color: rgba(248, 248, 252, 0.96); border: 1px solid rgba(0,0,0,0.12); border-radius: 10px; color: #1d1d1f; }
 /* linxos-panel-fin */
 CSS
       ;;
@@ -636,7 +644,8 @@ raccourcis_plus() {
     windows|expert)
       raccourci "<Super><Shift>Left" "/usr/bin/linxos-ancrage ecran precedent"
       raccourci "<Super><Shift>Right" "/usr/bin/linxos-ancrage ecran suivant"
-      raccourci "<Super>Home" "/usr/bin/linxos-ancrage reduire-autres" ;;
+      raccourci "<Super>Home" "/usr/bin/linxos-ancrage reduire-autres"
+      raccourci "<Primary><Super>t" "/usr/bin/linxos-ancrage toujours-dessus" ;;
   esac
   case "$1" in
     windows)
@@ -763,6 +772,7 @@ reglages_macos() {
   raccourci_fenetre "<Super>Tab" cycle_windows_key
   xq xfwm4 /general/title_alignment string center
   raccourci_fenetre "<Super>d" show_desktop_key
+  [ -n "${DISPLAY:-}" ] && /usr/bin/linxos-ancrage classe-bureau Finder 2>/dev/null || true
   ancrage_macos
   raccourcis_plus macos
 }

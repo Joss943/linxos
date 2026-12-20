@@ -10,4 +10,6 @@ rust-glass = "=0.4.0"
 
 [profile.release]
 opt-level = "s"
+lto = "thin"
+codegen-units = 1
 strip = true

@@ -109,16 +109,35 @@ actifs="${wifi}${bt}${avion}${nuit_actif}${dnd}${perf}${mon}${son_actif}${sombre
 verre() {
   [[ "$I" = macos && ! -e "$CONF/sans-effets" && ! -e "$CONF/performances" ]] || return 1
   [[ -x /usr/libexec/linxos/linxos-verre ]] || return 1
+  local vk_env=()
   if [[ "${LINXOS_VERRE:-auto}" != test ]]; then
     awk '/^MemTotal:/{exit ($2 < 2000000)}' /proc/meminfo || return 1
+    # Mode léger automatique sur batterie faible (<= 25 % en décharge)
+    local bat_dir bat_st bat_cap
+    for bat_dir in /sys/class/power_supply/BAT*; do
+      [ -d "$bat_dir" ] || continue
+      bat_st=$(cat "$bat_dir/status" 2>/dev/null || true)
+      bat_cap=$(cat "$bat_dir/capacity" 2>/dev/null || echo 100)
+      if [ "$bat_st" = Discharging ] && [ "${bat_cap:-100}" -le 25 ]; then return 1; fi
+    done
     local device
     for device in /dev/dri/renderD*; do
       [[ -r "$device" && -w "$device" ]] && break
     done
     [[ -r "$device" && -w "$device" ]] || return 1
-    # Ne pas utiliser le moteur Vulkan logiciel sur les anciens GPU.
-    LC_ALL=C timeout 3 vulkaninfo --summary 2>/dev/null | grep -Eq 'deviceType.*(INTEGRATED|DISCRETE)_GPU' || return 1
+    # Cache de session pour éviter d'invoquer vulkaninfo (~300-1200 ms) à chaque clic
+    local vk_cache="${XDG_RUNTIME_DIR:-/tmp}/linxos-vulkan-gpu-$(id -u)"
+    if [ ! -f "$vk_cache" ]; then
+      if LC_ALL=C timeout 3 vulkaninfo --summary 2>/dev/null | grep -Eq 'deviceType.*(INTEGRATED|DISCRETE)_GPU'; then
+        printf 'ok\n' > "$vk_cache" 2>/dev/null || true
+      else
+        printf 'none\n' > "$vk_cache" 2>/dev/null || true
+      fi
+    fi
+    [ "$(cat "$vk_cache" 2>/dev/null)" = ok ] || return 1
+    vk_env=(VK_LOADER_DRIVERS_DISABLE='*lvp*,*swiftshader*' MESA_SHADER_CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/mesa_shader_cache")
   fi
+  env "${vk_env[@]}" \
   LINXOS_VERRE_ACTIFS="$actifs" \
   LINXOS_VERRE_SOMBRE="$sombre_actif" \
   LINXOS_VERRE_VOL="${vol_num:-0.50}" \
