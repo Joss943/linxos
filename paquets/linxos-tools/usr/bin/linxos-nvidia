@@ -19,6 +19,13 @@ fi
 echo "== Installation de $PKG (compilation du module, quelques minutes)"
 apt-get install -y linux-headers-amd64 "$PKG" firmware-nvidia-gsp
 
+# Activer DRM KMS (nvidia-drm.modeset=1) pour VSync, picom GLX, GTK 4 et Vulkan rust-glass
+mkdir -p /etc/modprobe.d
+if [ ! -f /etc/modprobe.d/linxos-nvidia.conf ]; then
+  printf '# Lynx OS : DRM KMS pour picom GLX, GTK 4 et Vulkan\noptions nvidia-drm modeset=1\n' > /etc/modprobe.d/linxos-nvidia.conf
+  update-initramfs -u >/dev/null 2>&1 || true
+fi
+
 if mokutil --sb-state 2>/dev/null | grep -qi 'enabled'; then
   KEY=/var/lib/dkms/mok.pub
   if [ -f "$KEY" ] && ! mokutil --test-key "$KEY" 2>/dev/null | grep -qi 'already enrolled'; then

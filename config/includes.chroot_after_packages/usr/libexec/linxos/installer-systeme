@@ -315,8 +315,9 @@ for p in live-boot live-boot-initramfs-tools live-config live-config-systemd liv
   dans dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q "ok installed" && A_RETIRER="$A_RETIRER $p"
 done
 [ -n "$A_RETIRER" ] && dans dpkg --purge $A_RETIRER
-# Outils de chiffrement : gardés seulement si le disque est chiffré
-[ -n "$LUKS" ] || dans dpkg --purge cryptsetup-initramfs cryptsetup 2>/dev/null || true
+# Hooks initramfs LUKS : gardés seulement si le disque système est chiffré
+# (cryptsetup reste installé pour ouvrir les clés USB et disques externes chiffrés)
+[ -n "$LUKS" ] || dans dpkg --purge cryptsetup-initramfs 2>/dev/null || true
 rm -rf "$T/etc/live"
 
 # ---------------------------------------------------------------- 6. Démarrage

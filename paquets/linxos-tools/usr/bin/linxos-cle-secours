@@ -7,10 +7,23 @@
 #   linxos-cle-secours                  assistant graphique (Zenity)
 set -u
 
+disque_racine() {
+  local src="${1:-}" cur parent
+  [ -n "$src" ] || src=$(findmnt -no SOURCE / 2>/dev/null || true)
+  # Sur Btrfs, findmnt renvoie /dev/sdX3[/@] : retirer le suffixe de sous-volume
+  cur=$(printf '%s' "$src" | sed 's/\[.*\]//')
+  # Remonter jusqu'au disque physique (gère aussi /dev/mapper/lynx_crypt -> /dev/sdX4 -> /dev/sdX)
+  while [ -n "$cur" ]; do
+    parent=$(lsblk -npo PKNAME "$cur" 2>/dev/null | head -1)
+    [ -n "$parent" ] && [ "$parent" != "$cur" ] || break
+    cur="$parent"
+  done
+  printf '%s\n' "$cur"
+}
+
 lister_usb() {
-  local root_src root_disk
-  root_src=$(findmnt -no SOURCE / 2>/dev/null || true)
-  root_disk=$(lsblk -npo PKNAME "$root_src" 2>/dev/null | head -1)
+  local root_disk
+  root_disk=$(disque_racine)
   lsblk -dnpo NAME,SIZE,TRAN,RM,RO,MODEL 2>/dev/null | awk -v rd="$root_disk" '
     $3=="usb" && $4=="1" && $5=="0" && $1!=rd {
       model=""
@@ -38,9 +51,15 @@ est_usb_sure() {
 }
 
 creer_cle() {
-  local iso="${1:-}" dev="${2:-}"
+  local iso="${1:-}" dev="${2:-}" taille_iso taille_dev
   verifier_iso "$iso" || exit 1
   est_usb_sure "$dev" || { echo "Périphérique refusé (non USB amovible ou disque système) : $dev" >&2; exit 1; }
+  taille_iso=$(stat -c '%s' "$iso" 2>/dev/null || echo 0)
+  taille_dev=$(lsblk -dnbo SIZE "$dev" 2>/dev/null | head -1)
+  if [ -n "$taille_dev" ] && [ "$taille_dev" -gt 0 ] && [ "$taille_dev" -lt "$taille_iso" ]; then
+    echo "Clé USB trop petite ($dev : $taille_dev octets < ISO $taille_iso octets)." >&2
+    exit 1
+  fi
   if [ "$(id -u)" -ne 0 ]; then
     exec xfce4-terminal --title="Création clé USB de secours" --geometry=96x24 -x sh -c \
       'pkexec /usr/bin/linxos-cle-secours --creer "$1" "$2"; echo; read -r -p "Appuie sur Entrée pour fermer " _' _ "$iso" "$dev"
@@ -88,6 +107,7 @@ case "${1:-}" in
   --help|-h)
     echo "Usage : linxos-cle-secours [--lister-usb | --verifier FICHIER.iso | --creer FICHIER.iso /dev/sdX]" ;;
   --lister-usb) lister_usb ;;
+  --disque-racine) disque_racine "${2:-}" ;;
   --verifier) verifier_iso "${2:-}" ;;
   --creer) creer_cle "${2:-}" "${3:-}" ;;
   "") assistant_gui ;;

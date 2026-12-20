@@ -4,8 +4,9 @@ _linxos_3d=""
 for _r in /sys/class/drm/renderD*/device/driver; do
   [ -e "$_r" ] && _linxos_3d="$_linxos_3d $(basename "$(readlink -f "$_r")")"
 done
+[ -e /dev/nvidia0 ] && _linxos_3d="$_linxos_3d nvidia"
 case "$_linxos_3d" in
-  *i915*|*" xe"*|*amdgpu*|*radeon*|*nouveau*) ;;
+  *i915*|*" xe"*|*amdgpu*|*radeon*|*nouveau*|*nvidia*) ;;
   *) GSK_RENDERER=cairo; export GSK_RENDERER ;;
 esac
 unset _linxos_3d _r

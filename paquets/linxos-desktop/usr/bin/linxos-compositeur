@@ -41,8 +41,9 @@ pilote=""
 for r in /sys/class/drm/renderD*/device/driver; do
   [ -e "$r" ] && pilote="$pilote $(basename "$(readlink -f "$r")")"
 done
+[ -e /dev/nvidia0 ] && pilote="$pilote nvidia"
 case "$pilote" in
-  *i915*|*xe*|*amdgpu*|*radeon*|*nouveau*) ;;
+  *i915*|*" xe"*|*amdgpu*|*radeon*|*nouveau*|*nvidia*) ;;
   *) logiciel ;;
 esac
 debut=$(date +%s)

@@ -1,7 +1,7 @@
 # Clé USB : démarrage live + installateur Lynx léger (GTK 3 + Python, déjà utilisés par
 # blueman), BIOS et UEFI, Secure Boot, chiffrement facultatif.
-# Aucun compte n'est créé sur la clé (pas de user-setup) ; live-* retirés à l'installation,
-# cryptsetup aussi si le disque n'est pas chiffré
+# Aucun compte n'est créé sur la clé (pas de user-setup) ; live-* et cryptsetup-initramfs
+# retirés à l'installation hors chiffrement (cryptsetup est gardé pour les disques externes LUKS)
 live-boot
 live-config
 live-config-systemd

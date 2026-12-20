@@ -2,23 +2,37 @@
 # Lynx OS : suivi des démarrages.
 #   demarrage debut  : au démarrage ; après deux démarrages qui n'ont pas abouti,
 #                      le menu de démarrage (avec les instantanés) s'affichera ensuite
+#   demarrage menu   : régénération asynchrone (systemd-run) de grub.cfg après rollback
 #   demarrage reussi : deux minutes après le démarrage ; tout va bien
 # Compteur dans /var/log (non concerné par les retours arrière).
 F=/var/log/linxos/demarrages-rates
 ENV=/boot/grub/grubenv
+MARQ=/var/log/linxos/menu-a-refaire
 mkdir -p /var/log/linxos
+refaire_menu() {
+  if [ -f "$MARQ" ] && ! grep -q 'linxos\.instantane=' /proc/cmdline; then
+    if [ -e /boot/grub/grub.cfg ] && command -v grub-mkconfig >/dev/null 2>&1; then
+      grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 && rm -f "$MARQ"
+    fi
+  fi
+}
 case "$1" in
   debut)
     n=$(( $(cat "$F" 2>/dev/null | tr -cd 0-9 || echo 0) + 0 ))
     echo $(( n + 1 )) > "$F"
     [ "$n" -ge 1 ] && [ -e "$ENV" ] && grub-editenv "$ENV" set linxos_menu=1 2>/dev/null
-    # Après un retour arrière : menu de démarrage refait pour le système restauré
-    if [ -f /var/log/linxos/menu-a-refaire ] && ! grep -q 'linxos\.instantane=' /proc/cmdline; then
-      rm -f /var/log/linxos/menu-a-refaire
-      ( sleep 30; grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 ) &
+    # Après un retour arrière : unité systemd-run dédiée (hors du cgroup oneshot qui tuerait un &),
+    # sans supprimer le marqueur tant que grub-mkconfig n'a pas réussi.
+    if [ -f "$MARQ" ] && ! grep -q 'linxos\.instantane=' /proc/cmdline; then
+      systemd-run --no-block --collect --unit=linxos-grub-maj --on-active=10s \
+        /usr/libexec/linxos/demarrage menu >/dev/null 2>&1 || true
     fi ;;
+  menu)
+    refaire_menu ;;
   reussi)
     echo 0 > "$F"
-    [ -e "$ENV" ] && grub-editenv "$ENV" unset linxos_menu 2>/dev/null ;;
+    [ -e "$ENV" ] && grub-editenv "$ENV" unset linxos_menu 2>/dev/null
+    # Filet de sécurité synchrone si l'unité transitoire n'a pas encore régénéré grub.cfg
+    refaire_menu ;;
 esac
 exit 0
