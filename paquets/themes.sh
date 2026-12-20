@@ -43,8 +43,13 @@ done
 test -s "$ICONES/Qogir-Dark/scalable/apps/utilities-terminal.svg"
 cloner vinceliuice/Colloid-icon-theme colloid
 installer Colloid "$T/colloid/install.sh" -d "$ICONES"
+# Seul Colloid-Dark (et sa base Colloid) sert de repli à Conflux (Lite) : Colloid-Light est inutilisé
+rm -rf "$ICONES/Colloid-Light"
 cloner MoshiurRahmanAdib/Conflux-Icon-Theme conflux
 rm -rf "$T"/conflux/{.git,.github,Workspace,images,preview.png,update.sh}
+# Conflux ne sert qu'à Lite (écrans 1x) et possède déjà scalable/ : retirer les doublons 512 px et @2x
+rm -rf "$T"/conflux/apps/512 "$T"/conflux/*@2x
+sed -i -E '/^Directories=/s#[^,=]+@2x[^,]*,##g; /^Directories=/s#,?[^,=]+@2x[^,]*##g; /^Directories=/s#apps/512,##g; /^Directories=/s#,apps/512##g' "$T/conflux/index.theme"
 cp -a "$T/conflux" "$ICONES/Conflux"
 sed -i 's/^Inherits=.*/Inherits=Colloid-Dark,Adwaita,hicolor/' "$ICONES/Conflux/index.theme"
 # apps/scalable y est déclaré « Fixed 512 px » : rofi l'ignorerait (vue Activités)
@@ -109,7 +114,7 @@ fi
 # Allègement : pas de thèmes GNOME Shell / Cinnamon / Plank inutiles ici,
 # ni de caches (recréés par postinst)
 find "$THEMES" -mindepth 2 -maxdepth 2 -type d \
-  \( -name gnome-shell -o -name cinnamon -o -name plank -o -name unity -o -name metacity-1 \) \
+  \( -name gnome-shell -o -name cinnamon -o -name plank -o -name unity -o -name metacity-1 -o -name xfce-notify-4.0 -o -name openbox-3 \) \
   -exec rm -rf {} + 2>/dev/null || true
 find "$ICONES" -name icon-theme.cache -delete
 # Les thèmes doivent être lisibles par tous

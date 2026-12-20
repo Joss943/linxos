@@ -19,7 +19,8 @@ config/common
 config/source
 config/includes.bootstrap/
 config/includes.source/
-config/rootfs/
+config/rootfs/*
+!config/rootfs/excludes
 # Rust
 target/
 # Générés par paquets/preparer-iso.sh

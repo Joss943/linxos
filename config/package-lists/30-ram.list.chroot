@@ -1,3 +1,4 @@
-# Optimisation mémoire
+# Optimisation mémoire (systemd-cron remplace le démon permanent cron.service)
 systemd-zram-generator
 systemd-oomd
+systemd-cron

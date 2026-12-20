@@ -65,7 +65,7 @@ flatpak
 # Apparence Lynx Desktop
 dconf-cli
 dconf-gsettings-backend
-fonts-inter
+fonts-inter-variable
 adwaita-icon-theme
 librsvg2-common
 # Rendu moderne : coins arrondis, flou, animations, écran de démarrage
