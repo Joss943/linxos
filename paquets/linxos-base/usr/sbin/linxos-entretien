@@ -7,6 +7,7 @@
 #       dns quad9|cloudflare|mullvad|fai     dot opportuniste|strict
 #       mac aleatoire|fixe                   ssh oui|non
 #       swappiness 10..200                   zram 25|50|100|150
+#       batterie-seuil 60|80|100             seuil de charge portable (si supporté par le noyau)
 #       profil-reseau maison|bureau|public   bascule 1 clic (DNS, DoT, MAC, SSH, pare-feu)
 #       profil-ssid SSID maison|bureau|public|supprimer
 #   linxos-entretien partage-ouvrir|partage-fermer PORT   port LAN temporaire (42000..51999)
@@ -86,6 +87,7 @@ case "${1:-}" in
     echo "swappiness=$(sysctl -n vm.swappiness)"
     z=$(val zram-size "$ZRAMX"); case "$z" in "ram / 4") z=25 ;; "ram / 2") z=50 ;; "ram * 3 / 2") z=150 ;; *) z=100 ;; esac
     echo "zram=$z"
+    echo "batterie_seuil=$(cat /etc/linxos/batterie-seuil 2>/dev/null || echo auto)"
     echo "profil_reseau=$(cat /etc/linxos/profil-reseau 2>/dev/null || echo maison)" ;;
   regler)
     k=${2:-}; v=${3:-}
@@ -135,6 +137,25 @@ case "${1:-}" in
         case "$v" in 25) z="ram / 4" ;; 50) z="ram / 2" ;; 150) z="ram * 3 / 2" ;; *) z=ram ;; esac
         mkdir -p "${ZRAMX%/*}"; printf '[zram0]\nzram-size = %s\n' "$z" > "$ZRAMX"
         echo "Pris en compte au prochain démarrage." ;;
+      batterie-seuil:60|batterie-seuil:80|batterie-seuil:100)
+        appl=0
+        mkdir -p /etc/linxos /etc/tmpfiles.d
+        : > /etc/tmpfiles.d/99-linxos-batterie.conf
+        for f in /sys/class/power_supply/BAT*/charge_control_end_threshold; do
+          [ -w "$f" ] || continue
+          if printf '%s\n' "$v" > "$f" 2>/dev/null; then
+            printf 'w %s - - - - %s\n' "$f" "$v" >> /etc/tmpfiles.d/99-linxos-batterie.conf
+            appl=1
+          fi
+        done
+        if [ "$appl" = 1 ]; then
+          echo "$v" > /etc/linxos/batterie-seuil
+          echo "Seuil de charge batterie réglé à ${v} %."
+        else
+          rm -f /etc/tmpfiles.d/99-linxos-batterie.conf
+          echo "Ce portable ne prend pas en charge le réglage matériel du seuil de charge." >&2
+          exit 1
+        fi ;;
       profil-reseau:maison|profil-reseau:bureau|profil-reseau:public)
         mkdir -p /etc/linxos "${DNSX%/*}" "${MACX%/*}"
         echo "$v" > /etc/linxos/profil-reseau

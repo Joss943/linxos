@@ -1,5 +1,15 @@
 #!/bin/sh
 # Lynx OS : gestionnaire événementiel secteur/batterie appelé par udev (0 Mo au repos).
+# Réapplique le seuil de charge batterie (contourne les resets ACPI sur certains portables).
+if [ -r /etc/linxos/batterie-seuil ]; then
+  seuil=$(tr -dc '0-9' < /etc/linxos/batterie-seuil)
+  case "$seuil" in
+    60|80|100)
+      for f in /sys/class/power_supply/BAT*/charge_control_end_threshold; do
+        [ -w "$f" ] && printf '%s\n' "$seuil" > "$f" 2>/dev/null || true
+      done ;;
+  esac
+fi
 [ -f /etc/linxos/energie-auto ] || exit 0
 command -v powerprofilesctl >/dev/null 2>&1 || exit 0
 if grep -qs '^1$' /sys/class/power_supply/*/online 2>/dev/null; then

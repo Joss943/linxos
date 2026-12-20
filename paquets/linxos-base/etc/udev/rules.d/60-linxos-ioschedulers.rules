@@ -1,0 +1,7 @@
+# Lynx OS : ordonnanceurs I/O adaptés au matériel (zéro démon permanent)
+# NVMe et disques virtuels (QEMU virtio-blk) : file directe sans contention logicielle
+ACTION=="add|change", KERNEL=="nvme[0-9]*n[0-9]*|vd[a-z]", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="none", ATTR{queue/read_ahead_kb}="128"
+# SSD SATA / eMMC : latence prévisible
+ACTION=="add|change", KERNEL=="sd[a-z]|mmcblk[0-9]*", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="mq-deadline", ATTR{queue/read_ahead_kb}="256"
+# Disques durs mécaniques (vieux PC) : BFQ rend IOSchedulingClass=idle effectif et supprime les gels UI
+ACTION=="add|change", KERNEL=="sd[a-z]", ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq", ATTR{queue/read_ahead_kb}="1024"

@@ -47,7 +47,19 @@ if [ "$MODE" = --rapport ]; then
   [ "$(id -u)" = 0 ] || { echo "Il faut être administrateur." >&2; exit 1; }
   mkdir -p /var/log/linxos
   { echo "Rapport de santé Lynx OS du $(date '+%d/%m/%Y %H:%M')"
-    [ "$(findmnt -no FSTYPE /)" = btrfs ] && { echo "Vérification du disque (btrfs scrub) :"; btrfs scrub start -B -d / 2>&1 | tail -8; }
+    if [ "$(findmnt -no FSTYPE /)" = btrfs ]; then
+      echo "Vérification du disque (btrfs scrub) :"
+      btrfs scrub start -B -d / 2>&1 | tail -8
+      # Rééquilibrage Btrfs léger anti-ENOSPC (uniquement sur secteur et si non-alloué < 10 %)
+      if ! ls /sys/class/power_supply/BAT* >/dev/null 2>&1 || grep -qs '^1$' /sys/class/power_supply/*/online 2>/dev/null; then
+        read -r b_tot b_unalloc < <(btrfs filesystem usage -b / 2>/dev/null | awk '
+          /Device size:/{t=$3} /Device unallocated:/{u=$3} END{printf "%d %d\n", t+0, u+0}')
+        if [ "${b_tot:-0}" -gt 0 ] && [ $(( b_unalloc * 100 / b_tot )) -lt 10 ]; then
+          echo "Rééquilibrage Btrfs ciblé (-dusage=5 -musage=5) :"
+          btrfs balance start -dusage=5 -musage=5 / 2>&1 | tail -5
+        fi
+      fi
+    fi
     "$0" ; } > /var/log/linxos/rapport-sante.txt 2>&1
   exit 0
 fi

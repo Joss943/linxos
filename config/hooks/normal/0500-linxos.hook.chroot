@@ -28,8 +28,29 @@ echo lynxos > /etc/hostname
 # Les autres langues sont générées au démarrage par live-config (paramètre locales=)
 sed -i 's/^# *fr_FR.UTF-8/fr_FR.UTF-8/; s/^# *en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen && locale-gen
 echo 'LANG=fr_FR.UTF-8' > /etc/default/locale
-# Pré-compiler le cache clavier/police console pour accélérer console-setup.service au démarrage (~500 ms gagnés)
+# Pré-compiler le cache clavier/police console sur 2 TTY actifs (divise par 3 le coût console-setup.service)
+if [ -f /etc/default/console-setup ]; then
+  sed -i 's|^ACTIVE_CONSOLES=.*|ACTIVE_CONSOLES="/dev/tty[1-2]"|' /etc/default/console-setup
+fi
 command -v setupcon >/dev/null 2>&1 && setupcon --save-only || true
+
+# Activer le cache binaire AppArmor (précompilé sur le noyau cible par installer-systeme : -650 ms au boot)
+if [ -f /etc/apparmor/parser.conf ]; then
+  grep -q '^write-cache$' /etc/apparmor/parser.conf || printf '\nwrite-cache\ncache-loc=/var/cache/apparmor\n' >> /etc/apparmor/parser.conf
+fi
+
+# Paralléliser systemd-binfmt et console-setup hors du chemin critique sysinit.target / LightDM
+# (générés depuis les unités exactes de Debian 13 pour garantir les chemins ExecStart)
+if [ -f /usr/lib/systemd/system/systemd-binfmt.service ]; then
+  sed -e '/^Before=/s/sysinit\.target/multi-user.target/' \
+      /usr/lib/systemd/system/systemd-binfmt.service \
+    | awk '/^\[Unit\]/{print; print "After=sysinit.target"; next}1' \
+    > /etc/systemd/system/systemd-binfmt.service
+fi
+if [ -f /usr/lib/systemd/system/console-setup.service ]; then
+  sed -e '/^Before=/s/display-manager\.service//g' -e '/^Before=/s/sysinit\.target//g' \
+      /usr/lib/systemd/system/console-setup.service > /etc/systemd/system/console-setup.service
+fi
 
 # --- Clé USB : installateur Lynx au démarrage (sans compte ni écran de connexion) ---
 systemctl enable linxos-installation.service
@@ -68,7 +89,9 @@ LANGUES="fr en en_GB es de it pt pt_BR nl pl ro cs sv tr ru uk el ar"
 garder=""; for l in $LANGUES; do garder="$garder ! -name $l"; done
 # shellcheck disable=SC2086
 find /usr/share/locale -mindepth 1 -maxdepth 1 $garder ! -name locale.alias -exec rm -rf {} + || true
-rm -rf /usr/share/info/* /usr/share/lintian/* /var/lib/apt/lists/* /var/cache/apt/*.bin
+rm -rf /usr/share/man/* /var/cache/man/* /usr/share/gtk-doc/* /usr/share/info/* /usr/share/lintian/* \
+       /var/lib/dpkg/*-old /var/cache/debconf/*-old /var/log/apt/* /var/log/dpkg.log \
+       /var/lib/apt/lists/* /var/cache/apt/*.bin
 
 # Le dépôt Lynx s'active au premier démarrage (service linxos-depot) :
 # la construction de l'ISO ne dépend jamais du dépôt en ligne.

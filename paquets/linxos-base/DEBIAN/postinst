@@ -19,8 +19,8 @@ if [ "$1" = configure ]; then
   # Service qui active le dépôt au premier démarrage d'une ISO
   if command -v systemctl >/dev/null 2>&1; then
     systemctl enable linxos-depot.service >/dev/null 2>&1 || true
-    # Pare-feu : activé, et chargé tout de suite sur un PC déjà démarré
-    systemctl enable linxos-parefeu.service >/dev/null 2>&1 || true
+    # Pare-feu : activé (parallélisé hors sysinit.target, toujours avant NetworkManager)
+    systemctl reenable linxos-parefeu.service >/dev/null 2>&1 || systemctl enable linxos-parefeu.service >/dev/null 2>&1 || true
     # Instantanés, suivi des démarrages, entretien mensuel (sans effet hors btrfs)
     systemctl enable linxos-demarrage.service linxos-demarrage-reussi.timer \
       linxos-instantane-quotidien.timer linxos-entretien.timer >/dev/null 2>&1 || true

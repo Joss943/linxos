@@ -21,7 +21,7 @@ JOURNAL = "/var/log/linxos-installation.log"
 IMG = "/usr/share/linxos/installateur"
 LOGO = "/usr/share/icons/hicolor/scalable/apps/linxos-logo.svg"
 ESSAI = os.environ.get("LINXOS_INSTALLATEUR_ESSAI") == "1"
-GO = 1000 ** 3
+GO = 1024 ** 3
 MIN_OCTETS = 16 * GO
 
 # Langue du système installé : (nom, locale, clavier xkb, fuseau proposé)

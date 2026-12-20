@@ -77,7 +77,16 @@ rafraichir() { partprobe "$DISQUE" 2>/dev/null || true; udevadm settle 2>/dev/nu
 # ---------------------------------------------------------------- 1. Disque
 etape 2 "Préparation du disque…"
 demonter
-for p in $(lsblk -lnpo NAME "$DISQUE" | tail -n +2); do umount "$p" 2>/dev/null || true; swapoff "$p" 2>/dev/null || true; done
+# Démonter et fermer tout volume chiffré/LVM résiduel sur le disque cible avant wipefs
+while read -r dev typ; do
+  [ -n "$dev" ] || continue
+  umount "$dev" 2>/dev/null || true
+  swapoff "$dev" 2>/dev/null || true
+  case "$typ" in
+    crypt) cryptsetup close "$(basename "$dev")" 2>/dev/null || dmsetup remove -f "$dev" 2>/dev/null || true ;;
+    lvm)   dmsetup remove -f "$dev" 2>/dev/null || true ;;
+  esac
+done < <(lsblk -lnpo NAME,TYPE "$DISQUE" | tail -n +2 | tac)
 ESP="" BIOS_GRUB=0 EFI_GRUB=0 TABLE=gpt BOOT="" LUKS=""
 if [ "$MODE" = effacer ] && [ "$CHIFFRER" = 1 ]; then
   # Chiffré : bios_grub, EFI, /boot en clair (1 Gio), puis le système chiffré
@@ -93,7 +102,9 @@ if [ "$MODE" = effacer ] && [ "$CHIFFRER" = 1 ]; then
   mkfs.vfat -F 32 -n EFI "$ESP"
   mkfs.ext4 -F -q -L boot "$BOOT"
   etape 3 "Chiffrement du disque…"
-  printf '%s' "$MDP" | cryptsetup luksFormat --type luks2 --batch-mode --label lynx --key-file=- "$LUKS"
+  # Borner la mémoire Argon2id pour éviter un OOM dans l'initramfs (sans zram) sur PC 512 Mio - 1 Gio
+  PBKDF_MEM=$(awk '/^MemTotal:/{print ($2 <= 1572864) ? 131072 : 262144}' /proc/meminfo)
+  printf '%s' "$MDP" | cryptsetup luksFormat --type luks2 --batch-mode --label lynx --pbkdf-memory "${PBKDF_MEM:-262144}" --iter-time 2000 --key-file=- "$LUKS"
   printf '%s' "$MDP" | cryptsetup open --key-file=- "$LUKS" lynx_crypt
   RACINE=/dev/mapper/lynx_crypt
   BIOS_GRUB=1 EFI_GRUB=1
@@ -166,15 +177,23 @@ if [ -n "$BOOT" ]; then mkdir -p "$T/boot"; mount "$BOOT" "$T/boot"; fi
 
 # ---------------------------------------------------------------- 2. Copie
 etape 5 "Copie de Lynx OS sur le disque…"
-TOTAL=$(du -sxB1 "$SOURCE" | cut -f1); [ "$TOTAL" -gt 0 ] || TOTAL=1
-# Quand la source est le montage complet de l’image, lire ses blocs une
-# seule fois et les décompresser en parallèle. Files bornées pour la RAM.
+TOTAL=$(df -B1 --output=used "$SOURCE" 2>/dev/null | awk 'NR==2{print $1}'); [ "${TOTAL:-0}" -gt 0 ] || TOTAL=1
+# Quand la source est le montage complet de l'image, lire ses blocs une
+# seule fois et les décompresser en parallèle (files calibrées selon la RAM disponible).
 IMAGE=$(findmnt -rn -t squashfs -o SOURCE -M "$SOURCE" 2>/dev/null || true)
-if [[ "$IMAGE" == /dev/loop* && -b "$IMAGE" ]] && command -v unsquashfs >/dev/null &&
-   awk '/^MemAvailable:/{ok=$2>=524288} END{exit !ok}' /proc/meminfo; then
-  echo "Copie SquashFS parallèle"
-  unsquashfs -strict-errors -no-progress -processors 2 -data-queue 16 -frag-queue 8 \
-    -force -dest "$T" "$IMAGE" &
+MEM_KB=$(awk '/^MemAvailable:/{print $2}' /proc/meminfo 2>/dev/null || echo 0)
+PROCS=$(nproc 2>/dev/null || echo 2); [ "$PROCS" -gt 8 ] && PROCS=8
+if [[ "$IMAGE" == /dev/loop* && -b "$IMAGE" ]] && command -v unsquashfs >/dev/null && [ "${MEM_KB:-0}" -ge 262144 ]; then
+  blockdev --setra 4096 "$IMAGE" 2>/dev/null || true
+  if [ "$MEM_KB" -ge 1572864 ]; then
+    UQ_ARGS=(-processors "$PROCS" -data-queue 64 -frag-queue 32)
+  elif [ "$MEM_KB" -ge 524288 ]; then
+    UQ_ARGS=(-processors 2 -data-queue 24 -frag-queue 12)
+  else
+    UQ_ARGS=(-processors 1 -data-queue 8 -frag-queue 4)
+  fi
+  echo "Copie SquashFS parallèle (${UQ_ARGS[*]})"
+  unsquashfs -strict-errors -no-progress "${UQ_ARGS[@]}" -force -dest "$T" "$IMAGE" &
 else
   echo "Copie depuis le répertoire monté"
   cp -a "$SOURCE/." "$T/" &
@@ -185,10 +204,9 @@ while kill -0 "$COPIE" 2>/dev/null; do
   u=$(awk '/^wchar:/{print $2}' "/proc/$COPIE/io" 2>/dev/null || echo 0); u=${u:-0}
   p=$(( 5 + 70 * u / TOTAL )); [ "$p" -gt 75 ] && p=75
   echo "$p" >&3 2>/dev/null || true
-  sleep 2
+  sleep 1
 done
 wait "$COPIE"
-sync
 # L’extraction des droits Unix doit rester hors de la partition FAT partagée.
 if [ -n "$ESP" ]; then mkdir -p "$T/boot/efi"; mount "$ESP" "$T/boot/efi"; fi
 
@@ -213,15 +231,20 @@ U=$(blkid -s UUID -o value "$RACINE")
 } > "$T/etc/fstab"
 if [ -n "$LUKS" ]; then
   echo "lynx_crypt UUID=$(blkid -s UUID -o value "$LUKS") none luks,discard,initramfs" > "$T/etc/crypttab"
-  mkdir -p "$T/etc/cryptsetup-initramfs"
+  mkdir -p "$T/etc/cryptsetup-initramfs" "$T/etc/initramfs-tools/conf.d"
   echo "CRYPTSETUP=y" >> "$T/etc/cryptsetup-initramfs/conf-hook"
+  # Clavier AZERTY/variante actif dès l'invite de déverrouillage LUKS2 dans l'initramfs
+  echo "KEYMAP=y" > "$T/etc/initramfs-tools/conf.d/linxos-keymap.conf"
 fi
 
-# Langue
+# Langue (ne relancer locale-gen que si la locale n'est pas déjà précompilée dans locale-archive)
 grep -q "^# *$LANGUE" "$T/etc/locale.gen" && sed -i "s|^# *\($LANGUE\)|\1|" "$T/etc/locale.gen"
-dans locale-gen
+LOC_NORM="${LANGUE%.UTF-8}.utf8"
+if ! dans localedef --list-archive 2>/dev/null | grep -qx "$LOC_NORM"; then
+  dans locale-gen
+fi
 echo "LANG=$LANGUE" > "$T/etc/default/locale"
-# Clavier (console et session graphique)
+# Clavier (console, initramfs LUKS et session graphique)
 cat > "$T/etc/default/keyboard" <<EOF
 XKBMODEL="pc105"
 XKBLAYOUT="$CLAVIER"
@@ -229,6 +252,9 @@ XKBVARIANT="$VARIANTE"
 XKBOPTIONS=""
 BACKSPACE="guess"
 EOF
+# Régénérer le cache setupcon pour la disposition choisie (évite ~600 ms au 1er boot + clé AZERTY LUKS)
+rm -f "$T"/etc/console-setup/cached_*
+dans setupcon --save-only 2>/dev/null || true
 mkdir -p "$T/etc/X11/xorg.conf.d"
 cat > "$T/etc/X11/xorg.conf.d/00-keyboard.conf" <<EOF
 Section "InputClass"
@@ -310,21 +336,36 @@ rm -f "$T/etc/systemd/system/linxos-installation.service" \
       "$T/usr/libexec/linxos/installer-systeme"
 rm -rf "$T/etc/systemd/system/lightdm.service.d/linxos-live.conf" "$T/usr/share/linxos/installateur"
 rmdir "$T/etc/systemd/system/lightdm.service.d" 2>/dev/null || true
-A_RETIRER=""
-for p in live-boot live-boot-initramfs-tools live-config live-config-systemd live-tools yad; do
-  dans dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q "ok installed" && A_RETIRER="$A_RETIRER $p"
-done
-[ -n "$A_RETIRER" ] && dans dpkg --purge $A_RETIRER
-# Hooks initramfs LUKS : gardés seulement si le disque système est chiffré
-# (cryptsetup reste installé pour ouvrir les clés USB et disques externes chiffrés)
-[ -n "$LUKS" ] || dans dpkg --purge cryptsetup-initramfs 2>/dev/null || true
+# Activer le dépôt APT Lynx dès l'installation (évite linxos-depot.service au 1er boot)
+if [ -f "$T/usr/share/linxos/apt/linxos.sources" ]; then
+  install -m 644 "$T/usr/share/linxos/apt/linxos.sources" "$T/etc/apt/sources.list.d/linxos.sources"
+  rm -f "$T/etc/linxos-construction-iso"
+fi
+[ -n "$(ls "$T"/boot/vmlinuz-* 2>/dev/null)" ] || cp /run/live/medium/live/vmlinuz "$T/boot/vmlinuz-$(ls "$T/lib/modules" | tail -1)"
+# Un seul appel dpkg-query + un seul dpkg --purge --force-unsafe-io (évite 2 à 3 passes update-initramfs redondantes)
+CANDIDATS="live-boot live-boot-initramfs-tools live-config live-config-systemd live-tools yad"
+[ -n "$LUKS" ] || CANDIDATS="$CANDIDATS cryptsetup-initramfs"
+A_RETIRER=$(dans dpkg-query -W -f='${Package}\t${Status}\n' $CANDIDATS 2>/dev/null | awk -F'\t' '$2 ~ /ok installed/{print $1}' | tr '\n' ' ' || true)
+K_LAST=$(ls "$T/lib/modules" | sort -V | tail -1)
+INITRD_AVANT=0
+if [ -e "$T/boot/initrd.img-$K_LAST" ]; then
+  INITRD_AVANT=$(stat -c %Y "$T/boot/initrd.img-$K_LAST" 2>/dev/null || echo 0)
+else
+  # L'initrd live est exclu du SquashFS : nettoyer les empreintes pour éviter un trigger dpkg inutile
+  rm -f "$T"/var/lib/initramfs-tools/*
+fi
+[ -n "${A_RETIRER// }" ] && dans dpkg --purge --force-unsafe-io $A_RETIRER
 rm -rf "$T/etc/live"
 
 # ---------------------------------------------------------------- 6. Démarrage
 etape 90 "Installation du démarrage…"
-[ -n "$(ls "$T"/boot/vmlinuz-* 2>/dev/null)" ] || cp /run/live/medium/live/vmlinuz "$T/boot/vmlinuz-$(ls "$T/lib/modules" | tail -1)"
 for k in $(ls "$T/lib/modules"); do
-  if [ -e "$T/boot/initrd.img-$k" ]; then dans update-initramfs -u -k "$k"; else dans update-initramfs -c -k "$k"; fi
+  if [ -e "$T/boot/initrd.img-$k" ]; then
+    INITRD_APRES=$(stat -c %Y "$T/boot/initrd.img-$k" 2>/dev/null || echo 0)
+    [ "$k" = "$K_LAST" ] && [ "$INITRD_APRES" -gt "$INITRD_AVANT" ] || dans update-initramfs -u -k "$k"
+  else
+    dans update-initramfs -c -k "$k"
+  fi
 done
 cat > "$T/etc/default/grub" <<EOF
 # Lynx OS : menu de démarrage (appliqué par grub-mkconfig)
@@ -332,7 +373,7 @@ GRUB_DEFAULT=0
 GRUB_TIMEOUT=$([ "$MODE" = libre ] && echo 5 || echo 1)
 GRUB_TIMEOUT_STYLE=$([ "$MODE" = libre ] && echo menu || echo hidden)
 GRUB_DISTRIBUTOR="Lynx OS"
-GRUB_CMDLINE_LINUX_DEFAULT="quiet splash zswap.enabled=0"
+GRUB_CMDLINE_LINUX_DEFAULT="quiet splash zswap.enabled=0 preempt=full psi=1 nowatchdog raid=noautodetect"
 GRUB_CMDLINE_LINUX=""
 GRUB_DISABLE_OS_PROBER=$OSPROBER
 EOF
@@ -354,20 +395,25 @@ if [ "$EFI_GRUB" = 1 ]; then
 fi
 # DNS chiffré : le résolveur local de systemd sert les programmes
 [ -x "$T/usr/lib/systemd/systemd-resolved" ] && ln -sf ../run/systemd/resolve/stub-resolv.conf "$T/etc/resolv.conf"
-etape 94 "Recherche des autres systèmes…"
-dans grub-mkconfig -o /boot/grub/grub.cfg
-# Cache des bibliothèques et marqueurs systemd à jour avant le premier démarrage :
-# évite le déclenchement bloquant de ldconfig.service (~1,3 à 2 s) sur le chemin critique.
+# Cache des bibliothèques, cache binaire AppArmor (noyau cible) et marqueurs systemd à jour
+# avant le premier démarrage : évite ldconfig (~1,5 s) et la compilation AppArmor (~700 ms).
 dans ldconfig
 dans journalctl --update-catalog 2>/dev/null || true
 [ -x "$T/usr/lib/systemd/systemd-update-done" ] && dans /usr/lib/systemd/systemd-update-done || true
+mkdir -p "$T/var/cache/apparmor"
+dans apparmor_parser --write-cache --skip-kernel-load --cache-loc=/var/cache/apparmor -jauto /etc/apparmor.d/ 2>/dev/null || true
 # État d'usine : premier instantané (« Instantané 1 », jamais supprimé automatiquement),
-# pris menu de démarrage compris ; puis le menu est refait pour le proposer
-etape 97 "Création du point de restauration d'origine…"
+# puis un seul appel grub-mkconfig qui inclut directement l'entrée de restauration.
+etape 94 "Création du point de restauration et du menu de démarrage…"
 btrfs subvolume snapshot "$T" "$T/.instantanes/1" >/dev/null
 printf 'date=%s\nraison=installation\nnoyau=%s\n' "$(date '+%Y-%m-%d %H:%M')" "$(ls "$T/lib/modules" | sort -V | tail -1)" \
   > "$T/.instantanes/1.info"
+etape 97 "Génération du menu de démarrage…"
 dans grub-mkconfig -o /boot/grub/grub.cfg
+if [ -z "$BOOT" ] && [ -s "$T/boot/grub/grub.cfg" ]; then
+  mkdir -p "$T/.instantanes/1/boot/grub"
+  cp -a "$T/boot/grub/grub.cfg" "$T/.instantanes/1/boot/grub/grub.cfg"
+fi
 
 etape 99 "Finalisation…"
 install -m 0600 "$LOG" "$T/var/log/linxos-installation.log" 2>/dev/null || true
