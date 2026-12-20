@@ -2,4 +2,4 @@
 Type=Application
 Name=Centre de contrôle
 Exec=/usr/bin/linxos-reglages-rapides
-Icon=preferences-system-symbolic
+Icon=linxos-controle-symbolic

@@ -1,1 +1,4 @@
-# Lynx OS : réglages dconf par défaut (aucun pour l’instant ; le dock Plank a été retiré)
+# Lynx OS : réglages dconf par défaut (compilés dans la base système, lus par mmap
+# sans réveiller dconf-service tant que l'utilisateur ne change pas de variante).
+[org/xfce/mousepad/preferences/view]
+color-scheme='classic'

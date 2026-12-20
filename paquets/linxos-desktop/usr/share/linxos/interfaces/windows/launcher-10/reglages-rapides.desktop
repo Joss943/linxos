@@ -4,4 +4,4 @@ Name=Réglages rapides (Win+A)
 Name[en]=Quick Settings (Win+A)
 Comment=Wi-Fi, Bluetooth, son, luminosité, thème et alimentation
 Exec=/usr/bin/linxos-reglages-rapides
-Icon=preferences-system-symbolic
+Icon=linxos-rapide-symbolic
