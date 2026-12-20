@@ -8,11 +8,17 @@
 #   linxos-presse-papiers --desactiver arrête linxos-clipd et retire le lancement auto
 #   linxos-presse-papiers --rofi      force l'ancien sélecteur Rofi (repli)
 set -u
-CONF="$HOME/.config/linxos"; mkdir -p "$CONF"
+case "${1:-}" in
+  --help|-h)
+    echo "Usage : linxos-presse-papiers [--activer|--effacer|--desactiver|--rofi]"
+    exit 0 ;;
+esac
+
+CONF="${HOME:-/tmp}/.config/linxos"; mkdir -p "$CONF"
 RUN="${XDG_RUNTIME_DIR:-/tmp}"
 FICHIER="$RUN/linxos-clips-$(id -u)"
 PINS="$RUN/linxos-clips-pins-$(id -u)"
-AUTO="$HOME/.config/autostart/linxos-clipd.desktop"
+AUTO="${HOME:-/tmp}/.config/autostart/linxos-clipd.desktop"
 
 notifier() {
   gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications \
@@ -30,9 +36,6 @@ activer_clipd() {
 }
 
 case "${1:-}" in
-  --help|-h)
-    echo "Usage : linxos-presse-papiers [--activer|--effacer|--desactiver|--rofi]"
-    exit 0 ;;
   --activer)
     activer_clipd
     exit 0 ;;

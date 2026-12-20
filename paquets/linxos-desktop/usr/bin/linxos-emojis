@@ -19,7 +19,7 @@ fi
 
 [ "${1:-}" = "--rofi" ] && shift
 pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
-CONF="$HOME/.config/linxos"
+CONF="${HOME:-/tmp}/.config/linxos"
 I=$(cat "$CONF/interface" 2>/dev/null || echo expert)
 VAR=$(cat "$CONF/variante-appliquee" 2>/dev/null || echo clair)
 STYLE='window { width: 460px; } listview { columns: 2; lines: 8; }'

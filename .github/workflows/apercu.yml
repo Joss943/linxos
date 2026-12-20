@@ -474,11 +474,16 @@ jobs:
           # Interface Lite (Enlightenment) : session à part
           dbus-run-session -- bash -c '
             /usr/bin/linxos-lite-session >/tmp/lite.log 2>&1 &
-            sleep 30
-            xdotool mousemove 250 250
-            sleep 5
+            sleep 26
+            for _t in 1 2 3 4 5; do
+              xdotool mousemove $((220 + _t * 35)) $((220 + _t * 25))
+              xdotool key Shift_L
+              sleep 4
+              import -window root captures/7-lite.png
+              [ "$(identify -format "%k" captures/7-lite.png 2>/dev/null || echo 0)" -ge 128 ] && break
+              [ "$_t" -eq 3 ] && { command -v enlightenment_remote >/dev/null && enlightenment_remote -restart 2>/dev/null || true; sleep 8; }
+            done
             xwininfo -root -tree > captures/fenetres-lite.txt
-            import -window root captures/7-lite.png
             /tmp/ram.sh lite
             bash tests/applications.sh lite > captures/associations-lite.txt
             thunar /usr/share & sleep 6
