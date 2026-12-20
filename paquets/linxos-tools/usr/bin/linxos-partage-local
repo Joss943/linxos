@@ -40,12 +40,12 @@ PORT=$(( 42000 + ($(od -An -tu2 -N2 /dev/urandom | tr -d ' ') % 10000) ))
 NOM=$(basename -- "$FICHIER")
 TMP=$(mktemp -d)
 SRV_PID=""
-REGLE_HANDLE=""
+PORT_OUVERT=0
 
 nettoyer() {
   [ -n "$SRV_PID" ] && kill "$SRV_PID" 2>/dev/null || true
-  if [ -n "$REGLE_HANDLE" ]; then
-    pkexec nft delete rule inet linxos entree handle "$REGLE_HANDLE" 2>/dev/null || true
+  if [ "$PORT_OUVERT" = 1 ]; then
+    pkexec /usr/sbin/linxos-entretien partage-fermer "$PORT" >/dev/null 2>&1 || true
   fi
   rm -rf "$TMP"
 }
@@ -54,15 +54,17 @@ trap nettoyer EXIT INT TERM
 mkdir -p "$TMP/$TOKEN"
 ln -s -- "$(readlink -f "$FICHIER")" "$TMP/$TOKEN/$NOM"
 
-# Ouvrir temporairement le port éphémère sur le réseau local uniquement si nftables actif
+# Ouvrir temporairement le port éphémère sur le réseau local RFC1918 uniquement
+# (ensemble nft partage_local avec expiration automatique noyau de 30 minutes).
 if command -v nft >/dev/null 2>&1 && systemctl is-active --quiet linxos-parefeu.service 2>/dev/null; then
-  REGLE_HANDLE=$(pkexec nft --echo --handle add rule inet linxos entree tcp dport "$PORT" accept 2>/dev/null \
-    | sed -n 's/.*# handle \([0-9]*\).*/\1/p' | head -1)
+  if pkexec /usr/sbin/linxos-entretien partage-ouvrir "$PORT" >/dev/null 2>&1; then
+    PORT_OUVERT=1
+  fi
 fi
 
 python3 -c '
 import functools, http.server, os, socketserver, sys
-root, token, port = sys.argv[1], sys.argv[2], int(sys.argv[3])
+root, token, port, bind_ip = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
 class Handler(http.server.SimpleHTTPRequestHandler):
     def list_directory(self, path):
         self.send_error(403)
@@ -75,9 +77,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         pass
 h = functools.partial(Handler, directory=root)
 socketserver.TCPServer.allow_reuse_address = True
-with socketserver.TCPServer(("0.0.0.0", port), h) as httpd:
+with socketserver.TCPServer((bind_ip, port), h) as httpd:
     httpd.serve_forever()
-' "$TMP" "$TOKEN" "$PORT" &
+' "$TMP" "$TOKEN" "$PORT" "$IP" &
 SRV_PID=$!
 
 NOM_URL=$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$NOM")
@@ -89,7 +91,7 @@ fi
 
 if [ -n "${DISPLAY:-}" ] && command -v zenity >/dev/null 2>&1; then
   {
-    echo "Fichier partagé localement (aucun cloud, lien temporaire) :"
+    echo "Fichier partagé sur le réseau local de confiance uniquement (HTTP LAN, aucun cloud) :"
     echo "  $NOM"
     echo
     echo "Adresse à ouvrir sur le téléphone ou l'autre PC (même Wi-Fi) :"
@@ -98,7 +100,7 @@ if [ -n "${DISPLAY:-}" ] && command -v zenity >/dev/null 2>&1; then
     if [ -n "$QR_TXT" ]; then
       echo "$QR_TXT"
     fi
-    echo "Ferme cette fenêtre pour arrêter immédiatement le partage et refermer le port."
+    echo "Ferme cette fenêtre pour arrêter immédiatement le partage (expiration pare-feu auto : 30 min)."
   } | zenity --text-info --title="Partage local — $NOM" --width=680 --height=560 --font="JetBrains Mono 10" 2>/dev/null || true
 else
   echo "Partage local actif : $URL"

@@ -8,6 +8,8 @@
 #       mac aleatoire|fixe                   ssh oui|non
 #       swappiness 10..200                   zram 25|50|100|150
 #       profil-reseau maison|bureau|public   bascule 1 clic (DNS, DoT, MAC, SSH, pare-feu)
+#       profil-ssid SSID maison|bureau|public|supprimer
+#   linxos-entretien partage-ouvrir|partage-fermer PORT   port LAN temporaire (42000..51999)
 #   linxos-entretien etat                CLÉ=VALEUR de chaque réglage avancé
 set -uo pipefail
 export LC_ALL=C DEBIAN_FRONTEND=noninteractive
@@ -35,11 +37,33 @@ case "${1:-}" in
     done
     echo "• Journal du système (100 Mo gardés)"; journalctl --vacuum-size=100M >/dev/null 2>&1
     echo "• Applications Flathub : bibliothèques plus utilisées"
-    command -v flatpak >/dev/null && flatpak uninstall --system --unused -y --noninteractive >/dev/null 2>&1
+    if command -v flatpak >/dev/null; then
+      flatpak uninstall --system --unused -y --noninteractive >/dev/null 2>&1 || true
+      appelant=""
+      if [ -n "${PKEXEC_UID:-}" ] && [ "${PKEXEC_UID}" != 0 ]; then
+        appelant=$(getent passwd "$PKEXEC_UID" | cut -d: -f1 || true)
+      elif [ -n "${SUDO_USER:-}" ] && [ "${SUDO_USER}" != root ]; then
+        appelant="$SUDO_USER"
+      fi
+      if [ -n "$appelant" ]; then
+        runuser -u "$appelant" -- flatpak uninstall --user --unused -y --noninteractive >/dev/null 2>&1 || true
+      fi
+    fi
     if /usr/sbin/linxos-instantane disponible; then echo "• Anciens instantanés"; /usr/sbin/linxos-instantane purger; fi
     apres=$(libre)
     gain=$(( (apres - avant) / 1048576 )); [ "$gain" -lt 0 ] && gain=0
     echo "Place libérée : $gain Mo" ;;
+  partage-ouvrir|partage-fermer)
+    port=${2:-}
+    [[ "$port" =~ ^[0-9]+$ ]] && [ "$port" -ge 42000 ] && [ "$port" -le 51999 ] \
+      || { echo "Port hors plage autorisée (42000-51999)." >&2; exit 2; }
+    command -v nft >/dev/null 2>&1 || exit 0
+    nft list set inet linxos partage_local >/dev/null 2>&1 || exit 0
+    if [ "$1" = partage-ouvrir ]; then
+      nft add element inet linxos partage_local "{ $port timeout 30m }"
+    else
+      nft delete element inet linxos partage_local "{ $port }" 2>/dev/null || true
+    fi ;;
   corriger)
     case "${2:-}" in
       paquets) dpkg --configure -a && apt-get -f install -y -q ;;
@@ -80,8 +104,15 @@ case "${1:-}" in
       dot:opportuniste|dot:strict)
         [ "$v" = strict ] && o=yes || o=opportunistic
         mkdir -p "${DNSX%/*}"
-        if [ -f "$DNSX" ]; then sed -i "s/^DNSOverTLS=.*/DNSOverTLS=$o/" "$DNSX"
-        else printf '# Lynx OS : choisi dans le Centre Expert\n[Resolve]\nDNSOverTLS=%s\n' "$o" > "$DNSX"; fi
+        if [ -f "$DNSX" ]; then
+          if grep -q '^DNSOverTLS=' "$DNSX"; then
+            sed -i "s/^DNSOverTLS=.*/DNSOverTLS=$o/" "$DNSX"
+          else
+            printf 'DNSOverTLS=%s\n' "$o" >> "$DNSX"
+          fi
+        else
+          printf '# Lynx OS : choisi dans le Centre Expert\n[Resolve]\nDNSOverTLS=%s\n' "$o" > "$DNSX"
+        fi
         systemctl restart systemd-resolved ;;
       mac:aleatoire)
         # Adresse différente par réseau Wi-Fi (stable sur un même réseau : pas de nouvelle
@@ -127,6 +158,36 @@ case "${1:-}" in
         systemctl restart systemd-resolved >/dev/null 2>&1 || true
         nmcli general reload conf 2>/dev/null || systemctl reload NetworkManager 2>/dev/null || true
         echo "Profil réseau appliqué : $v" ;;
+      profil-ssid:*)
+        ssid=${3:-}; prof=${4:-}
+        [ -n "$ssid" ] || { echo "SSID requis." >&2; exit 2; }
+        case "$prof" in maison|bureau|public|supprimer) ;; *) echo "Profil invalide : $prof" >&2; exit 2 ;; esac
+        mkdir -p /etc/linxos
+        python3 -c '
+import os, sys, tomllib
+path, ssid, prof = sys.argv[1], sys.argv[2], sys.argv[3]
+data = {}
+if os.path.isfile(path) and not os.path.islink(path):
+    try:
+        with open(path, "rb") as f:
+            data = tomllib.load(f)
+    except Exception:
+        data = {}
+ssids = dict(data.get("ssids", {})) if isinstance(data.get("ssids"), dict) else {}
+if prof == "supprimer":
+    ssids.pop(ssid, None)
+else:
+    ssids[ssid] = prof
+tmp = path + ".tmp"
+with open(tmp, "w", encoding="utf-8") as f:
+    f.write("# Lynx OS : associations SSID -> profil reseau (maison / bureau / public)\n[ssids]\n")
+    for k, val in sorted(ssids.items()):
+        ek = k.replace("\\", "\\\\").replace("\"", "\\\"")
+        f.write(f"\"{ek}\" = \"{val}\"\n")
+os.chmod(tmp, 0o644)
+os.replace(tmp, path)
+' /etc/linxos/reseau-profils.toml "$ssid" "$prof"
+        echo "Association SSID mise à jour : $ssid → $prof" ;;
       *) echo "Réglage inconnu : $k $v" >&2; exit 2 ;;
     esac ;;
   *) sed -n '2,13s/^# \{0,1\}//p' "$0"; exit 2 ;;

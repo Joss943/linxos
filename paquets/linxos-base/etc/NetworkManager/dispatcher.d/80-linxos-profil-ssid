@@ -1,27 +1,27 @@
 #!/bin/sh
 # Lynx OS : bascule automatique du profil réseau (maison / bureau / public) selon le SSID Wi-Fi.
 # Déclenché par NetworkManager à la connexion : zéro démon en arrière-plan.
-# Lit /etc/linxos/reseau-profils.toml ou le premier /home/*/.config/linxos/reseau-profils.toml.
+# Sécurité : ne lit en root QUE /etc/linxos/reseau-profils.toml (fichier régulier appartenant à root,
+# jamais de lien symbolique ni de fichier non privilégié sous /home).
 [ "$2" = "up" ] || exit 0
 [ -x /usr/sbin/linxos-entretien ] || exit 0
 
-SSID="${CONNECTION_ID:-}"
-[ -n "$SSID" ] || exit 0
+FICHIER=/etc/linxos/reseau-profils.toml
+[ -f "$FICHIER" ] && [ ! -L "$FICHIER" ] || exit 0
+[ "$(stat -c %u "$FICHIER" 2>/dev/null)" = 0 ] || exit 0
 
-FICHIER=""
-if [ -r /etc/linxos/reseau-profils.toml ]; then
-  FICHIER=/etc/linxos/reseau-profils.toml
-else
-  for f in /home/*/.config/linxos/reseau-profils.toml; do
-    [ -r "$f" ] && { FICHIER="$f"; break; }
-  done
+SSID=""
+if [ -n "${CONNECTION_UUID:-}" ] && command -v nmcli >/dev/null 2>&1; then
+  SSID=$(nmcli -g 802-11-wireless.ssid connection show "$CONNECTION_UUID" 2>/dev/null | head -1)
 fi
-[ -n "$FICHIER" ] || exit 0
+[ -n "$SSID" ] || SSID="${CONNECTION_ID:-}"
+[ -n "$SSID" ] || exit 0
 
 CIBLE=$(python3 -c '
 import sys, tomllib
 try:
-    d = tomllib.load(open(sys.argv[1], "rb"))
+    with open(sys.argv[1], "rb") as f:
+        d = tomllib.load(f)
     print(d.get("ssids", {}).get(sys.argv[2], ""))
 except Exception:
     pass

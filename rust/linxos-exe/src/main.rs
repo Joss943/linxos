@@ -3,6 +3,8 @@
 //! partagé et remplace son propre processus par Wine (zéro surcoût en RAM).
 //! Aucune dépendance externe : bibliothèque standard uniquement.
 
+#![forbid(unsafe_code)]
+
 use std::env;
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};

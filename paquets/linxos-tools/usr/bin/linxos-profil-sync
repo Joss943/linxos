@@ -1,9 +1,9 @@
 #!/bin/bash
 # Lynx OS : export et import hors ligne du profil utilisateur (migration PC à PC sans cloud).
 # Exporte les réglages Lynx (~/.config/linxos/* et raccourcis Xfce) dans une archive .tar.zst,
-# optionnellement chiffrée en AES-256-CBC (PBKDF2) avec OpenSSL.
-#   linxos-profil-sync --exporter FICHIER [--chiffrer]
-#   linxos-profil-sync --importer FICHIER
+# optionnellement chiffrée en OpenPGP AES-256 authentifié (MDC + SHA-512, rétrocompatible OpenSSL).
+#   linxos-profil-sync --exporter FICHIER [--chiffrer] [--mdp-fichier FICHIER_MDP]
+#   linxos-profil-sync --importer FICHIER [--mdp-fichier FICHIER_MDP]
 #   linxos-profil-sync --verifier FICHIER
 #   linxos-profil-sync --help
 set -euo pipefail
@@ -21,8 +21,101 @@ ELEMENTS=(
   "xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml"
 )
 
+_SYNC_TMP=""
+trap '[ -n "${_SYNC_TMP:-}" ] && rm -rf "$_SYNC_TMP"' EXIT
+
+tar_flag_pour() {
+  local f="$1"
+  if head -c 2 "$f" | od -An -tx1 | tr -d ' \n' | grep -q '^1f8b'; then
+    echo "-z"
+  else
+    echo "--zstd"
+  fi
+}
+
+format_archive() {
+  local f="$1" hex
+  if head -c 8 "$f" | grep -q '^Salted__'; then
+    echo "openssl"
+    return 0
+  fi
+  hex=$(head -c 1 "$f" | od -An -tx1 | tr -d ' \n')
+  case "$hex" in
+    8c|c3) echo "gpg" ;;
+    *) echo "clair" ;;
+  esac
+}
+
+chiffrer_depuis_stdin() {
+  local dest="$1" mdp="${2:-}"
+  if command -v gpg >/dev/null 2>&1; then
+    local gnupghome; gnupghome=$(mktemp -d)
+    chmod 700 "$gnupghome"
+    local rc=0
+    if [ -n "$mdp" ]; then
+      GNUPGHOME="$gnupghome" gpg --batch --yes --quiet --pinentry-mode loopback \
+        --symmetric --cipher-algo AES256 --s2k-mode 3 --s2k-digest-algo SHA512 --s2k-count 65011712 \
+        --passphrase-fd 3 --output "$dest" 3<<<"$mdp" || rc=$?
+    else
+      GNUPGHOME="$gnupghome" gpg --yes --quiet \
+        --symmetric --cipher-algo AES256 --s2k-mode 3 --s2k-digest-algo SHA512 --s2k-count 65011712 \
+        --output "$dest" || rc=$?
+    fi
+    rm -rf "$gnupghome"
+    return "$rc"
+  else
+    if [ -n "$mdp" ]; then
+      openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass fd:3 3<<<"$mdp" -out "$dest"
+    else
+      openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -out "$dest"
+    fi
+  fi
+}
+
+dechiffrer_fichier() {
+  local src="$1" out="$2" mdp="${3:-}" fmt
+  fmt=$(format_archive "$src")
+  if [ "$fmt" = gpg ]; then
+    command -v gpg >/dev/null 2>&1 || { echo "gpg requis pour déchiffrer cette archive." >&2; return 1; }
+    local gnupghome; gnupghome=$(mktemp -d)
+    chmod 700 "$gnupghome"
+    local rc=0
+    if [ -n "$mdp" ]; then
+      GNUPGHOME="$gnupghome" gpg --batch --yes --quiet --pinentry-mode loopback \
+        --decrypt --passphrase-fd 3 --output "$out" "$src" 3<<<"$mdp" || rc=$?
+    else
+      GNUPGHOME="$gnupghome" gpg --yes --quiet --decrypt --output "$out" "$src" || rc=$?
+    fi
+    rm -rf "$gnupghome"
+    return "$rc"
+  elif [ "$fmt" = openssl ]; then
+    if [ -n "$mdp" ]; then
+      openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass fd:3 3<<<"$mdp" -in "$src" -out "$out" 2>/dev/null \
+        || openssl enc -d -aes-256-cbc -pbkdf2 -pass fd:3 3<<<"$mdp" -in "$src" -out "$out" 2>/dev/null
+    else
+      openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in "$src" -out "$out" 2>/dev/null \
+        || openssl enc -d -aes-256-cbc -pbkdf2 -in "$src" -out "$out"
+    fi
+  else
+    return 1
+  fi
+}
+
 exporter() {
-  local dest="${1:-}" chiffrer="${2:-}"
+  local dest="${1:-}" chiffrer=0 mdp=""
+  shift || true
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --chiffrer) chiffrer=1 ;;
+      --mdp-fichier)
+        shift
+        [ -r "${1:-}" ] || { echo "Fichier de mot de passe illisible." >&2; exit 1; }
+        mdp=$(head -n 1 "$1")
+        chiffrer=1 ;;
+      *) echo "Option inconnue : $1" >&2; exit 2 ;;
+    esac
+    shift || true
+  done
   [ -n "$dest" ] || { echo "Fichier de sortie requis." >&2; exit 2; }
   [ ! -e "$dest" ] || { echo "Refus d'écraser un fichier existant : $dest" >&2; exit 1; }
   local presents=() e
@@ -36,50 +129,30 @@ exporter() {
   umask 077
   local flag="--zstd"
   command -v zstd >/dev/null 2>&1 || flag="-z"
-  if [ "$chiffrer" = --chiffrer ]; then
-    tar -C "$CONF" "$flag" -cf - "${presents[@]}" | openssl enc -aes-256-cbc -pbkdf2 -salt -out "$dest"
+  if [ "$chiffrer" = 1 ]; then
+    tar -C "$CONF" "$flag" -cf - "${presents[@]}" | chiffrer_depuis_stdin "$dest" "$mdp"
   else
     tar -C "$CONF" "$flag" -cf "$dest" "${presents[@]}"
   fi
   echo "Profil exporté (${#presents[@]} élément(s)) : $dest"
 }
 
-tar_flag_pour() {
-  local f="$1"
-  if head -c 2 "$f" | od -An -tx1 | tr -d ' \n' | grep -q '^1f8b'; then
-    echo "-z"
-  else
-    echo "--zstd"
-  fi
-}
-
 verifier() {
-  local src="${1:-}"
+  local src="${1:-}" fmt
   [ -f "$src" ] || { echo "Archive introuvable : $src" >&2; exit 1; }
-  if head -c 8 "$src" | grep -q '^Salted__'; then
-    echo "Archive chiffrée OpenSSL AES-256 (mot de passe requis à l'import)."
+  fmt=$(format_archive "$src")
+  if [ "$fmt" = gpg ]; then
+    echo "Archive chiffrée OpenPGP AES-256 authentifiée (mot de passe requis à l'import)."
+    return 0
+  elif [ "$fmt" = openssl ]; then
+    echo "Archive chiffrée OpenSSL AES-256 (format antérieur, mot de passe requis à l'import)."
     return 0
   fi
   tar "$(tar_flag_pour "$src")" -tf "$src"
 }
 
-_SYNC_TMP=""
-trap '[ -n "${_SYNC_TMP:-}" ] && rm -rf "$_SYNC_TMP"' EXIT
-
-importer() {
-  local src="${1:-}"
-  [ -f "$src" ] || { echo "Archive introuvable : $src" >&2; exit 1; }
-  mkdir -p "$CONF"
-  _SYNC_TMP=$(mktemp -d)
-  local tmp="$_SYNC_TMP"
-  if head -c 8 "$src" | grep -q '^Salted__'; then
-    openssl enc -d -aes-256-cbc -pbkdf2 -in "$src" -out "$tmp/dec.tar"
-    tar "$(tar_flag_pour "$tmp/dec.tar")" -xf "$tmp/dec.tar" -C "$tmp"
-  else
-    tar "$(tar_flag_pour "$src")" -xf "$src" -C "$tmp"
-  fi
-  # N'accepter que des fichiers dans la liste blanche (aucune traversée de chemin)
-  local e n=0
+restaurer_depuis_dossier() {
+  local tmp="$1" e n=0
   for e in "${ELEMENTS[@]}"; do
     if [ -e "$tmp/$e" ]; then
       mkdir -p "$CONF/$(dirname "$e")"
@@ -87,6 +160,39 @@ importer() {
       n=$((n + 1))
     fi
   done
+  echo "$n"
+}
+
+importer() {
+  local src="${1:-}" mdp="" fmt
+  shift || true
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --mdp-fichier)
+        shift
+        [ -r "${1:-}" ] || { echo "Fichier de mot de passe illisible." >&2; exit 1; }
+        mdp=$(head -n 1 "$1") ;;
+      *) echo "Option inconnue : $1" >&2; exit 2 ;;
+    esac
+    shift || true
+  done
+  [ -f "$src" ] || { echo "Archive introuvable : $src" >&2; exit 1; }
+  mkdir -p "$CONF"
+  _SYNC_TMP=$(mktemp -d)
+  local tmp="$_SYNC_TMP"
+  fmt=$(format_archive "$src")
+  if [ "$fmt" = gpg ] || [ "$fmt" = openssl ]; then
+    dechiffrer_fichier "$src" "$tmp/dec.tar" "$mdp" || {
+      echo "Déchiffrement impossible : mot de passe incorrect ou archive altérée." >&2
+      exit 1
+    }
+    tar "$(tar_flag_pour "$tmp/dec.tar")" -xf "$tmp/dec.tar" -C "$tmp"
+  else
+    tar "$(tar_flag_pour "$src")" -xf "$src" -C "$tmp"
+  fi
+  # N'accepter que des fichiers dans la liste blanche (aucune traversée de chemin)
+  local n
+  n=$(restaurer_depuis_dossier "$tmp")
   rm -rf "$_SYNC_TMP"; _SYNC_TMP=""
   echo "Profil importé ($n élément(s)). Relance « linxos-interface \$(linxos-interface --actuelle) » si tu as changé d'interface."
 }
@@ -96,7 +202,7 @@ interface_gui() {
   action=$(zenity --list --width=540 --height=260 --title="Sauvegarde & transfert de profil Lynx OS" \
     --text="Migre tes réglages (interface, thème, raccourcis, snippets, routines, espaces) d'un PC à l'autre sans cloud :" \
     --column="Action" --column="Description" --hide-column=1 --print-column=1 \
-    "export" "Exporter mon profil dans une archive (.tar.zst, chiffrement optionnel)" \
+    "export" "Exporter mon profil dans une archive (.tar.zst, chiffrement AES-256 authentifié)" \
     "import" "Importer un profil Lynx OS depuis une archive (.tar.zst)") || exit 0
   if [ "$action" = export ]; then
     local dest
@@ -107,7 +213,7 @@ interface_gui() {
     rm -f "$dest"
     if zenity --question --width=440 --title="Chiffrer l'archive ?" \
       --ok-label="Chiffrer (AES-256)" --cancel-label="Sans mot de passe" \
-      --text="Protéger l'archive de profil par un mot de passe (AES-256 PBKDF2) ?"; then
+      --text="Protéger l'archive de profil par un mot de passe (AES-256 authentifié) ?"; then
       local mdp mdp2
       mdp=$(zenity --password --title="Mot de passe de chiffrement") || exit 0
       [ -n "$mdp" ] || exit 0
@@ -120,8 +226,7 @@ interface_gui() {
       for e in "${ELEMENTS[@]}"; do [ -e "$CONF/$e" ] && presents+=("$e"); done
       umask 077
       local flag="--zstd"; command -v zstd >/dev/null 2>&1 || flag="-z"
-      if tar -C "$CONF" "$flag" -cf - "${presents[@]}" | \
-          openssl enc -aes-256-cbc -pbkdf2 -salt -pass fd:3 3<<<"$mdp" -out "$dest" 2>/dev/null; then
+      if tar -C "$CONF" "$flag" -cf - "${presents[@]}" | chiffrer_depuis_stdin "$dest" "$mdp" 2>/dev/null; then
         zenity --info --width=440 --title="Export terminé" --text="Profil chiffré enregistré :\n$dest"
       else
         zenity --error --width=420 --title="Erreur" --text="Échec de l'export chiffré."
@@ -137,28 +242,23 @@ interface_gui() {
       fi
     fi
   elif [ "$action" = import ]; then
-    local src
+    local src fmt
     src=$(zenity --file-selection --title="Choisir une archive de profil Lynx OS" \
       --filename="${HOME:-/root}/") || exit 0
     [ -f "$src" ] || exit 0
-    if head -c 8 "$src" | grep -q '^Salted__'; then
+    fmt=$(format_archive "$src")
+    if [ "$fmt" = gpg ] || [ "$fmt" = openssl ]; then
       local mdp
       mdp=$(zenity --password --title="Mot de passe de l'archive chiffrée") || exit 0
       mkdir -p "$CONF"
       _SYNC_TMP=$(mktemp -d)
-      if ! openssl enc -d -aes-256-cbc -pbkdf2 -pass fd:3 3<<<"$mdp" -in "$src" -out "$_SYNC_TMP/dec.tar" 2>/dev/null; then
+      if ! dechiffrer_fichier "$src" "$_SYNC_TMP/dec.tar" "$mdp" 2>/dev/null; then
         zenity --error --width=400 --title="Déchiffrement impossible" --text="Mot de passe incorrect ou archive endommagée."
         exit 1
       fi
       tar "$(tar_flag_pour "$_SYNC_TMP/dec.tar")" -xf "$_SYNC_TMP/dec.tar" -C "$_SYNC_TMP"
-      local e n=0
-      for e in "${ELEMENTS[@]}"; do
-        if [ -e "$_SYNC_TMP/$e" ]; then
-          mkdir -p "$CONF/$(dirname "$e")"
-          cp -a -- "$_SYNC_TMP/$e" "$CONF/$e"
-          n=$((n + 1))
-        fi
-      done
+      local n
+      n=$(restaurer_depuis_dossier "$_SYNC_TMP")
       rm -rf "$_SYNC_TMP"; _SYNC_TMP=""
       zenity --info --width=460 --title="Import terminé" --text="Profil déchiffré et importé ($n élément(s)).\nRéapplique l'interface depuis « Apparence Lynx » si besoin."
     else
@@ -175,10 +275,10 @@ interface_gui() {
 
 case "${1:-}" in
   --help|-h)
-    echo "Usage : linxos-profil-sync [--gui | --exporter FICHIER [--chiffrer] | --importer FICHIER | --verifier FICHIER]" ;;
+    echo "Usage : linxos-profil-sync [--gui | --exporter FICHIER [--chiffrer] [--mdp-fichier F] | --importer FICHIER [--mdp-fichier F] | --verifier FICHIER]" ;;
   --gui|"") interface_gui ;;
-  --exporter) exporter "${2:-}" "${3:-}" ;;
-  --importer) importer "${2:-}" ;;
+  --exporter) shift; exporter "$@" ;;
+  --importer) shift; importer "$@" ;;
   --verifier) verifier "${2:-}" ;;
   *) echo "Usage : linxos-profil-sync [--gui | --exporter FICHIER [--chiffrer] | --importer FICHIER | --verifier FICHIER]" >&2; exit 2 ;;
 esac

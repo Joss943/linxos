@@ -20,6 +20,7 @@ appliquer() {
   echo "$p" > "$CONF/profil-reseau"
   if [ "$p" = public ] || [ "$p" = bureau ]; then
     # Couper un éventuel partage de connexion sur réseau public/bureau
+    nmcli con down Lynx-partage >/dev/null 2>&1 || true
     nmcli con down linxos-hotspot >/dev/null 2>&1 || true
   fi
   if [ "$(id -u)" -eq 0 ]; then
@@ -71,11 +72,22 @@ menu() {
   esac
 }
 
+associer_ssid() {
+  local ssid="${1:-}" p="${2:-}"
+  [ -n "$ssid" ] || { echo "Usage : linxos-profil-reseau --associer-ssid SSID maison|bureau|public|supprimer" >&2; exit 2; }
+  if [ "$(id -u)" -eq 0 ]; then
+    /usr/sbin/linxos-entretien regler profil-ssid "$ssid" "$p"
+  else
+    pkexec /usr/sbin/linxos-entretien regler profil-ssid "$ssid" "$p"
+  fi
+}
+
 case "${1:-}" in
   --help|-h)
-    echo "Usage : linxos-profil-reseau --actuel | --appliquer maison|bureau|public | --auto | --menu" ;;
+    echo "Usage : linxos-profil-reseau --actuel | --appliquer maison|bureau|public | --associer-ssid SSID PROFIL | --auto | --menu" ;;
   --actuel) actuel ;;
   --appliquer) appliquer "${2:-}" ;;
+  --associer-ssid) associer_ssid "${2:-}" "${3:-}" ;;
   --auto) auto_ssid ;;
   --menu|"") menu ;;
   *) echo "Option inconnue : $1" >&2; exit 2 ;;
