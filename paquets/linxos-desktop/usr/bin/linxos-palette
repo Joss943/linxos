@@ -1,9 +1,18 @@
 #!/bin/bash
-# Lynx OS : palette de commandes (Super+Maj+P), comme dans les éditeurs de code et Raycast :
-# toutes les actions du système dans une seule liste, filtrée au clavier.
+# Lynx OS : palette de commandes (Super+Maj+P), façon Raycast / VS Code :
+# toutes les actions du système dans une carte C/GTK3 native sans coins noirs,
+# avec filtres par catégorie, calculatrice/conversions en direct et repli --rofi.
 # Ne tourne que lorsqu'elle est ouverte ; un second appui la ferme.
 set -u
-pkill -x rofi 2>/dev/null && exit 0
+case "${1:-}" in
+  --help|-h)
+    echo "Usage : linxos-palette [--rofi] — palette de commandes Expert (C/GTK3 natif, repli Rofi)"
+    exit 0 ;;
+esac
+if [ "${1:-}" != --rofi ]; then
+  pkill -u "$(id -u)" -x linxos-pal 2>/dev/null && exit 0
+fi
+pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
 A=/usr/bin/linxos-ancrage
 # libellé | icône | commande (exécutée par sh)
 ACTIONS=(
@@ -88,6 +97,9 @@ ACTIONS=(
   "Session : redémarrer|system-reboot|xfce4-session-logout --reboot"
   "Session : éteindre|system-shutdown|xfce4-session-logout --halt"
 )
+if [ "${1:-}" != --rofi ] && [ -x /usr/libexec/linxos/linxos-pal ]; then
+  printf '%s\n' "${ACTIONS[@]}" | exec /usr/libexec/linxos/linxos-pal
+fi
 ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo Qogir-Dark)
 i=$(for a in "${ACTIONS[@]}"; do IFS='|' read -r l ic _ <<<"$a"; printf '%s\0icon\x1f%s\n' "$l" "$ic"; done \
     | rofi -kb-cancel "Escape,Control+g,Super_L,Super_R" -dmenu -i -p "›" -no-custom -show-icons -icon-theme "$ICONES" \

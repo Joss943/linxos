@@ -97,6 +97,12 @@ PNGRGB
       # Aperçu rapide unifié sur les 4 interfaces (Quick Look C + GTK3, zéro coin noir)
       gcc -Os -s -Wall -Wno-deprecated-declarations -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-look" \
         "$ROOT/paquets/sources/linxos-apercu-ui.c" $(pkg-config --cflags --libs gtk+-3.0)
+      # Palette de commandes Expert native (C + GTK3, catégories + calcul live, zéro coin noir)
+      gcc -Os -s -Wall -Wno-deprecated-declarations -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-pal" \
+        "$ROOT/paquets/sources/linxos-palette-ui.c" $(pkg-config --cflags --libs gtk+-3.0)
+      # Enveloppe d'arrêt rapide pour tumblerd (libc seule, libère la RAM après 20 s d'inactivité)
+      gcc -Os -s -Wall -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-tumblerd" \
+        "$ROOT/paquets/sources/linxos-tumblerd.c"
       rsvg-convert -w 300 "$d/usr/share/linxos/logo-texte.svg" -o "$d/usr/share/linxos/logo-texte.png"
       rsvg-convert -w 128 -h 128 "$d/usr/share/icons/hicolor/scalable/apps/linxos-logo.svg" \
         -o "$d/usr/share/plymouth/themes/linxos/watermark.png" ;;
