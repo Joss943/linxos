@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=À propos
+Name[en]=About
+Exec=/usr/bin/linxos-a-propos
+Icon=linxos-logo
+NoDisplay=true
+StartupWMClass=linxos-apropos

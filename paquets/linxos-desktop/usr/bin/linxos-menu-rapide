@@ -1,8 +1,31 @@
 #!/bin/bash
 # Lynx OS (interface Windows 11) : menu rapide Win+X, adapté au thème clair/sombre.
+# Par défaut : menu natif C/GTK3 Fluent (linxos-winx, zéro coin noir, 0 Kio au repos).
+# Repli Rofi conservé via --rofi.
 set -u
-pkill -x rofi 2>/dev/null && exit 0
-VAR=$(cat "$HOME/.config/linxos/variante-appliquee" 2>/dev/null || echo clair)
+
+FORCE_ROFI=0
+for arg in "$@"; do
+  case "$arg" in
+    --help|-h)
+      echo "linxos-menu-rapide [--rofi] : menu rapide Windows 11 (Win+X, natif C/GTK3)"
+      exit 0 ;;
+    --rofi) FORCE_ROFI=1 ;;
+  esac
+done
+
+pkill -u "$(id -u)" -x linxos-winx 2>/dev/null && exit 0
+pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
+
+CONF="${HOME:-/tmp}/.config/linxos"
+VAR=$(cat "$CONF/variante-appliquee" 2>/dev/null || echo clair)
+
+if [ "$FORCE_ROFI" = 0 ] && [ -x /usr/libexec/linxos/linxos-winx ]; then
+  SOMBRE_FLAG=0
+  [ "$VAR" = sombre ] && SOMBRE_FLAG=1
+  exec env LINXOS_WINX_SOMBRE="$SOMBRE_FLAG" /usr/libexec/linxos/linxos-winx --menu
+fi
+
 STYLE=""
 [ "$VAR" = sombre ] && STYLE='* { text-color: #f3f3f7; } mainbox { background-color: #202026f5; border-color: #ffffff24; } element selected { background-color: #4cc2ff2e; }'
 choix=$(printf '%s\n' \

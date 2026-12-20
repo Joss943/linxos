@@ -20,6 +20,7 @@
 
 static int dernier_vol = -1;
 static int dernier_lum = -1;
+static int g_ancrage_haut = 0;
 static GtkWidget *lbl_vol = NULL;
 static GtkWidget *lbl_lum = NULL;
 
@@ -97,7 +98,7 @@ static gboolean sur_touche(GtkWidget *w, GdkEventKey *ev, gpointer data) {
     return FALSE;
 }
 
-static void placer_bas_droite(GtkWidget *win) {
+static void placer_coin_droite(GtkWidget *win) {
     GdkDisplay *disp = gdk_display_get_default();
     GdkMonitor *mon = gdk_display_get_primary_monitor(disp);
     if (!mon) mon = gdk_display_get_monitor(disp, 0);
@@ -108,7 +109,7 @@ static void placer_bas_droite(GtkWidget *win) {
     int w = 0, h = 0;
     gtk_window_get_size(GTK_WINDOW(win), &w, &h);
     int x = geo.x + geo.width - w - 12;
-    int y = geo.y + geo.height - h - 12;
+    int y = g_ancrage_haut ? (geo.y + 8) : (geo.y + geo.height - h - 12);
     if (x < geo.x) x = geo.x;
     if (y < geo.y) y = geo.y;
     gtk_window_move(GTK_WINDOW(win), x, y);
@@ -118,7 +119,7 @@ static void placer_bas_droite(GtkWidget *win) {
 static gboolean sur_map(GtkWidget *win, GdkEvent *ev, gpointer data) {
     (void)ev;
     (void)data;
-    placer_bas_droite(win);
+    placer_coin_droite(win);
     return FALSE;
 }
 
@@ -253,11 +254,39 @@ static int mode_notifications(int fr, int sombre) {
     const char *env_dnd = getenv("LINXOS_NOTIF_DND");
     const char *env_date = getenv("LINXOS_NOTIF_DATE");
     const char *env_file = getenv("LINXOS_NOTIF_FILE");
+    const char *env_haut = getenv("LINXOS_NOTIF_HAUT");
+    const char *env_style = getenv("LINXOS_NOTIF_STYLE");
     int dnd = env_dnd && (!strcmp(env_dnd, "1") || !strcmp(env_dnd, "true"));
+    g_ancrage_haut = env_haut && (!strcmp(env_haut, "1") || !strcmp(env_haut, "true"));
 
     GdkScreen *def_scr = gdk_screen_get_default();
     int compose = def_scr && gdk_screen_is_composited(def_scr) && gdk_screen_get_rgba_visual(def_scr);
     appliquer_css(sombre, compose);
+    if (env_style && !strcmp(env_style, "macos")) {
+        const char *accent_css = sombre
+            ? "window.rapide.compose .cadre { border-radius: 14px; }\n"
+              ".notif-pill.active { background: #0a84ff; border-color: #0a84ff; color: #ffffff; }\n"
+              "calendar.fluent-cal:selected { background-color: #0a84ff; color: #ffffff; }\n"
+            : "window.rapide.compose .cadre { border-radius: 14px; }\n"
+              ".notif-pill.active { background: #007aff; border-color: #007aff; color: #ffffff; }\n"
+              "calendar.fluent-cal:selected { background-color: #007aff; color: #ffffff; }\n";
+        GtkCssProvider *p2 = gtk_css_provider_new();
+        gtk_css_provider_load_from_data(p2, accent_css, -1, NULL);
+        gtk_style_context_add_provider_for_screen(
+            gdk_screen_get_default(), GTK_STYLE_PROVIDER(p2),
+            GTK_STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
+        g_object_unref(p2);
+    } else if (env_style && !strcmp(env_style, "expert")) {
+        const char *accent_css =
+            ".notif-pill.active { background: #3584e4; border-color: #3584e4; color: #ffffff; }\n"
+            "calendar.fluent-cal:selected { background-color: #3584e4; color: #ffffff; }\n";
+        GtkCssProvider *p2 = gtk_css_provider_new();
+        gtk_css_provider_load_from_data(p2, accent_css, -1, NULL);
+        gtk_style_context_add_provider_for_screen(
+            gdk_screen_get_default(), GTK_STYLE_PROVIDER(p2),
+            GTK_STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
+        g_object_unref(p2);
+    }
 
     GtkWidget *win = gtk_window_new(GTK_WINDOW_TOPLEVEL);
     gtk_window_set_title(GTK_WINDOW(win), fr ? "Notifications et calendrier" : "Notifications and Calendar");
@@ -415,7 +444,8 @@ static int mode_notifications(int fr, int sombre) {
     g_signal_connect(win, "map-event", G_CALLBACK(sur_map), NULL);
 
     gtk_widget_show_all(win);
-    placer_bas_droite(win);
+    placer_coin_droite(win);
+    gtk_window_present(GTK_WINDOW(win));
     gtk_main();
     return 0;
 }
@@ -607,7 +637,8 @@ int main(int argc, char **argv) {
     g_signal_connect(win, "map-event", G_CALLBACK(sur_map), NULL);
 
     gtk_widget_show_all(win);
-    placer_bas_droite(win);
+    placer_coin_droite(win);
+    gtk_window_present(GTK_WINDOW(win));
     gtk_main();
     return 0;
 }

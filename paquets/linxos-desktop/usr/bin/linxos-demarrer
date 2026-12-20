@@ -24,11 +24,12 @@ done
 
 # Un second appui sans sous-mode referme simplement le menu ouvert.
 if [ -z "$MODE" ]; then
-  if pkill -u "$(id -u)" -x linxos-menu 2>/dev/null || pkill -u "$(id -u)" -x rofi 2>/dev/null; then
+  if pkill -u "$(id -u)" -x linxos-menu 2>/dev/null || pkill -u "$(id -u)" -x linxos-winx 2>/dev/null || pkill -u "$(id -u)" -x rofi 2>/dev/null; then
     exit 0
   fi
 else
   pkill -u "$(id -u)" -x linxos-menu 2>/dev/null || true
+  pkill -u "$(id -u)" -x linxos-winx 2>/dev/null || true
   pkill -u "$(id -u)" -x rofi 2>/dev/null || true
 fi
 
@@ -41,7 +42,11 @@ NOM=${NOM//\"/}
 AVATAR=""
 for f in "/var/lib/AccountsService/icons/$USER" "$HOME/.face"; do [ -r "$f" ] && { AVATAR=$f; break; }; done
 
-# Mode natif C/GTK3 Fluent (zéro coin noir, calcul en direct, Récents locaux)
+# Mode natif C/GTK3 Fluent (zéro coin noir, calcul en direct, Récents locaux, écran Ctrl+Alt+Suppr)
+if [ "$FORCE_ROFI" = 0 ] && [ "$MODE" = --securite ] && [ -x /usr/libexec/linxos/linxos-winx ]; then
+  exec env LINXOS_MENU_NOM="$NOM" LINXOS_MENU_AVATAR="$AVATAR" \
+    /usr/libexec/linxos/linxos-winx --securite
+fi
 if [ "$FORCE_ROFI" = 0 ] && [ "$MODE" != --securite ] && [ -x /usr/libexec/linxos/linxos-menu ]; then
   SOMBRE_FLAG=0
   [ "$VAR" = sombre ] && SOMBRE_FLAG=1

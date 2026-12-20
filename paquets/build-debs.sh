@@ -103,6 +103,12 @@ PNGRGB
       # Presse-papiers & Émojis unifiés natifs (C + GTK3, épingles RAM + 120+ émojis/symboles, zéro coin noir)
       gcc -Os -s -Wall -Wno-deprecated-declarations -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-clip" \
         "$ROOT/paquets/sources/linxos-clip-ui.c" $(pkg-config --cflags --libs gtk+-3.0)
+      # Menu rapide Win+X & Écran de sécurité Ctrl+Alt+Suppr Windows 11 natifs (C + GTK3, zéro coin noir)
+      gcc -Os -s -Wall -Wno-deprecated-declarations -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-winx" \
+        "$ROOT/paquets/sources/linxos-winx-ui.c" $(pkg-config --cflags --libs gtk+-3.0) -lm
+      # Fenêtre « À propos de Lynx OS » native (C + GTK3, style macOS Tahoe / Fluent / Expert, zéro coin noir)
+      gcc -Os -s -Wall -Wno-deprecated-declarations -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-apropos" \
+        "$ROOT/paquets/sources/linxos-apropos-ui.c" $(pkg-config --cflags --libs gtk+-3.0)
       # Enveloppe d'arrêt rapide pour tumblerd (libc seule, libère la RAM après 20 s d'inactivité)
       gcc -Os -s -Wall -Wl,--as-needed -o "$d/usr/libexec/linxos/linxos-tumblerd" \
         "$ROOT/paquets/sources/linxos-tumblerd.c"

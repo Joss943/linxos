@@ -1,16 +1,23 @@
 #!/bin/bash
-# Lynx OS : Centre de notifications et calendrier à la demande (Win+N sous Windows 11).
-# Sous Windows 11 : panneau natif C/GTK3 Fluent (linxos-rapide --notifications, 0 Kio au repos)
-# avec cartes de notifications, Ne pas déranger, Tout effacer et calendrier mensuel interactif.
-# Repli Rofi (--rofi ou autres interfaces). Zéro processus permanent.
+# Lynx OS : Centre de notifications et calendrier à la demande (Win+N / barre supérieure).
+# Panneau natif C/GTK3 (linxos-rapide --notifications, 0 Kio au repos, zéro coin noir)
+# sur Windows 11, macOS Tahoe et Expert : cartes de notifications, Ne pas déranger,
+# Tout effacer et calendrier mensuel interactif. Repli Rofi conservé via --rofi.
 set -u
+FORCE_ROFI=0
+for arg in "$@"; do
+  case "$arg" in
+    --help|-h)
+      echo "linxos-notifications [--rofi] : centre de notifications et calendrier natif C/GTK3"
+      exit 0 ;;
+    --rofi) FORCE_ROFI=1 ;;
+  esac
+done
 pkill -u "$(id -u)" -x rofi 2>/dev/null && exit 0
 pkill -u "$(id -u)" -x linxos-rapide 2>/dev/null && exit 0
-CONF="$HOME/.config/linxos"
+CONF="${HOME:-/tmp}/.config/linxos"
 I=$(cat "$CONF/interface" 2>/dev/null || echo windows)
 VAR=$(cat "$CONF/variante-appliquee" 2>/dev/null || echo clair)
-FORCE_ROFI=0
-[ "${1:-}" = --rofi ] && FORCE_ROFI=1
 dnd=0
 if [ -f "$CONF/ne-pas-deranger" ] || [ "$(xfconf-query -c xfce4-notifyd -p /do-not-disturb 2>/dev/null)" = true ]; then
   dnd=1
@@ -52,17 +59,21 @@ except Exception:
   fi
 }
 
-# Panneau natif Windows 11 C/GTK3 (notifications + calendrier Fluent, zéro coin noir)
-if [ "$FORCE_ROFI" = 0 ] && [ "$I" = windows ] && [ -x /usr/libexec/linxos/linxos-rapide ]; then
+# Panneau natif C/GTK3 (notifications + calendrier, zéro coin noir) sur Windows 11, macOS Tahoe et Expert
+if [ "$FORCE_ROFI" = 0 ] && [ "$I" != lite ] && [ -x /usr/libexec/linxos/linxos-rapide ]; then
   TMP_N=$(mktemp)
   trap 'rm -f "$TMP_N"' EXIT
   extraire_tsv > "$TMP_N"
   DATE_LBL=$(date '+%A %d %B %Y' | awk '{print toupper(substr($0,1,1)) substr($0,2)}')
-  SOMBRE_BIT=$([ "$VAR" = sombre ] && echo 1 || echo 0)
+  SOMBRE_BIT=0
+  [ "$VAR" = sombre ] || [ "$I" = expert ] && SOMBRE_BIT=1
+  HAUT_BIT=$([ "$I" = windows ] && echo 0 || echo 1)
   act=$(LINXOS_RAPIDE_SOMBRE="$SOMBRE_BIT" \
         LINXOS_NOTIF_DND="$dnd" \
         LINXOS_NOTIF_DATE="$DATE_LBL" \
         LINXOS_NOTIF_FILE="$TMP_N" \
+        LINXOS_NOTIF_HAUT="$HAUT_BIT" \
+        LINXOS_NOTIF_STYLE="$I" \
         /usr/libexec/linxos/linxos-rapide --notifications)
   rm -f "$TMP_N"
   case "$act" in

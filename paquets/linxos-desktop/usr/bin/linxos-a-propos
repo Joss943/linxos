@@ -1,5 +1,22 @@
 #!/bin/sh
-# Lynx OS : « À propos de Lynx OS » (menu du logo, interface macOS)
+# Lynx OS : « À propos de Lynx OS » (menu du logo macOS, Windows, Expert, Lite)
+# Par défaut : carte native C/GTK3 (linxos-apropos, zéro coin noir, 0 Kio au repos).
+# Repli Zenity conservé via --zenity.
+FORCE_ZENITY=0
+for arg in "$@"; do
+  case "$arg" in
+    --help|-h)
+      echo "linxos-a-propos [--zenity] : fenêtre À propos de Lynx OS (natif C/GTK3)"
+      exit 0 ;;
+    --zenity) FORCE_ZENITY=1 ;;
+  esac
+done
+
+if [ "$FORCE_ZENITY" = 0 ] && [ -x /usr/libexec/linxos/linxos-apropos ]; then
+  pkill -u "$(id -u)" -x linxos-apropos 2>/dev/null || true
+  exec /usr/libexec/linxos/linxos-apropos
+fi
+
 . /etc/os-release 2>/dev/null
 cpu=$(grep -m1 "model name" /proc/cpuinfo | cut -d: -f2- | sed 's/^ *//')
 ram=$(awk '/^MemTotal/{printf "%.1f Go", $2/1048576}' /proc/meminfo)
