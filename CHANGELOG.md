@@ -1,8 +1,17 @@
 # Notes de version
 
-## En cours sur `review` (Vague 8, `21b0f1e`) · 20 décembre 2026
+## En cours sur `review` (Vagues 8 & 9, `a8df4ed`) · 20 décembre 2026
 
-### Durcissement complet post-audit (`AUD-01`..`AUD-12`), Palette Expert native, `linxos-tumblerd` et rollback LUKS2 (0 Kio repos, +0 octet ISO)
+### Presse-papiers & Émojis unifiés (`linxos-clip`), menu Logo macOS clair givré, icônes symboliques & Windows 11 < 100 Mio — Vague 9 (0 Kio repos, +0 octet ISO)
+
+- **10ᵉ surface native C/GTK3 unifiée — Presse-papiers & Émojis (`linxos-clip`, `Win+V` & `Win+.`, 9–13 Mo PSS ouvert, 0 Kio repos, zéro coin noir)** : remplace les deux menus Rofi (`linxos-presse-papiers`, `linxos-emojis`) et le fork `python3 -c` par une carte flottante de largeur stricte `432 px` adaptée aux 4 interfaces (Fluent clair/sombre Windows 11, verre givré macOS Tahoe avec titre **`Presse-papiers`** dans la barre globale, Qogir-Dark Expert) : onglet *Presse-papiers* avec recherche, **épingles en RAM uniquement (`★`)**, suppression unitaire (`×`), activation 1 clic de `linxos-clipd` + onglet *Émojis & Symboles* (119 entrées classées en 6 catégories), repli `--rofi` conservé.
+- **Fidélité macOS Tahoe & Windows 11 + records RAM** :
+  - **Menu Logo macOS clair givré (`6c-macos-menu-logo.png`)** : `dark-mode=false` en variante `macos:clair` (les menus déroulants héritent nativement de `MacTahoe-Light` clair givré avec survol `#007aff` tandis que la barre transparente reste blanche et lisible) → **−2,7 Mio PSS sur macOS Tahoe (`117,5 Mio` Xvfb, −11,1 % vs bêta 1 ; record QEMU `225,9 Mio` PSS graphique)**.
+  - **3 icônes symboliques natives 16×16** : interrupteurs doubles du Centre de contrôle macOS (`linxos-controle-symbolic`), curseurs Réglages rapides Fluent (`linxos-rapide-symbolic`) et cloche Notifications Fluent (`linxos-notifs-symbolic`), plus pré-rendu PNG 24/48 px du logo Démarrer et précompilation dconf `00-linxos` + garde `mousepad_theme()`.
+  - **`Centre Expert` poli (`900×720`)** : marges affinées sans troncature et raccourcis directs SSID Wi-Fi, Palette Expert, Presse-papiers & Émojis et synchronisation OpenPGP AES-256.
+- **Validations Vague 9 (`50652552145`, `50652575045`, `50655215275`)** : **Windows 11 sous les 100 Mio au repos (`99,8 Mio`, −21,5 %)**, **macOS Tahoe `117,5 Mio` (−11,1 %)**, Expert `99,3 Mio`, Lite `74,1 Mio` (intacte) ; **records QEMU PSS graphique** UEFI 4 Gio **`222,3 Mio`**, BIOS 1 Gio **`413 Mio / 0 swap`** (`222,3 Mio` PSS), BIOS 384 Mio **`154 Mio` connexion / `203 Mio` session (`31 Mio` swap record)**, macOS chiffré LUKS2 **`525 Mio / 0 swap`** (**`225,9 Mio` PSS / `282 Mo` prog.**), double rollback Btrfs (clair + LUKS2) 100 % vert ; ISO inchangée à **`2 059 567 104` octets** (**1,918 Gio**).
+
+### Durcissement complet post-audit (`AUD-01`..`AUD-12`), Palette Expert native, `linxos-tumblerd` et rollback LUKS2 — Vague 8 (0 Kio repos, +0 octet ISO)
 
 - **Fiabilité système & matériel (`AUD-01`..`AUD-04`, `AUD-12`)** :
   - Reconstruction fiable du menu GRUB après restauration Btrfs via `systemd-run --no-block --collect --unit=linxos-grub-maj --on-active=10s` (`linxos-demarrage`), supprimant le marqueur uniquement après succès (`LYNX_GRUB_REFAIT_OK` prouvé en QEMU).

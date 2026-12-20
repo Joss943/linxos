@@ -447,3 +447,46 @@ Mesures des **9 surfaces natives C/GTK3** à la demande (`50632887445`, **toutes
 | macOS chiffré 3 Gio — Connexion | **456** / 2 520 | 0 | 53 635 | **193 892** | **241** | 42,668 s *(userspace **2,922 s**, saisie incluse)* |
 | macOS chiffré 3 Gio — Session | **527** / 2 448 | **0** | 57 129 | **234 382** *(record, 228,9 Mio)* | **284** | — |
 
+## Vague 9 — Presse-papiers & Émojis unifiés (`linxos-clip`), menu Logo macOS clair givré, icônes symboliques et Windows 11 < 100 Mio (`a8df4ed`)
+
+Validations complètes sur `sprint-v9` (fusionnée dans `review`) :
+- **Aperçu Xvfb des quatre profils** : [`50652552145`](https://github.com/Joss943/linxos/actions/runs/50652552145) (16 min 45 s, vert) — **10 surfaces natives C/GTK3 à 0 Kio au repos et zéro coin noir**, complétées par **`linxos-clip` (`Win+V` Presse-papiers 9 Mo PSS & `Win+.` Émojis/Symboles 432 px 13 Mo PSS, captures `5w`, `5x`, `6p`)**, **menu Logo macOS clair givré (`6c-macos-menu-logo.png`, `dark-mode=false` en mode clair, −2,7 Mio PSS sur macOS Tahoe)**, **3 icônes symboliques natives 16×16** (`linxos-controle-symbolic`, `linxos-rapide-symbolic`, `linxos-notifs-symbolic`), pré-rendu PNG 24/48 px du logo Démarrer, `color-scheme='classic'` précompilé dans `00-linxos` + garde `mousepad_theme()`, et finition `Centre Expert` (`900×720`, zéro troncature). **Windows 11 franchit la barre des `< 100 Mio` au repos (`99,8 Mio`, −21,5 % vs bêta 1) et macOS Tahoe chute à `117,5 Mio` (−11,1 %).**
+- **Construction ISO `zstd` niveau 19 + `.torrent`** : [`50652575045`](https://github.com/Joss943/linxos/actions/runs/50652575045) (23 min 16 s, vert) — **`2 059 567 104` octets** (1 005 648 secteurs, **1,918 Gio**, **+0 octet** sur 7 vagues consécutives). SHA-256 ISO `aac331403e1ea748c16650d2db0f64a1ba23f1e4bc4f8f2262eeb2f866339261`, `.torrent` SHA-256 `d4d9476f4fb1a62b642437e1f64571a135201c820826477e3053a351d90ad8f7`, `btih=6db709f8a4cbe0cf5448b7aa3a824a371dc84cd5` (983 pièces de 2 Mio).
+- **Batterie QEMU complète + double rollback Btrfs (clair & chiffré LUKS2)** : [`50655215275`](https://github.com/Joss943/linxos/actions/runs/50655215275) (26 min 47 s, vert, **zéro avertissement même à 384 Mio**) — installation graphique **92 s**, chiffrée **59 s**, **nouveaux records absolus de PSS graphique** sur Windows UEFI 4 Gio (**`222,3 Mio`** / `275 Mo` prog.), Windows BIOS 1 Gio (**`413 Mio / 0 swap`**, **`222,3 Mio`** PSS / `275 Mo` prog.), Windows BIOS 384 Mio (**`154 Mio`** connexion / **`95,3 Mio`** PSS / **`128 Mo`** prog. et session ouverte **`203 Mio / 31 swap`** record), et **macOS chiffré LUKS2 3 Gio (`525 Mio / 0 swap`, PSS graphique record `225,9 Mio` −3,0 Mio vs V8 / `282 Mo` prog.)**, double rollback Btrfs (clair + LUKS2) + `LYNX_GRUB_REFAIT_OK` + `diagnostic.sh` 100 % verts.
+
+### Sessions Xvfb au repos (hors Xvfb, `50652552145`)
+
+| Interface | 0.5.0-beta.1 (`49423962575`) | Vague 8 (`50632887445`) | Vague 9 (`50652552145`) | Avec Xvfb | Écart vs bêta 1 |
+|---|---:|---:|---:|---:|---:|
+| Expert | 106 076 Kio (103,6 Mio) | 101 427 Kio (99,0 Mio) | **101 637 Kio (99,3 Mio)** *(98,5 sur `50646907369`)* | 193 819 Kio | **−4,3 Mio (−4,2 %)** |
+| Windows 11 *(15 proc., `linxos-tumblerd`)* | 130 281 Kio (127,2 Mio) | 102 715 Kio (100,3 Mio) | **102 214 Kio (99,8 Mio)** *(record, < 100 Mio)* | 195 140 Kio | **−27,4 Mio (−21,5 %)** |
+| macOS Tahoe *(`dark-mode=false` clair)* | 135 393 Kio (132,2 Mio) | 122 961 Kio (120,1 Mio) | **120 359 Kio (117,5 Mio)** *(record, 117,4 sur `50644503199`)* | 213 124 Kio | **−14,7 Mio (−11,1 %)** |
+| Lite *(identité intacte)* | 79 564 Kio (77,7 Mio) | 75 820 Kio (74,0 Mio) | **75 843 Kio (74,1 Mio)** *(73,7 sur `50646907369`)* | 144 185 Kio | **−3,6 Mio (−4,6 %)** |
+
+Mesures des **10 surfaces natives C/GTK3** à la demande (`50652552145`, **toutes à 0 Kio au repos et zéro coin noir**) :
+- `linxos-snap` (Snap Layouts visuels 6 schémas + Assistant d’ancrage) : **8 Mo PSS** ouvert.
+- `linxos-clip` (**Presse-papiers & Émojis unifiés `432 px`, nouveau Vague 9**) : **9 Mo PSS** (Presse-papiers) / **13 Mo PSS** (Émojis & Symboles).
+- `linxos-vue --windows` (Vue des tâches Windows 11) : **10 Mo PSS** ouvert.
+- `linxos-vue --macos` (Mission Control macOS Tahoe) : **11 Mo PSS** ouvert.
+- `linxos-pal` (Palette de commandes Expert `740×548`) : **12 Mo PSS** ouvert.
+- `linxos-rapide` (Réglages rapides `440 px` & Notifications + Calendrier `404 px`) : **12 Mo PSS** ouvert.
+- `linxos-look` (Quick Look unifié 4 interfaces : image & texte) : **13–14 Mo PSS** ouvert.
+- `linxos-spot` (Spotlight macOS + aperçu latéral en direct `700 px`) : **14 Mo PSS** ouvert.
+- `linxos-grille` (Launchpad macOS & Activités Expert) : **15 Mo PSS** ouvert.
+- `linxos-menu` (Menu Démarrer Windows 11 `670 px`) : **15 Mo PSS** ouvert.
+- `linxos-taches` (Gestionnaire des tâches / Moniteur d’activité) : **15–16 Mo PSS** ouvert.
+- `linxos-coins` (opt-in) : **351 Kio PSS** ; `linxos-clipd` (opt-in) : **340 Kio PSS** ; `linxos-notifyd` : **0 Kio repos / 3 756 Kio actif** ; `rust-glass` (Vulkan logiciel) : **147 Mo PSS** ; `greeter` : **66–67 Mo PSS**.
+
+### Système installé dans QEMU (`50655215275` sur ISO `50652575045`, commit `a8df4ed`)
+
+| VM et état | RAM utilisée / disponible (Mio) | Échange (Mio) | PSS socle (Kio) | PSS graphique (Kio) | Total programmes (Mio) | Démarrage |
+|---|---:|---:|---:|---:|---:|---:|
+| Windows UEFI 4 Gio — Connexion | **547** / 3 367 | 0 | 52 978 | **139 352** | **187** | 5,396 s *(record 4,853 s V4 / 4,956 s V8)* |
+| Windows UEFI 4 Gio — Session *(picom actif)* | **637** / 3 278 | **0** | 54 762 | **227 598** *(record, 222,3 Mio)* | **275** *(co-record)* | — |
+| Windows BIOS 1 Gio — Connexion | **337** / 629 | 0 | 52 745 | **139 389** | **187** | 5,473 s *(record 4,413 s V8)* |
+| Windows BIOS 1 Gio — Session *(picom actif)* | **413** / 553 *(co-record)* | **0** | 54 488 | **227 605** *(record, 222,3 Mio)* | **275** *(record)* | — |
+| Windows BIOS 384 Mio — Connexion | **154** / 183 *(record)* | 20 | 33 545 | **97 597** *(record, 95,3 Mio)* | **128** *(record)* | 5,537 s *(record 4,777 s V4)* |
+| Windows BIOS 384 Mio — Session *(ouverte OK)* | **203** / 133 | **31** *(record bas swap)* | 17 142 | **131 949** | **145** | — |
+| macOS chiffré 3 Gio — Connexion | **494** / 2 483 | 0 | 55 835 | **226 142** | **275** | 46,935 s *(saisie incluse)* |
+| macOS chiffré 3 Gio — Session | **525** / 2 453 | **0** | 57 613 | **231 299** *(record, 225,9 Mio)* | **282** *(record)* | — |
+
