@@ -2,7 +2,7 @@
 
 # Lynx OS
 
-> **Lynx OS — branche `review` (Vague 9 validée sur `a8df4ed`, dernière préversion publiée : [`0.5.0-beta.4`](https://github.com/Joss943/linxos/releases/tag/0.5.0-beta.4) · [site officiel](https://joss943.github.io/linxos/)).** Les [quatre profils (`50652552145`)](https://github.com/Joss943/linxos/actions/runs/50652552145) et l’[installation complète avec double restauration Btrfs — disque normal et chiffré LUKS2 (`50655215275`)](https://github.com/Joss943/linxos/actions/runs/50655215275) ont passé **100 % des tests** (**10 surfaces natives C/GTK3 sans coin noir** : Menu Démarrer, Réglages rapides, Notifications + Calendrier, Snap Layouts visuels, Vue des tâches, Spotlight + aperçu, Mission Control, Launchpad / Applications & Activités, Quick Look unifié, Palette Expert native et **Presse-papiers & Émojis unifiés `Win+V`/`Win+.`** — **Windows 11 sous les 100 Mio au repos (`99,8 Mio`)**, **macOS Tahoe `117,5 Mio`**, **12/12 correctifs d’audit**). Sauvegarde tes fichiers avant toute installation.
+> **Lynx OS — branche `review` (Vague 10 validée sur `92024e2`, dernière préversion publiée : [`0.5.0-beta.4`](https://github.com/Joss943/linxos/releases/tag/0.5.0-beta.4) · [site officiel](https://joss943.github.io/linxos/)).** Les [quatre profils (`50663224240`)](https://github.com/Joss943/linxos/actions/runs/50663224240) et l’[installation complète avec double restauration Btrfs — disque normal et chiffré LUKS2 (`50665907541`)](https://github.com/Joss943/linxos/actions/runs/50665907541) ont passé **100 % des tests** (**12 surfaces natives C/GTK3 sans coin noir** : Menu Démarrer, Réglages rapides, Notifications + Calendrier unifiés Windows/macOS/Expert, Snap Layouts visuels, Vue des tâches, Spotlight + aperçu, Mission Control, Launchpad / Applications & Activités, Quick Look unifié, Palette Expert, Presse-papiers & Émojis unifiés, **Menu rapide `Win+X` + Écran sécurité `Ctrl+Alt+Suppr`** et **À propos de Lynx OS** — **Expert `99,0 Mio`**, **Windows 11 `99,6–100,7 Mio`**, **Windows UEFI 4 Gio `626 Mio`**, **install graphique `89 s`**). Sauvegarde tes fichiers avant toute installation.
 >
 > **Anciennes installations.** Les journaux d’installation produits avec le traçage Bash actif peuvent contenir le mot de passe du compte et la phrase de chiffrement. Ne partage pas `/var/log/linxos-installation.log`. [Détails et précautions](docs/journal-installation.md).
 
@@ -38,6 +38,10 @@ police **Inter**, icônes propres à chaque profil, effets modernes (picom) qui 
 
 ## Nouveautés du sprint
 
+- **Nouveautés Vague 10 — `Win+X` & `Ctrl+Alt+Suppr` natifs (`linxos-winx`), *À propos de Lynx OS* natif (`linxos-apropos`) et Notifications unifiées (12 surfaces C/GTK3, 0 Kio repos, +0 octet ISO)** :
+  - **11ᵉ surface native C/GTK3 — Menu rapide `Win+X` & Écran de sécurité `Ctrl+Alt+Suppr` (`linxos-winx`, 13 Mo PSS ouvert, 0 Kio repos, zéro coin noir)** : remplace les **deux derniers dialogues Rofi de Windows 11** — menu rapide `356 px` à icônes symboliques, groupes logiques Windows 11, rappels de raccourcis (`Win+I/E/S/N/A/R`) et barre Session 4 boutons (*Verrouiller*, *Déconnexion*, *Redémarrer*, *Arrêter*), sans défilement ni coins noirs ; écran plein `Ctrl+Alt+Suppr` à dégradé radial bleu Fluent, avatar + nom utilisateur et pilules d’action avec icônes (repli `--rofi` préservé).
+  - **12ᵉ surface native C/GTK3 — *À propos de Lynx OS* (`linxos-apropos`, `412 px`, 12 Mo PSS ouvert, 0 Kio repos, zéro coin noir)** : remplace Zenity par une carte façon *À propos de ce Mac* adaptée aux 4 interfaces (feux macOS avec point rouge actif et barre globale **`À propos`**, ou style Fluent/Qogir), fiche matérielle pure C (ordinateur, processeur, RAM + zram, stockage, instantanés Btrfs, noyau, interface) et boutons *Mises à jour…*, *Plus d’infos…* et *Copier la fiche* (anonymisée, sans nom d’hôte ni IP).
+  - **Centre de notifications + Calendrier natif étendu à macOS Tahoe et Expert (`linxos-rapide --notifications`, 12 Mo PSS, 0 Kio repos)** : ancrage haut-droite sous la barre supérieure (`LINXOS_NOTIF_HAUT=1`), accents `#007aff`/`#0a84ff` (macOS, barre globale **`Notifications`**) et `#3584e4` (Expert), zéro coin noir → **records Vague 10** : **Expert `99,0 Mio`** (`101 426 Kio`), **Windows 11 `99,6–100,7 Mio`**, **QEMU Windows UEFI 4 Gio `626 Mio / 0 swap`**, **installation graphique `89 s` (−26,4 %)**, **double rollback Btrfs + LUKS2 100 % vert**.
 - **Nouveautés Vague 9 — Presse-papiers & Émojis unifiés (`linxos-clip`), menu Logo macOS clair givré, icônes symboliques & Windows 11 < 100 Mio (0 Kio repos, +0 octet ISO)** :
   - **10ᵉ surface native C/GTK3 unifiée (`linxos-clip`, `Win+V` & `Win+.`)** : **9 Mo PSS** (Presse-papiers) / **13 Mo PSS** (Émojis & Symboles), largeur fixe **`432 px`**, **0 Kio repos**, **zéro coin noir**, adaptée aux 4 interfaces (Fluent clair/sombre Windows 11, verre givré macOS Tahoe avec barre globale **`Presse-papiers`**, Qogir-Dark Expert), avec **épingles en RAM uniquement (`★`)**, suppression unitaire (`×`), activation 1 clic de `linxos-clipd` et 119 émojis/symboles classés en 6 catégories (repli `--rofi` préservé).
   - **Fidélité macOS Tahoe & Windows 11 + records RAM** : **menu Logo macOS clair givré (`6c-macos-menu-logo.png`, `dark-mode=false` en mode clair, −2,7 Mio PSS)**, **3 icônes symboliques natives 16×16** (`linxos-controle-symbolic`, `linxos-rapide-symbolic`, `linxos-notifs-symbolic`), pré-rendu PNG 24/48 px du logo Démarrer, `Centre Expert` poli (`900×720`) → **Windows 11 franchit le cap des `< 100 Mio` (`99,8 Mio`, −21,5 %)**, **macOS Tahoe tombe à `117,5 Mio` (−11,1 %)** et **records QEMU PSS graphique** (`222,3 Mio` UEFI 4G / BIOS 1G `413 Mio`, `225,9 Mio` macOS LUKS2 3G, `154 Mio` connexion / `203 Mio` session 31 swap sur BIOS 384M).
@@ -72,13 +76,13 @@ police **Inter**, icônes propres à chaque profil, effets modernes (picom) qui 
 
 ## Captures des quatre interfaces
 
-Clique sur une capture pour l’ouvrir en pleine résolution. Les consommations à côté des noms correspondent aux sessions au repos sous Xvfb (run [`50652552145`](https://github.com/Joss943/linxos/actions/runs/50652552145)), avant l’ouverture des menus et des fenêtres.
+Clique sur une capture pour l’ouvrir en pleine résolution. Les consommations à côté des noms correspondent aux sessions au repos sous Xvfb (run [`50663224240`](https://github.com/Joss943/linxos/actions/runs/50663224240)), avant l’ouverture des menus et des fenêtres.
 
-| Expert · 99,3 Mio | Windows 11 · 99,8 Mio (< 100 Mio) |
+| Expert · 99,0 Mio | Windows 11 · 99,6–100,7 Mio |
 |---|---|
 | [![Palette Expert native C/GTK3 (12 Mo PSS)](web/img/2c-expert-palette.png)](web/img/2c-expert-palette.png) | [![Menu Démarrer natif C/GTK3 avec Brave Origin et ArtCraft](web/img/5-windows-demarrer.png)](web/img/5-windows-demarrer.png) |
-| **macOS Tahoe · 117,5 Mio** | **Lite · 74,1 Mio** |
-| [![Menu Logo Tahoe clair givré et barre blanche](web/img/6c-macos-menu-logo.png)](web/img/6c-macos-menu-logo.png) | [![Bureau Lite avec Thunar](web/img/8-lite-fenetre.png)](web/img/8-lite-fenetre.png) |
+| **macOS Tahoe · 117,5–118,4 Mio** | **Lite · 74,2 Mio** |
+| [![À propos de Lynx OS natif façon macOS Tahoe](web/img/6q-macos-a-propos.png)](web/img/6q-macos-a-propos.png) | [![Bureau Lite avec Thunar](web/img/8-lite-fenetre.png)](web/img/8-lite-fenetre.png) |
 
 <details>
 <summary>Voir les thèmes clairs et sombres, Menu Démarrer natif, Spotlight & couleurs, Notifications + Calendrier, Vue des tâches, Mission Control, dock, palette, réglages et ArtCraft</summary>
@@ -107,6 +111,10 @@ Clique sur une capture pour l’ouvrir en pleine résolution. Les consommations 
 | [![Presse-papiers Fluent natif C/GTK3](web/img/5w-windows-presse-papiers.png)](web/img/5w-windows-presse-papiers.png) | [![Émojis et Symboles Fluent natifs C/GTK3](web/img/5x-windows-emojis.png)](web/img/5x-windows-emojis.png) |
 | **Presse-papiers macOS Tahoe (`Cmd+Maj+V`)** | **Menu Logo macOS Tahoe clair givré** |
 | [![Presse-papiers macOS Tahoe natif C/GTK3](web/img/6p-macos-presse-papiers.png)](web/img/6p-macos-presse-papiers.png) | [![Menu Logo macOS clair givré](web/img/6c-macos-menu-logo.png)](web/img/6c-macos-menu-logo.png) |
+| **Menu rapide Windows 11 (`Win+X` · 13 Mo PSS)** | **Écran de sécurité Windows 11 (`Ctrl+Alt+Suppr` · 13 Mo PSS)** |
+| [![Menu rapide Win+X natif C/GTK3 sans coin noir](web/img/5e-windows-menu-rapide.png)](web/img/5e-windows-menu-rapide.png) | [![Écran de sécurité Ctrl+Alt+Suppr Fluent natif C/GTK3](web/img/5g-windows-ctrl-alt-suppr.png)](web/img/5g-windows-ctrl-alt-suppr.png) |
+| **À propos de Lynx OS natif macOS Tahoe (12 Mo PSS)** | **Notifications + Calendrier macOS Tahoe (12 Mo PSS)** |
+| [![À propos de Lynx OS natif C/GTK3](web/img/6q-macos-a-propos.png)](web/img/6q-macos-a-propos.png) | [![Centre de notifications et Calendrier macOS Tahoe natif C/GTK3](web/img/6r-macos-notifications.png)](web/img/6r-macos-notifications.png) |
 | **Centre Expert** | **Spotlight** |
 | [![Centre Expert](web/img/2d-centre-expert.png)](web/img/2d-centre-expert.png) | [![Spotlight](web/img/6b-macos-spotlight.png)](web/img/6b-macos-spotlight.png) |
 

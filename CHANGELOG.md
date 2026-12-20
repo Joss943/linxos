@@ -1,6 +1,15 @@
 # Notes de version
 
-## En cours sur `review` (Vagues 8 & 9, `a8df4ed`) · 20 décembre 2026
+## En cours sur `review` (Vagues 8, 9 & 10, `92024e2`) · 20 décembre 2026
+
+### Menu rapide `Win+X` & Sécurité `Ctrl+Alt+Suppr` (`linxos-winx`), *À propos* natif (`linxos-apropos`) et Notifications unifiées — Vague 10 (12 surfaces C/GTK3, 0 Kio repos, +0 octet ISO)
+
+- **11ᵉ surface native C/GTK3 — Menu rapide `Win+X` & Écran de sécurité `Ctrl+Alt+Suppr` (`linxos-winx`, 13 Mo PSS ouvert, 0 Kio repos, zéro coin noir)** : remplace les **deux derniers menus Rofi de Windows 11** (`linxos-menu-rapide` et `linxos-demarrer --securite`, repli `--rofi` préservé) :
+  - Mode `--menu` (`Win+X`, largeur `356 px`, capture `5e-windows-menu-rapide.png`) : carte Fluent clair/sombre (`Dark Bloom`) ancrée au-dessus du bouton Démarrer, toutes les 19 actions visibles sans défilement, icônes symboliques 16 px, séparateurs logiques, rappels de raccourcis (`Win+I/E/S/N/A/R`) et barre Session 4 boutons (*Verrouiller*, *Déconnexion*, *Redémarrer*, *Arrêter*).
+  - Mode `--securite` (`Ctrl+Alt+Suppr`, capture `5g-windows-ctrl-alt-suppr.png`) : écran plein à dégradé radial bleu profond Fluent, avatar circulaire + nom utilisateur, 6 pilules d’action avec icônes et chevrons (*Verrouiller*, *Changer d’utilisateur*, *Se déconnecter*, *Gestionnaire des tâches*, *Redémarrer*, *Arrêter*) et bouton *Annuler (Échap)*.
+- **12ᵉ surface native C/GTK3 — *À propos de Lynx OS* (`linxos-apropos`, `412 px`, 12 Mo PSS ouvert, 0 Kio repos, zéro coin noir)** : remplace `zenity` dans `linxos-a-propos` (repli `--zenity` préservé) par une carte façon *À propos de ce Mac* (`6q-macos-a-propos.png`, feux macOS + barre globale **`À propos`** via `linxos-apropos.desktop`) adaptée aux 4 interfaces, lecture matérielle 100 % pure C (ordinateur, processeur, RAM + zram, stockage, instantanés Btrfs, noyau, interface) et boutons *Mises à jour…*, *Plus d’infos…* et *Copier la fiche* (anonymisée, sans nom d’hôte ni IP).
+- **Centre de notifications + Calendrier natif unifié sur macOS Tahoe et Expert (`linxos-rapide --notifications`, 12 Mo PSS, 0 Kio repos)** : ancrage haut-droite sous la barre supérieure (`LINXOS_NOTIF_HAUT=1`), accents Apple `#007aff`/`#0a84ff` (`6r-macos-notifications.png`, barre globale **`Notifications`** via `linxos-rapide.desktop`) et Qogir-Dark `#3584e4` sur Expert, zéro coin noir.
+- **Validations Vague 10 (`50663224240`, `50663229422`, `50665907541`)** : **Expert `99,0 Mio`** (`101 426 Kio`), **Windows 11 `100,7 Mio`** (`99,6 Mio` sur `50660333016`), macOS Tahoe `118,4 Mio` (`117,7 Mio` sur `50660333016`), Lite `74,2 Mio` (intacte) ; **QEMU record install graphique `89 s` (−26,4 %)**, chiffrée `69 s`, **record mémoire Windows UEFI 4 Gio `626 Mio / 0 swap` (−53 Mio vs bêta 1, PSS graphique `222,5 Mio`)**, BIOS 1 Gio `413 Mio / 0 swap`, **macOS chiffré LUKS2 `525 Mio / 0 swap` / PSS record `225,7 Mio`**, double rollback Btrfs (clair + LUKS2) + `LYNX_GRUB_REFAIT_OK` + `diagnostic.sh` 100 % verts ; ISO inchangée à **`2 059 567 104` octets** (**1,918 Gio**, SHA-256 `7385c80125dcab44458675e0f4cc317e35eb8b8278099837341aabcfb882fcb0`).
 
 ### Presse-papiers & Émojis unifiés (`linxos-clip`), menu Logo macOS clair givré, icônes symboliques & Windows 11 < 100 Mio — Vague 9 (0 Kio repos, +0 octet ISO)
 

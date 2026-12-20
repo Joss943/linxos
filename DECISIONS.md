@@ -182,4 +182,16 @@ Le profil Lite utilise déjà le fond Lynx. Son script reste identique. Pour ret
   - *Choix* : créer 3 icônes symboliques 16×16 (`linxos-controle-symbolic.svg` interrupteurs doubles macOS, `linxos-rapide-symbolic.svg` curseurs Fluent Windows 11, `linxos-notifs-symbolic.svg` cloche Fluent), pré-rendre `linxos-logo.png` en 24×24 et 48×48 dans `hicolor`, pré-compiler `color-scheme='classic'` dans `/etc/dconf/db/local.d/00-linxos` avec garde `mousepad_theme()` (n’appelle `gsettings set` que si la valeur diffère), et affiner `linxos-centre-expert` (`900×720`, marges compactes sans coupure en bas de fenêtre + actions SSID/Palette/Presse-papiers).
   - *Résultat* : **Windows 11 passe officiellement sous les 100 Mio au repos (`99,8 Mio`, −21,5 % vs bêta 1)** dans `50652552145`, et **macOS Tahoe descend à `117,5 Mio` (−11,1 %)**, à **+0 octet ISO** (`2 059 567 104` octets).
 
+### Vague 10 — `Win+X` & `Ctrl+Alt+Suppr` natifs (`linxos-winx`), *À propos de Lynx OS* natif (`linxos-apropos`) et Notifications unifiées (`sprint-v10`)
+
+- **11ᵉ surface native C/GTK3 : `linxos-winx` (Menu rapide `Win+X` + Écran de sécurité `Ctrl+Alt+Suppr`)** :
+  - *Choix* : éliminer les deux derniers dialogues Rofi de Windows 11 (`linxos-menu-rapide`, qui présentait des coins carrés noirs et coupait le bas de la liste, et `linxos-demarrer --securite`, simple liste sans icônes) par un unique binaire C/GTK3 `/usr/libexec/linxos/linxos-winx` (`paquets/sources/linxos-winx-ui.c`, 11 car. ≤ 15, **13 Mo PSS** ouvert, **0 Kio repos**, **zéro coin noir**, repli `--rofi` préservé).
+  - *Détails* : `--menu` (`356 px`) affiche les 19 actions sans défilement (icônes symboliques 16 px, séparateurs logiques, raccourcis à droite, pied Session 4 boutons *Verrouiller / Déconnexion / Redémarrer / Arrêter*, synchronisé clair & `Dark Bloom`) ; `--securite` peint un dégradé radial bleu Fluent plein écran en Cairo avec avatar + nom utilisateur et pilules d’action avec icônes.
+- **12ᵉ surface native C/GTK3 : `linxos-apropos` (*À propos de Lynx OS*)** :
+  - *Choix* : remplacer la boîte `zenity --info` de `linxos-a-propos` par `/usr/libexec/linxos/linxos-apropos` (`paquets/sources/linxos-apropos-ui.c`, 14 car. ≤ 15, **12 Mo PSS** ouvert, `412 px`, **0 Kio repos**, **zéro coin noir**, repli `--zenity` préservé, `linxos-apropos.desktop` affichant `À propos` dans la barre globale macOS).
+  - *Raison* : lecture matérielle 100 % pure C (`/proc`, `/sys`, `statvfs`, `uname`) sans fork externe, esthétique *À propos de ce Mac* (point rouge actif + 2 points désactivés sur macOS Tahoe, adapté Fluent/Expert/Lite), version explicite `0.5 bêta` (évite d’afficher le `VERSION_ID=13` de la base Debian) et bouton *Copier la fiche* (résumé anonymisé sans nom d’hôte, utilisateur ni IP).
+- **Centre de notifications + Calendrier natif unifié sur macOS Tahoe et Expert** :
+  - *Choix* : étendre `linxos-rapide --notifications` avec `LINXOS_NOTIF_HAUT=1` (ancrage haut-droite sous la barre supérieure) et `LINXOS_NOTIF_STYLE=macos|expert` (accents `#007aff`/`#0a84ff` ou `#3584e4`, `linxos-rapide.desktop` affichant `Notifications` dans la barre globale macOS), retirant Rofi des notifications sur les 3 profils principaux sans ajouter aucun binaire supplémentaire (**12 Mo PSS**, 0 Kio repos, +0 octet ISO).
+
+
 

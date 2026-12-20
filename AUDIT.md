@@ -490,3 +490,47 @@ Mesures des **10 surfaces natives C/GTK3** à la demande (`50652552145`, **toute
 | macOS chiffré 3 Gio — Connexion | **494** / 2 483 | 0 | 55 835 | **226 142** | **275** | 46,935 s *(saisie incluse)* |
 | macOS chiffré 3 Gio — Session | **525** / 2 453 | **0** | 57 613 | **231 299** *(record, 225,9 Mio)* | **282** *(record)* | — |
 
+## Vague 10 — `Win+X` & `Ctrl+Alt+Suppr` natifs (`linxos-winx`), *À propos* natif (`linxos-apropos`) et Notifications unifiées (`92024e2`)
+
+Validations complètes sur `sprint-v10` (fusionnée dans `review`) :
+- **Aperçu Xvfb des quatre profils** : [`50663224240`](https://github.com/Joss943/linxos/actions/runs/50663224240) (17 min 45 s, vert) — **12 surfaces natives C/GTK3 à 0 Kio au repos et zéro coin noir**, complétées par **`linxos-winx`** (**Menu rapide `Win+X` `356 px` à 13 Mo PSS** & **Écran sécurité plein écran `Ctrl+Alt+Suppr` à 13 Mo PSS**, captures `5e`, `5g`), **`linxos-apropos`** (*À propos de Lynx OS* `412 px` façon *À propos de ce Mac* à **12 Mo PSS**, capture `6q`, barre globale `À propos`) et le **Centre de notifications + Calendrier unifié sur macOS Tahoe (`linxos-rapide --notifications` haut-droite, 12 Mo PSS, capture `6r`, barre globale `Notifications`)** et Expert.
+- **Construction ISO `zstd` niveau 19 + `.torrent`** : [`50663229422`](https://github.com/Joss943/linxos/actions/runs/50663229422) (22 min 01 s, vert) — **`2 059 567 104` octets** (1 005 648 secteurs, **1,918 Gio**, **+0 octet** sur 8 vagues consécutives). SHA-256 ISO `7385c80125dcab44458675e0f4cc317e35eb8b8278099837341aabcfb882fcb0`, `.torrent` SHA-256 `fe138c1d9c5e212b5774cb4f3a4424cec6712fc6a3156550a043fabf66ec9a7c`, `btih=c16cda229d8bd199af885737fc1b94766d0a0824` (983 pièces de 2 Mio).
+- **Batterie QEMU complète + double rollback Btrfs (clair & chiffré LUKS2)** : [`50665907541`](https://github.com/Joss943/linxos/actions/runs/50665907541) (25 min 36 s, vert, meilleur temps de suite) — **nouveau record d’installation graphique (`89 s`, −26,4 % vs bêta 1)**, chiffrée **69 s**, **nouveau record mémoire Windows UEFI 4 Gio (`626 Mio / 0 swap`, −53 Mio vs bêta 1, PSS graphique `222,5 Mio`)**, Windows BIOS 1 Gio **`413 Mio / 0 swap`**, Windows BIOS 384 Mio **`157 Mio` connexion / `206 Mio` session**, **macOS chiffré LUKS2 3 Gio (`525 Mio / 0 swap`, nouveau record PSS graphique `225,7 Mio`)**, double rollback Btrfs (clair + LUKS2) + `LYNX_GRUB_REFAIT_OK` + `diagnostic.sh` (incluant les 7 nouveaux contrôles Vague 10) 100 % verts.
+
+### Sessions Xvfb au repos (hors Xvfb, `50663224240`)
+
+| Interface | 0.5.0-beta.1 (`49423962575`) | Vague 9 (`50652552145`) | Vague 10 (`50663224240`) | Avec Xvfb | Écart vs bêta 1 |
+|---|---:|---:|---:|---:|---:|
+| Expert | 106 076 Kio (103,6 Mio) | 101 637 Kio (99,3 Mio) | **101 426 Kio (99,0 Mio)** | 192 819 Kio | **−4,6 Mio (−4,4 %)** |
+| Windows 11 *(15 proc., `linxos-tumblerd`)* | 130 281 Kio (127,2 Mio) | **102 214 Kio (99,8 Mio)** | **103 073 Kio (100,7 Mio)** *(99,6 sur `50660333016`)* | 195 204 Kio | **−26,5 à −27,6 Mio (−21 %)** |
+| macOS Tahoe *(`dark-mode=false` clair)* | 135 393 Kio (132,2 Mio) | **120 359 Kio (117,5 Mio)** | **121 284 Kio (118,4 Mio)** *(117,7 sur `50660333016`)* | 213 321 Kio | **−13,8 à −14,7 Mio (−11 %)** |
+| Lite *(identité intacte)* | 79 564 Kio (77,7 Mio) | 75 843 Kio (74,1 Mio) | **76 012 Kio (74,2 Mio)** *(73,8 sur `50660333016`)* | 143 863 Kio | **−3,5 Mio (−4,5 %)** |
+
+Mesures des **12 surfaces natives C/GTK3** à la demande (`50663224240`, **toutes à 0 Kio au repos et zéro coin noir**) :
+- `linxos-snap` (Snap Layouts visuels 6 schémas + Assistant d’ancrage) : **8 Mo PSS**.
+- `linxos-clip` (Presse-papiers & Émojis unifiés `432 px`) : **8 Mo PSS** (Presse-papiers) / **13 Mo PSS** (Émojis).
+- `linxos-vue` (Vue des tâches Windows 11 / Mission Control macOS) : **10–12 Mo PSS**.
+- `linxos-pal` (Palette de commandes Expert `740×548`) : **12 Mo PSS**.
+- `linxos-rapide` (Réglages rapides `440 px` & Notifications + Calendrier **Windows + macOS + Expert**) : **12 Mo PSS**.
+- `linxos-apropos` (**À propos de Lynx OS `412 px`, nouveau Vague 10**) : **12 Mo PSS**.
+- `linxos-winx` (**Menu rapide `Win+X` `356 px` & Écran sécurité `Ctrl+Alt+Suppr`, nouveau Vague 10**) : **13 Mo PSS**.
+- `linxos-look` (Quick Look unifié 4 interfaces) : **13–14 Mo PSS**.
+- `linxos-spot` (Spotlight macOS + aperçu latéral en direct `700 px`) : **14 Mo PSS**.
+- `linxos-menu` (Menu Démarrer Windows 11 `670 px`) : **14 Mo PSS**.
+- `linxos-grille` (Launchpad macOS & Activités Expert) : **14–16 Mo PSS**.
+- `linxos-taches` (Gestionnaire des tâches / Moniteur d’activité) : **15 Mo PSS**.
+
+### Système installé dans QEMU (`50665907541` sur ISO `50663229422`, commit `92024e2`)
+
+| VM et état | RAM utilisée / disponible (Mio) | Échange (Mio) | PSS socle (Kio) | PSS graphique (Kio) | Démarrage |
+|---|---:|---:|---:|---:|---:|
+| Windows UEFI 4 Gio — Connexion | **533** / 3 381 | 0 | 52 653 | **139 261** | 6,098 s *(record 4,853 s V4 / 4,956 s V8)* |
+| Windows UEFI 4 Gio — Session *(picom actif)* | **626** / 3 289 *(record)* | **0** | 54 430 | **227 824** *(222,5 Mio)* | — |
+| Windows BIOS 1 Gio — Connexion | **335** / 632 | 0 | 52 528 | **139 480** | 6,585 s *(record 4,413 s V8)* |
+| Windows BIOS 1 Gio — Session *(picom actif)* | **413** / 554 *(co-record)* | **0** | 55 057 | **227 746** *(222,4 Mio)* | — |
+| Windows BIOS 384 Mio — Connexion | **157** / 180 | 21 | 31 721 | **105 217** | 6,336 s *(record 4,777 s V4)* |
+| Windows BIOS 384 Mio — Session *(ouverte OK)* | **206** / 130 | 50 | 18 716 | **126 086** | — |
+| macOS chiffré 3 Gio — Connexion | **473** / 2 504 | 0 | 53 707 | **185 973** | 41,640 s *(saisie incluse)* |
+| macOS chiffré 3 Gio — Session | **525** / 2 452 | **0** | 57 167 | **231 150** *(record, 225,7 Mio)* | — |
+
+
