@@ -41,7 +41,7 @@ jobs:
         run: |
           apt-get update --error-on=any
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            git ca-certificates dpkg-dev librsvg2-bin apt-utils gnupg gpgv \
+            git curl ca-certificates dpkg-dev librsvg2-bin apt-utils gnupg gpgv \
             sassc libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache gcc pkg-config libgtk-3-dev libx11-dev libxext-dev libxrandr-dev
 
       - name: Tests du lanceur Rust
@@ -73,6 +73,11 @@ jobs:
           if dpkg-divert --list | grep -q linxos; then echo "détournements restants"; exit 1; fi
           echo "Installation et désinstallation propres."
 
+      - name: Récupérer la suite bureautique ArtCraft (SHA-256 vérifiés)
+        run: |
+          bash paquets/applications.sh --artcraft dist-artcraft
+          ls -lh dist-artcraft
+
       - name: Créer le dépôt APT signé
         env:
           LINXOS_GPG_KEY: ${{ secrets.LINXOS_GPG_KEY }}
@@ -82,7 +87,7 @@ jobs:
           printf '%s\n' "$LINXOS_GPG_KEY" | gpg --batch --import
           S=site; D=$S/dists/trixie
           mkdir -p $S/pool/main $D/main/binary-amd64
-          cp dist/*.deb $S/pool/main/
+          cp dist/*.deb dist-artcraft/*.deb $S/pool/main/
           ( cd $S && apt-ftparchive --arch amd64 packages pool/main > dists/trixie/main/binary-amd64/Packages )
           gzip -9kn $D/main/binary-amd64/Packages
           apt-ftparchive \
@@ -98,7 +103,7 @@ jobs:
           cp paquets/linxos-base/usr/share/keyrings/linxos-archive-keyring.gpg $S/
           # Page web de Lynx OS (dossier web/) + version et liste des paquets publiés
           cp -r web/. $S/
-          PAQUETS=$(cd dist && ls *.deb | sed "s#.*#<code>&</code>#" | paste -sd" ")
+          PAQUETS=$(cd $S/pool/main && ls *.deb | sed "s#.*#<code>&</code>#" | paste -sd" ")
           sed -i -e "s#@VERSION@#$VERSION#g" -e "s#@PAQUETS@#$PAQUETS#g" $S/index.html
           touch $S/.nojekyll
           gpgv --keyring "$PWD/paquets/linxos-base/usr/share/keyrings/linxos-archive-keyring.gpg" $D/InRelease

@@ -50,15 +50,27 @@ if [ "$1" = configure ] || [ "$1" = triggered ]; then
   elif [ -f "$GP" ] && [ ! -e "$GP.linxos-orig" ]; then
     dpkg-divert --package linxos-desktop --rename --divert "$GP.linxos-orig" --add "$GP"
   fi
-  # Service D-Bus de notifications : remplacé par linxos-notifyd (C/Cairo sans GTK,
-  # lancé à la demande et qui quitte après 15 s d'inactivité : 0 Mo au repos).
+  # Service D-Bus de notifications : fourni par /usr/share/dbus-1/services/org.lynxos.Notifications.service
+  # (linxos-notifyd, C/Cairo sans GTK, 0 Kio au repos). Si xfce4-notifyd est aussi installé
+  # (mise à jour depuis une version antérieure), son fichier D-Bus est détourné sans doublon.
   N=/usr/share/dbus-1/services/org.xfce.xfce4-notifyd.Notifications.service
   if [ -f "$N" ] && [ ! -e "$N.linxos-orig" ]; then
     dpkg-divert --package linxos-desktop --rename --divert "$N.linxos-orig" --add "$N"
+  elif [ -e "$N.linxos-orig" ] && [ -f "$N" ] && [ -f /usr/share/dbus-1/services/org.lynxos.Notifications.service ]; then
+    rm -f "$N"
   fi
-  if [ -e "$N.linxos-orig" ] && [ -x /usr/libexec/linxos/linxos-notifyd ]; then
-    printf '[D-BUS Service]\nName=org.freedesktop.Notifications\nExec=/usr/libexec/linxos/linxos-notifyd\n' > "$N"
-  fi
+  # Service D-Bus Tumbler : enveloppé par linxos-tumblerd (libère la RAM après 20 s d'inactivité
+  # au lieu de 5 minutes ; vignettes 100 % préservées dans Thunar à la demande).
+  for ts in /usr/share/dbus-1/services/org.xfce.Tumbler.*.service; do
+    [ -f "$ts" ] || continue
+    case "$ts" in *.linxos-orig) continue ;; esac
+    if [ ! -e "$ts.linxos-orig" ]; then
+      dpkg-divert --package linxos-desktop --rename --divert "$ts.linxos-orig" --add "$ts"
+    fi
+    if [ -e "$ts.linxos-orig" ] && [ -x /usr/libexec/linxos/linxos-tumblerd ]; then
+      sed -e 's|^Exec=.*|Exec=/usr/libexec/linxos/linxos-tumblerd|' -e '/^SystemdService=/d' "$ts.linxos-orig" > "$ts"
+    fi
+  done
   # Greffons Tumbler désactivés dans tumbler.rc : les détourner évite leur chargement
   # dynamique (dlopen de libcrypto/libssl/libgstreamer/libstdc++, ~3 Mo gagnés).
   for tp in /usr/lib/x86_64-linux-gnu/tumbler-1/plugins/*.so; do

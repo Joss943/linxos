@@ -18,7 +18,6 @@ xfce4-panel
 xfce4-settings
 xfconf
 xfce4-terminal
-xfce4-notifyd
 xfce4-power-manager
 xfce4-power-manager-plugins
 xfce4-pulseaudio-plugin
@@ -69,7 +68,6 @@ dconf-gsettings-backend
 fonts-inter
 adwaita-icon-theme
 librsvg2-common
-light-locker
 # Rendu moderne : coins arrondis, flou, animations, écran de démarrage
 picom
 plymouth

@@ -47,6 +47,9 @@ systemctl enable power-profiles-daemon.service systemd-oomd.service
 systemctl enable thermald.service || true          # ne s'active que sur Intel
 systemctl disable cups.service || true             # impression : démarre à la demande
 systemctl enable cups.socket || true
+# NetworkManager gère toutes les interfaces (systemd gère lo nativement) :
+# retire ~155-194 ms redondants sur le chemin critique de démarrage.
+systemctl disable networking.service 2>/dev/null || true
 systemctl mask man-db.timer e2scrub_all.timer e2scrub_reap.service || true
 rm -f /etc/xdg/autostart/blueman.desktop           # Bluetooth : dans le menu, pas en tâche de fond
 rm -f /etc/xdg/autostart/xfce4-clipman-plugin-autostart.desktop

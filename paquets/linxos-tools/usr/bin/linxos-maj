@@ -7,23 +7,26 @@
 set -u
 
 verifier() {
-  local maj sec
+  local maj sec fp trouve=0
   maj=$(apt list --upgradable 2>/dev/null | tail -n +2)
-  if [ -z "$maj" ]; then
-    echo "Système à jour (aucun paquet APT en attente)."
-    return 0
+  if [ -n "$maj" ]; then
+    trouve=1
+    local nb; nb=$(printf '%s\n' "$maj" | wc -l)
+    sec=$(printf '%s\n' "$maj" | grep -c 'security' || true)
+    echo "Mises à jour APT disponibles : $nb (dont $sec correctif(s) de sécurité)"
+    printf '%s\n' "$maj" | sed 's/^/  • /'
   fi
-  local nb; nb=$(printf '%s\n' "$maj" | wc -l)
-  sec=$(printf '%s\n' "$maj" | grep -c 'security' || true)
-  echo "Mises à jour APT disponibles : $nb (dont $sec correctif(s) de sécurité)"
-  printf '%s\n' "$maj" | sed 's/^/  • /'
   if command -v flatpak >/dev/null 2>&1; then
-    local fp; fp=$(flatpak remote-ls --updates --columns=application,version 2>/dev/null || true)
+    fp=$(flatpak remote-ls --updates --columns=application,version 2>/dev/null || true)
     if [ -n "$fp" ]; then
-      echo
+      [ "$trouve" = 1 ] && echo
+      trouve=1
       echo "Mises à jour Flatpak :"
       printf '%s\n' "$fp" | sed 's/^/  • /'
     fi
+  fi
+  if [ "$trouve" = 0 ]; then
+    echo "Système à jour (aucun paquet APT ni Flatpak en attente)."
   fi
 }
 
@@ -32,15 +35,21 @@ appliquer() {
     exec xfce4-terminal --title="Mises à jour Lynx OS" --geometry=100x34 -x sh -c \
       'pkexec /usr/bin/linxos-maj --appliquer; flatpak update -y 2>/dev/null || true; echo; read -r -p "Terminé. Appuie sur Entrée pour fermer " _'
   fi
-  if /usr/sbin/linxos-instantane disponible >/dev/null 2>&1; then
-    echo "==> Création de l'instantané Btrfs de sécurité avant mise à jour…"
-    /usr/sbin/linxos-instantane creer avant-maj || true
-  fi
   echo "==> Mise à jour de la liste des paquets…"
   apt-get update
-  echo "==> Installation des mises à jour…"
-  apt-get full-upgrade -y
-  echo "Mises à jour appliquées le $(date '+%Y-%m-%d %H:%M'). En cas de souci, choisis « Instantanés de Lynx OS » au démarrage."
+  local maj
+  maj=$(apt list --upgradable 2>/dev/null | tail -n +2)
+  if [ -n "$maj" ]; then
+    if /usr/sbin/linxos-instantane disponible >/dev/null 2>&1; then
+      echo "==> Création de l'instantané Btrfs de sécurité (catégorie maj)…"
+      /usr/sbin/linxos-instantane creer maj >/dev/null && touch /run/linxos-instantane-apt || true
+    fi
+    echo "==> Installation des mises à jour…"
+    apt-get full-upgrade -y
+    echo "Mises à jour appliquées le $(date '+%Y-%m-%d %H:%M'). En cas de souci, choisis « Instantanés de Lynx OS » au démarrage."
+  else
+    echo "Tous les paquets APT sont déjà à jour (aucun instantané superflu créé)."
+  fi
 }
 
 interface_gui() {

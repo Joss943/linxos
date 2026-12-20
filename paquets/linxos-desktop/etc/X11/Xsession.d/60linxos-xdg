@@ -7,7 +7,7 @@ esac
 # Optimisation mémoire glibc : borne les arenas par thread et rend au noyau les
 # tampons temporaires libérés (>= 64 Kio : CSS GTK, thèmes d'icônes, décodage
 # d'images) au lieu de les retenir dans le tas principal.
-export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
+export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-1}"
 export MALLOC_TRIM_THRESHOLD_="${MALLOC_TRIM_THRESHOLD_:-32768}"
 export MALLOC_MMAP_THRESHOLD_="${MALLOC_MMAP_THRESHOLD_:-65536}"
 # Ne pas charger le pont AT-SPI dans chaque processus GTK sans lecteur d'écran
