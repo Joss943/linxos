@@ -98,7 +98,8 @@ ACTIONS=(
   "Session : éteindre|system-shutdown|xfce4-session-logout --halt"
 )
 if [ "${1:-}" != --rofi ] && [ -x /usr/libexec/linxos/linxos-pal ]; then
-  printf '%s\n' "${ACTIONS[@]}" | exec /usr/libexec/linxos/linxos-pal
+  printf '%s\n' "${ACTIONS[@]}" | /usr/libexec/linxos/linxos-pal
+  exit $?
 fi
 ICONES=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || echo Qogir-Dark)
 i=$(for a in "${ACTIONS[@]}"; do IFS='|' read -r l ic _ <<<"$a"; printf '%s\0icon\x1f%s\n' "$l" "$ic"; done \

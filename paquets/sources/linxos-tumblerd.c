@@ -161,6 +161,8 @@ int main(int argc, char **argv) {
     if (pid == 0) {
         signal(SIGTERM, SIG_DFL);
         signal(SIGINT, SIG_DFL);
+        /* Évite que tumblerd ne réveille gvfs-udisks2/mtp au démarrage (Thunar garde GVfs complet) */
+        setenv("GIO_USE_VOLUME_MONITOR", "unix", 1);
         argv[0] = (char *)reel;
         execv(reel, argv);
         _exit(127);
