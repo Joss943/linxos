@@ -927,11 +927,11 @@ static void appliquer_css(int compose) {
         ".clip-act { background: transparent; border: none; border-radius: 6px; min-width: 24px; min-height: 24px; padding: 0 4px; color: %s; font-size: 13px; box-shadow: none; }\n"
         ".clip-act:hover { background: %s; color: %s; }\n"
         ".clip-act-pin { color: %s; }\n"
-        ".cat-pill { background: %s; border: none; border-radius: 999px; padding: 4px 10px; color: %s; font-size: 11.5px; font-weight: 600; box-shadow: none; }\n"
+        ".cat-pill { background: %s; border: none; border-radius: 999px; padding: 4px 8px; color: %s; font-size: 11px; font-weight: 600; box-shadow: none; }\n"
         ".cat-pill:hover { color: %s; }\n"
         ".cat-actif { background: %s; color: #ffffff; }\n"
         ".cat-actif:hover { color: #ffffff; }\n"
-        ".emoji-btn { background: %s; border: 1px solid transparent; border-radius: 9px; font-size: 21px; min-width: 54px; min-height: 44px; padding: 2px; box-shadow: none; }\n"
+        ".emoji-btn { background: %s; border: 1px solid transparent; border-radius: 8px; font-size: 19px; min-width: 44px; min-height: 40px; padding: 2px; box-shadow: none; }\n"
         ".emoji-btn:hover { background: %s; border-color: %s; }\n"
         ".emoji-preview { color: %s; font-size: 12.5px; font-weight: 600; padding: 4px 2px; }\n"
         ".etat-vide { padding: 28px 14px; }\n"
@@ -1007,6 +1007,7 @@ int main(int argc, char **argv) {
     gtk_window_set_keep_above(GTK_WINDOW(g_win), TRUE);
     gtk_window_set_resizable(GTK_WINDOW(g_win), FALSE);
     gtk_window_set_default_size(GTK_WINDOW(g_win), 432, 528);
+    gtk_widget_set_size_request(g_win, 432, 528);
     gtk_style_context_add_class(gtk_widget_get_style_context(g_win), "clip-win");
 
     GdkScreen *scr = gtk_window_get_screen(GTK_WINDOW(g_win));
@@ -1102,8 +1103,8 @@ int main(int argc, char **argv) {
     gtk_flow_box_set_selection_mode(GTK_FLOW_BOX(g_emoji_flow), GTK_SELECTION_NONE);
     gtk_flow_box_set_min_children_per_line(GTK_FLOW_BOX(g_emoji_flow), 6);
     gtk_flow_box_set_max_children_per_line(GTK_FLOW_BOX(g_emoji_flow), 6);
-    gtk_flow_box_set_column_spacing(GTK_FLOW_BOX(g_emoji_flow), 6);
-    gtk_flow_box_set_row_spacing(GTK_FLOW_BOX(g_emoji_flow), 6);
+    gtk_flow_box_set_column_spacing(GTK_FLOW_BOX(g_emoji_flow), 4);
+    gtk_flow_box_set_row_spacing(GTK_FLOW_BOX(g_emoji_flow), 5);
     gtk_flow_box_set_homogeneous(GTK_FLOW_BOX(g_emoji_flow), TRUE);
     gtk_container_add(GTK_CONTAINER(sc_em), g_emoji_flow);
     gtk_box_pack_start(GTK_BOX(em_page), sc_em, TRUE, TRUE, 0);

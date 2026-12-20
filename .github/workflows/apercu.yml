@@ -350,8 +350,10 @@ jobs:
                   ! pgrep -u lynx -x linxos-clip >/dev/null || { echo "linxos-clip : Échap sans effet"; pkill -x linxos-clip; exit 1; }
                   linxos-emojis & sleep 3
                   P=$(pgrep -n -x linxos-clip); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Émojis natif (linxos-clip) indisponible"; exit 1; }
+                  W=$(xdotool search --onlyvisible --pid "$P" | tail -1); WIDTH=$(xdotool getwindowgeometry --shell "$W" | awk -F= "/^WIDTH=/{print \$2}")
+                  [ "${WIDTH:-9999}" -le 460 ] || { echo "Émojis natif (linxos-clip) déborde en largeur : ${WIDTH}px"; exit 1; }
                   PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
-                  echo "Émojis natif Windows : ${PM} Mo PSS" >> captures/ram.txt
+                  echo "Émojis natif Windows : ${WIDTH}px, ${PM} Mo PSS" >> captures/ram.txt
                   cap 5x-windows-emojis
                   xdotool key Escape; sleep 2
                   ! pgrep -u lynx -x linxos-clip >/dev/null || { echo "linxos-clip emojis : Échap sans effet"; pkill -x linxos-clip; exit 1; }
@@ -545,7 +547,7 @@ jobs:
           grep -Eq "Aperçu rapide image macOS \(Quick Look\) : [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Quick Look image manquante"; exit 1; }
           grep -Eq "Palette de commandes Expert native : [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Palette Expert native manquante"; exit 1; }
           grep -Eq "Presse-papiers natif Windows : [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Presse-papiers natif manquante"; exit 1; }
-          grep -Eq "Émojis natif Windows : [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Émojis natif manquante"; exit 1; }
+          grep -Eq "Émojis natif Windows : [0-9]+px, [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Émojis natif manquante"; exit 1; }
           grep -q "Thumbnails D-Bus (linxos-tumblerd) : OK" captures/ram.txt || { echo "Test D-Bus linxos-tumblerd manquant"; exit 1; }
 
       - uses: actions/upload-artifact@v4
