@@ -9,6 +9,8 @@ case "$(findmnt -no FSROOT /)" in
     test "$(/usr/sbin/linxos-instantane actuel)" = 1
     echo LYNX_SNAPSHOT_BOOT_OK
     /usr/sbin/linxos-instantane restaurer 1
+    # Sur /boot séparé (LUKS2), retirer le choix CI à usage unique avant redémarrage sur /@
+    sed -i '/# LYNX_CI_ONCE/d' /boot/grub/grub.cfg 2>/dev/null || true
     sync
     systemctl reboot ;;
   /@)
