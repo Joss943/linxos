@@ -122,7 +122,10 @@ linxos-apercu --help | grep -q -- '--externe'
 grep -q 'systemd-run' /usr/libexec/linxos/demarrage
 grep -q '\*nvidia\*' /usr/bin/linxos-compositeur
 grep -q '\*nvidia\*' /etc/X11/Xsession.d/62linxos-gtk4
-[ "$(linxos-cle-secours --disque-racine '/dev/vda3[/@]')" = "/dev/vda3" ]
+[ "$(linxos-cle-secours --disque-racine '/dev/linxos-fictif3[/@]')" = "/dev/linxos-fictif3" ]
+if [ "$(findmnt -no FSTYPE / 2>/dev/null || true)" = btrfs ]; then
+  linxos-cle-secours --disque-racine | grep -Eq '^/dev/[a-zA-Z0-9_-]+$'
+fi
 grep -q 'set partage_local' /usr/share/linxos/parefeu.nft
 grep -q 'flags timeout' /usr/share/linxos/parefeu.nft
 grep -q 'type filter hook forward priority filter; policy drop;' /usr/share/linxos/parefeu.nft
