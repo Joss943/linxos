@@ -143,4 +143,12 @@ test -f /usr/share/dbus-1/services/org.lynxos.Notifications.service
 /usr/libexec/linxos/linxos-tumblerd --help | grep -q 'tumblerd'
 /usr/libexec/linxos/linxos-pal --help | grep -q 'palette'
 linxos-palette --help | grep -q -- '--rofi'
+# Tests Vague 9 : Presse-papiers & Émojis natif C/GTK3 (linxos-clip), icônes symboliques et dconf sans démon
+/usr/libexec/linxos/linxos-clip --help | grep -q 'emojis'
+linxos-presse-papiers --help | grep -q -- '--rofi'
+linxos-emojis --help | grep -q -- '--rofi'
+for ic in linxos-controle-symbolic linxos-rapide-symbolic linxos-notifs-symbolic; do
+  test -s "/usr/share/icons/hicolor/scalable/apps/$ic.svg"
+done
+grep -q "color-scheme='classic'" /etc/dconf/db/local.d/00-linxos
 echo LYNX_DIAGNOSTIC_OK

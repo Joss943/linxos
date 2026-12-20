@@ -240,6 +240,11 @@ jobs:
                   else
                     echo "tumblerd libéré au repos (linxos-tumblerd) : OK" >> captures/ram.txt
                   fi
+                  if grep -q 'dconf-service' "/tmp/ram-$I.txt"; then
+                    echo "Info : dconf-service présent au repos sous Windows" >> captures/ram.txt
+                  else
+                    echo "dconf-service absent au repos (Windows) : OK" >> captures/ram.txt
+                  fi
                   dbus-send --session --print-reply --dest=org.freedesktop.thumbnails.Thumbnailer1 \
                     /org/freedesktop/thumbnails/Thumbnailer1 org.freedesktop.thumbnails.Thumbnailer1.GetSupported \
                     | grep -q 'image/' || { echo "Tumbler D-Bus KO via linxos-tumblerd"; exit 1; }
@@ -331,6 +336,26 @@ jobs:
                   echo "Vue des tâches Windows native : ${PM} Mo PSS" >> captures/ram.txt
                   cap 5t-windows-vue-taches; pkill -x linxos-vue; pkill -x rofi; pkill -x thunar; pkill -x mousepad; sleep 1
                   echo "linxos-ancrage toutes-fenetres + Vue des tâches : OK" >> captures/ram.txt
+                  # Presse-papiers & Émojis natif C/GTK3 (Win+V et Win+.)
+                  linxos-presse-papiers --activer; sleep 2
+                  printf 'https://joss943.github.io/linxos/' | xclip -selection clipboard; sleep 1
+                  printf 'sudo linxos-docteur --securite' | xclip -selection clipboard; sleep 1
+                  printf 'Lynx OS 0.5 — Debian 13 Trixie\nSans télémétrie · 100 %% hors ligne' | xclip -selection clipboard; sleep 2
+                  linxos-presse-papiers & sleep 3
+                  P=$(pgrep -n -x linxos-clip); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Presse-papiers natif (linxos-clip) indisponible"; exit 1; }
+                  PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
+                  echo "Presse-papiers natif Windows : ${PM} Mo PSS" >> captures/ram.txt
+                  cap 5w-windows-presse-papiers
+                  xdotool key Escape; sleep 2
+                  ! pgrep -u lynx -x linxos-clip >/dev/null || { echo "linxos-clip : Échap sans effet"; pkill -x linxos-clip; exit 1; }
+                  linxos-emojis & sleep 3
+                  P=$(pgrep -n -x linxos-clip); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Émojis natif (linxos-clip) indisponible"; exit 1; }
+                  PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
+                  echo "Émojis natif Windows : ${PM} Mo PSS" >> captures/ram.txt
+                  cap 5x-windows-emojis
+                  xdotool key Escape; sleep 2
+                  ! pgrep -u lynx -x linxos-clip >/dev/null || { echo "linxos-clip emojis : Échap sans effet"; pkill -x linxos-clip; exit 1; }
+                  linxos-presse-papiers --desactiver; sleep 1
                   linxos-interface --variante sombre; sleep 5; thunar /home/lynx & sleep 4; verifier_icones We10X-dark; cap 5p-windows-sombre
                   linxos-dispositions & sleep 3; cap 5v-windows-dispositions-sombre; pkill -x linxos-snap; pkill -x rofi; sleep 1
                   pkill -x thunar; sleep 1
@@ -406,6 +431,11 @@ jobs:
                   grep -Fx 11 captures/verre-action.txt || { echo "Dernière tuile sans effet"; exit 1; }
                   xdotool mousemove 900 600
                   xfce4-popup-applicationsmenu & sleep 3; cap 6c-macos-menu-logo; xdotool key Escape; sleep 1
+                  linxos-presse-papiers --activer; sleep 2
+                  printf 'linxos-docteur --materiel' | xclip -selection clipboard; sleep 1
+                  printf 'Lynx OS · macOS Tahoe Liquid Glass' | xclip -selection clipboard; sleep 2
+                  linxos-presse-papiers & sleep 3; cap 6p-macos-presse-papiers; xdotool key Escape; sleep 1
+                  linxos-presse-papiers --desactiver; sleep 1
                   pkill -x thunar; sleep 1
                   taches super+alt+Escape 6e-macos-forcer-quitter --forcer; pkill -x linxos-taches; sleep 1
                   linxos-taches & sleep 6; cap 6f-macos-moniteur-activite; pkill -x linxos-taches; sleep 1
@@ -481,7 +511,7 @@ jobs:
           echo "--- lite"; cat /tmp/lite.log || true
           ls -l captures
           # Le contrôle échoue s'il manque une capture ou une mesure
-          for c in 1-expert 2-expert-activites 2b-expert-mosaique 2c-expert-palette 2d-centre-expert 2f-expert-grille 2g-apercu-rapide 4-windows 5-windows-demarrer 5h-windows-gestionnaire-taches 5i-windows-performances 5k-windows-ancrage-gauche 5l-windows-dispositions 5m-windows-assistant-ancrage 5q-windows-demarrer-sombre 5r-windows-reglages-sombre 5s-windows-notifications 5u-windows-notifications-sombre 6-macos 6b-macos-spotlight 6l-macos-spotlight-sombre 6m-macos-launchpad 6n-macos-launchpad-sombre 6o-macos-apercu-image 6i-macos-verre 6j-macos-verre-sombre 6e-macos-forcer-quitter 6f-macos-moniteur-activite 7-lite 9-connexion-windows 9b-connexion-windows 9-connexion-macos 9-connexion-expert; do
+          for c in 1-expert 2-expert-activites 2b-expert-mosaique 2c-expert-palette 2d-centre-expert 2f-expert-grille 2g-apercu-rapide 4-windows 5-windows-demarrer 5h-windows-gestionnaire-taches 5i-windows-performances 5k-windows-ancrage-gauche 5l-windows-dispositions 5m-windows-assistant-ancrage 5q-windows-demarrer-sombre 5r-windows-reglages-sombre 5s-windows-notifications 5u-windows-notifications-sombre 5w-windows-presse-papiers 5x-windows-emojis 6-macos 6b-macos-spotlight 6c-macos-menu-logo 6l-macos-spotlight-sombre 6m-macos-launchpad 6n-macos-launchpad-sombre 6o-macos-apercu-image 6p-macos-presse-papiers 6i-macos-verre 6j-macos-verre-sombre 6e-macos-forcer-quitter 6f-macos-moniteur-activite 7-lite 9-connexion-windows 9b-connexion-windows 9-connexion-macos 9-connexion-expert; do
             [ -s "captures/$c.png" ] || { echo "Capture manquante : $c"; exit 1; }
           done
           for c in 7-lite 8-lite-fenetre; do
@@ -514,6 +544,8 @@ jobs:
           grep -Eq "Aperçu rapide texte \(Quick Look\) : [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Quick Look texte manquante"; exit 1; }
           grep -Eq "Aperçu rapide image macOS \(Quick Look\) : [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Quick Look image manquante"; exit 1; }
           grep -Eq "Palette de commandes Expert native : [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Palette Expert native manquante"; exit 1; }
+          grep -Eq "Presse-papiers natif Windows : [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Presse-papiers natif manquante"; exit 1; }
+          grep -Eq "Émojis natif Windows : [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Émojis natif manquante"; exit 1; }
           grep -q "Thumbnails D-Bus (linxos-tumblerd) : OK" captures/ram.txt || { echo "Test D-Bus linxos-tumblerd manquant"; exit 1; }
 
       - uses: actions/upload-artifact@v4
