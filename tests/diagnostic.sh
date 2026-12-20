@@ -118,4 +118,26 @@ linxos-mission-control --help | grep -q -- '--rofi'
 /usr/libexec/linxos/linxos-look --help | grep -q 'Quick Look'
 linxos-activites --help | grep -q -- '--rofi'
 linxos-apercu --help | grep -q -- '--externe'
+# Tests Vague 8 (correctifs audit AUD-01..AUD-12) :
+grep -q 'systemd-run' /usr/libexec/linxos/demarrage
+grep -q '\*nvidia\*' /usr/bin/linxos-compositeur
+grep -q '\*nvidia\*' /etc/X11/Xsession.d/62linxos-gtk4
+[ "$(linxos-cle-secours --disque-racine '/dev/vda3[/@]')" = "/dev/vda3" ]
+grep -q 'set partage_local' /usr/share/linxos/parefeu.nft
+grep -q 'flags timeout' /usr/share/linxos/parefeu.nft
+grep -q 'type filter hook forward priority filter; policy drop;' /usr/share/linxos/parefeu.nft
+if grep -q '/home/\*' /etc/NetworkManager/dispatcher.d/80-linxos-profil-ssid; then exit 1; fi
+# Test chiffrement profil OpenPGP AES-256 / PBKDF2 600k + rejet mauvais mot de passe
+printf 'MotDePasseTestLynx8!\n' > "$tmp/mdp-ok"
+printf 'MauvaisMotDePasse\n' > "$tmp/mdp-ko"
+HOME="$tmp/h1" XDG_CONFIG_HOME="$tmp/h1/.config" linxos-profil-sync --exporter "$tmp/profil-chiffre.tar.zst" --chiffrer --mdp-fichier "$tmp/mdp-ok"
+linxos-profil-sync --verifier "$tmp/profil-chiffre.tar.zst" | grep -q 'chiffrée'
+if HOME="$tmp/h5" XDG_CONFIG_HOME="$tmp/h5/.config" linxos-profil-sync --importer "$tmp/profil-chiffre.tar.zst" --mdp-fichier "$tmp/mdp-ko" >/dev/null 2>&1; then exit 1; fi
+HOME="$tmp/h5" XDG_CONFIG_HOME="$tmp/h5/.config" linxos-profil-sync --importer "$tmp/profil-chiffre.tar.zst" --mdp-fichier "$tmp/mdp-ok"
+grep -Fx 'expert' "$tmp/h5/.config/linxos/interface"
+# Service D-Bus linxos-notifyd indépendant, enveloppe linxos-tumblerd et Palette Expert C/GTK3
+test -f /usr/share/dbus-1/services/org.lynxos.Notifications.service
+/usr/libexec/linxos/linxos-tumblerd --help | grep -q 'tumblerd'
+/usr/libexec/linxos/linxos-pal --help | grep -q 'palette'
+linxos-palette --help | grep -q -- '--rofi'
 echo LYNX_DIAGNOSTIC_OK

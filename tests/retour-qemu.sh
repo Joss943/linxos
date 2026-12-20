@@ -50,6 +50,7 @@ timeout 300 qemu-system-x86_64 "${opts[@]}" -m 2048 -smp 2 -vga std \
 }
 cat "$log"
 grep -q LYNX_SNAPSHOT_BOOT_OK "$log"
+grep -q LYNX_GRUB_REFAIT_OK "$log"
 grep -q LYNX_RESTAURATION_OK "$log"
 rm -f "$image"
 rmdir "$top" "$dir"

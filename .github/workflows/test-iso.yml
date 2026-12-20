@@ -109,7 +109,8 @@ jobs:
             echo "== interface"; sudo ls -la /mnt/g/home/test/.config/linxos; sudo cat /mnt/g/home/test/.dmrc
             echo "== connexion auto (doit être absent)"; ls /mnt/g/etc/lightdm/lightdm.conf.d/
             echo "== écran de connexion"; cat /mnt/g/etc/lightdm/lightdm.conf.d/50-linxos.conf
-            echo "== paquets live et chiffrement (doit être vide)"; sudo chroot /mnt/g dpkg -l | grep -E "^ii +(live-|yad|cryptsetup)" || true
+            echo "== paquets live et cryptsetup-initramfs (doit être vide)"; sudo chroot /mnt/g dpkg -l | grep -E "^ii +(live-|yad|cryptsetup-initramfs)" || true
+            echo "== cryptsetup conservé pour clés USB/disques externes LUKS"; sudo chroot /mnt/g dpkg-query -W -f='${Status} ${Package}\n' cryptsetup || true
             echo "== taille"; df -h /mnt/g
             echo "== sous-volumes btrfs"; sudo btrfs subvolume list /mnt/g
             echo "== instantanés"; sudo ls -la /mnt/g/.instantanes; sudo cat /mnt/g/.instantanes/1.info
@@ -127,6 +128,9 @@ jobs:
           sudo grep -Fx windows /mnt/g/home/test/.config/linxos/interface || { echo "Interface Windows non pré-enregistrée"; exit 1; }
           sudo grep -q 'reglages-rapides.desktop' /mnt/g/home/test/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml || { echo "Bouton Réglages rapides absent de la barre Windows"; exit 1; }
           sudo grep -q 'notifications.desktop' /mnt/g/home/test/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml || { echo "Bouton Notifications absent de la barre Windows"; exit 1; }
+          # Vérifier AUD-03 : cryptsetup-initramfs purgé mais cryptsetup conservé (clés USB LUKS)
+          ! sudo chroot /mnt/g dpkg-query -W -f='${Status}\n' cryptsetup-initramfs 2>/dev/null | grep -q 'install ok installed' || { echo "cryptsetup-initramfs encore présent hors chiffrement"; exit 1; }
+          sudo chroot /mnt/g dpkg-query -W -f='${Status}\n' cryptsetup | grep -q 'install ok installed' || { echo "cryptsetup absent hors chiffrement (AUD-03)"; exit 1; }
           CALC=$(sudo chroot /mnt/g /usr/libexec/linxos/linxos-calcul-mode --eval '2*(3+4)')
           [ "$(sudo chroot /mnt/g /usr/libexec/linxos/linxos-calcul-mode --eval 'π × 2 ÷ π')" = 2 ] || exit 1
           echo "QEMU installée : 2*(3+4) = $CALC" | tee captures/calcul-qemu.txt
@@ -210,6 +214,8 @@ jobs:
           k l y n x t e s t ret
           sleep 80; cap chiffre-3-session-macos
           echo quit | socat - UNIX-CONNECT:/tmp/q.sock >/dev/null || true
+      - name: Restauration Btrfs réelle sur disque chiffré LUKS2 (GRUB Instantané 1 → rollback → boot)
+        run: bash tests/retour-chiffre-qemu.sh
       - name: Contrôler les sessions et les instantanés
         run: |
           if ! grep -aq "=== MESURE session ouverte" captures/gui-bios.log; then

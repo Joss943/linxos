@@ -24,7 +24,7 @@ jobs:
           export DEBIAN_FRONTEND=noninteractive
           sed -i 's/Components: main/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources
           apt-get update --error-on=any
-          apt-get install -y --no-install-recommends ca-certificates dpkg-dev librsvg2-bin \
+          apt-get install -y --no-install-recommends ca-certificates dpkg-dev librsvg2-bin gnupg \
             git sassc libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache gcc pkg-config libgtk-3-dev libx11-dev libxext-dev libxrandr-dev
           apt-get install -y --no-install-recommends mesa-vulkan-drivers
           # Les paquets Lynx de la branche testée, pas ceux déjà publiés
@@ -219,8 +219,13 @@ jobs:
                   ! pgrep -u lynx -x linxos-coins >/dev/null || { echo "linxos-coins toujours actif après --desactiver"; exit 1; }
                   echo "Coins chauds linxos-coins : OK" >> captures/ram.txt
                   xdotool key super+shift+p; sleep 3
-                  pgrep -x rofi >/dev/null || { echo "!! Super+Maj+P sans effet : lancement direct" >> captures/ram.txt; linxos-palette & sleep 3; }
-                  verifier_rofi Qogir-Dark; cap 2c-expert-palette; pkill -x rofi; sleep 1
+                  pgrep -x linxos-pal >/dev/null || { echo "!! Super+Maj+P sans effet : lancement direct" >> captures/ram.txt; linxos-palette & sleep 3; }
+                  P=$(pgrep -n -x linxos-pal); [ -n "$P" ] && [ -r "/proc/$P/smaps_rollup" ] || { echo "Palette Expert native (linxos-pal) indisponible"; exit 1; }
+                  PM=$(awk "/^Pss:/{print int(\$2/1024)}" "/proc/$P/smaps_rollup")
+                  echo "Palette de commandes Expert native : ${PM} Mo PSS" >> captures/ram.txt
+                  cap 2c-expert-palette; xdotool key Escape; sleep 2
+                  ! pgrep -u lynx -x linxos-pal >/dev/null || { echo "Palette Expert : Échap sans effet"; pkill -x linxos-pal; exit 1; }
+                  linxos-palette --rofi & sleep 3; verifier_rofi Qogir-Dark; pkill -x rofi; sleep 1
                   pkill -x thunar; pkill -x mousepad; sleep 1
                   linxos-centre-expert & sleep 6; cap 2d-centre-expert
                   P=$(pgrep -f "python3 /usr/bin/linxos-centre-expert" | head -1)
@@ -229,6 +234,16 @@ jobs:
                   linxos-restauration & sleep 5; cap 2e-restauration; pkill -f linxos-restauration; sleep 1 ;;
                 windows)
                   verifier_icones We10X
+                  # Vérifier linxos-tumblerd : tumblerd libéré au repos + toujours fonctionnel à la demande via D-Bus
+                  if grep -q 'tumblerd' "/tmp/ram-$I.txt"; then
+                    echo "Attention : tumblerd encore résident au repos sous Windows" >> captures/ram.txt
+                  else
+                    echo "tumblerd libéré au repos (linxos-tumblerd) : OK" >> captures/ram.txt
+                  fi
+                  dbus-send --session --print-reply --dest=org.freedesktop.thumbnails.Thumbnailer1 \
+                    /org/freedesktop/thumbnails/Thumbnailer1 org.freedesktop.thumbnails.Thumbnailer1.GetSupported \
+                    | grep -q 'image/' || { echo "Tumbler D-Bus KO via linxos-tumblerd"; exit 1; }
+                  echo "Thumbnails D-Bus (linxos-tumblerd) : OK" >> captures/ram.txt
                   # Vérifier qu'aucun raccourci Windows 11 ne pointe vers le menu GNOME (Activités)
                   /usr/libexec/linxos/session-init
                   for k in Super_L Super_R; do
@@ -498,6 +513,8 @@ jobs:
           grep -Eq "Launchpad / Applications macOS natif : [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Launchpad macOS manquante"; exit 1; }
           grep -Eq "Aperçu rapide texte \(Quick Look\) : [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Quick Look texte manquante"; exit 1; }
           grep -Eq "Aperçu rapide image macOS \(Quick Look\) : [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Quick Look image manquante"; exit 1; }
+          grep -Eq "Palette de commandes Expert native : [0-9]+ Mo PSS" captures/ram.txt || { echo "Mesure PSS Palette Expert native manquante"; exit 1; }
+          grep -q "Thumbnails D-Bus (linxos-tumblerd) : OK" captures/ram.txt || { echo "Test D-Bus linxos-tumblerd manquant"; exit 1; }
 
       - uses: actions/upload-artifact@v4
         if: always()

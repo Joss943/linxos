@@ -16,6 +16,8 @@ case "$(findmnt -no FSROOT /)" in
     for i in {1..60}; do systemctl is-active --quiet lightdm && break; sleep 1; done
     systemctl is-active lightdm
     nft list chain inet linxos entree | grep 'policy drop'
+    nft list chain inet linxos transfert | grep 'policy drop'
+    nft list set inet linxos partage_local | grep 'timeout'
     timeout 45 linxos-docteur >/run/diagnostic-ci
     test -s /run/diagnostic-ci
     if test -x /usr/libexec/linxos/linxos-diagnostic; then
@@ -25,6 +27,11 @@ case "$(findmnt -no FSROOT /)" in
       /usr/local/sbin/diagnostic-ci
       brave-origin-stable --version
     fi
+    # Vérifier AUD-01 : linxos-demarrage.service via systemd-run régénère grub.cfg et retire le marqueur
+    for i in {1..45}; do [ ! -f /var/log/linxos/menu-a-refaire ] && break; sleep 1; done
+    test ! -f /var/log/linxos/menu-a-refaire
+    test -s /boot/grub/grub.cfg
+    echo LYNX_GRUB_REFAIT_OK
     echo LYNX_RESTAURATION_OK
     systemctl poweroff ;;
   *) false ;;

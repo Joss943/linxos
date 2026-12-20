@@ -139,12 +139,12 @@ int main(int argc, char **argv) {
 
     int rc = 0;
     /* Grâce initiale : démarrage + éventuel GetSupported() / premières vignettes */
-    if (dormir_ou_fin(pid, 10, &rc)) return rc;
+    if (dormir_ou_fin(pid, 8, &rc)) return rc;
 
     unsigned long long prev = lire_activite(pid);
     int inactif = 0;
     while (!g_stop) {
-        if (dormir_ou_fin(pid, 10, &rc)) return rc;
+        if (dormir_ou_fin(pid, 8, &rc)) return rc;
         if (g_stop) break;
         unsigned long long cur = lire_activite(pid);
         if (cur != prev) {
